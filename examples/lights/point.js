@@ -22,6 +22,7 @@ import {
   CanvasTarget,
   SkyboxPlugin,
   ShadowPlugin,
+  ShadowMap,
   PCFShadowFilter,
   PCSSShadowFilter,
   SpotLightShadow,
@@ -186,7 +187,8 @@ function updateView() {
   }
 }
 // demo-only GUI controls
-const maxShadowResolution = renderDevice.limits.maxTextureDimension2D
+const shadowMap = renderer.getResource(ShadowMap)
+if (!shadowMap) throw new Error("ShadowMap resource missing")
 const options = [
   'LAMBERT',
   'PHONG',
@@ -261,10 +263,10 @@ shadowFolder
   .add(shadow, 'normalBias', 0, 0.005)
   .name('Normal Bias')
 shadowFolder
-  .add(shadow.resolution, 'x', 1, maxShadowResolution, 64)
+  .add(shadow.resolution, 'x', 1, shadowMap.maxWidth, 64)
   .name('Resolution X')
 shadowFolder
-  .add(shadow.resolution, 'y', 1, maxShadowResolution, 64)
+  .add(shadow.resolution, 'y', 1, shadowMap.maxHeight, 64)
   .name('Resolution Y')
 shadowFolder
   .add(shadowFilterSettings, 'mode', ['None', 'PCF', 'PCSS'])

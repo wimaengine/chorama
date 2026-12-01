@@ -1,8 +1,13 @@
 import { Object3D } from "../../../objects";
 import { TextureType, TextureFormat, TextureWrap, TextureFilter } from "../../../constants";
 import { Texture, Sampler } from "../../../texture";
-import { Vector2 } from "../../../math/index.js"
+import { Vector2, Vector3, clamp } from "../../../math/index.js"
 
+/**
+ * @typedef {object} ShadowMapOptions
+ * @property {Vector3} [size] Maximum width, height and array layers. Defaults to 4096 × 4096 and the device layer limit.
+ * @property {typeof TextureFormat.Depth16Unorm | typeof TextureFormat.Depth24Plus | typeof TextureFormat.Depth32Float} [format]
+ */
 
 export class ShadowMap {
   /**
@@ -12,10 +17,8 @@ export class ShadowMap {
    */
   pages = []
 
-  shadowAtlas = new Texture({
-    type: TextureType.Texture2DArray,
-    format: TextureFormat.Depth32Float
-  });
+  /** @readonly */
+  shadowAtlas
 
   sampler = new Sampler({
     wrapR: TextureWrap.Clamp,
@@ -26,22 +29,33 @@ export class ShadowMap {
     mipmapFilter: undefined
   });
 
-  maxDepth = 0;
+  /** @readonly */
+  maxWidth
+  /** @readonly */
+  maxHeight
+  /** @readonly */
+  maxDepth
 
   /**
    * @param {import("../../../core/index.js").WebGLRenderDevice} renderDevice
+   * @param {ShadowMapOptions} [options]
    */
-  constructor(renderDevice) {
+  constructor(renderDevice, {
+    size = new Vector3(4096, 4096, renderDevice.limits.maxTextureArrayLayers),
+    format = TextureFormat.Depth16Unorm
+  } = {}) {
     const { maxTextureArrayLayers, maxTextureDimension2D } = renderDevice.limits
-    const atlasWidth = maxTextureDimension2D
-    const atlasHeight = maxTextureDimension2D
-    const atlasDepth = maxTextureArrayLayers
 
-    this.maxDepth = atlasDepth
-    this.shadowAtlas.width = atlasWidth
-    this.shadowAtlas.height = atlasHeight
-    this.shadowAtlas.depth = 1
-    this.pages = []
+    this.maxWidth = clamp(Math.floor(size.x), 1, maxTextureDimension2D)
+    this.maxHeight = clamp(Math.floor(size.y), 1, maxTextureDimension2D)
+    this.maxDepth = clamp(Math.floor(size.z), 1, maxTextureArrayLayers)
+    this.shadowAtlas = new Texture({
+      type: TextureType.Texture2DArray,
+      format,
+      width: 1,
+      height: 1,
+      depth: 1
+    })
   }
 
   /**
@@ -51,9 +65,9 @@ export class ShadowMap {
 
   reset() {
     this.pages.length = 0
-    if (this.shadowAtlas.depth !== 1) {
-      this.shadowAtlas.depth = 1
-    }
+    this.shadowAtlas.width = 1
+    this.shadowAtlas.height = 1
+    this.shadowAtlas.depth = 1
     this.inner.forEach((area) => {
       area.enabled = false;
       area.spaceIndex = -1;
@@ -68,8 +82,8 @@ export class ShadowMap {
    * @returns {ShadowAllocation | undefined}
    */
   allocate(resolution, layers = 1) {
-    const atlasWidth = this.shadowAtlas.width
-    const atlasHeight = this.shadowAtlas.height
+    const atlasWidth = this.maxWidth
+    const atlasHeight = this.maxHeight
     const width = Math.max(1, Math.ceil(resolution?.x ?? atlasWidth))
     const height = Math.max(1, Math.ceil(resolution?.y ?? atlasHeight))
     const layerCount = Math.max(1, Math.ceil(layers))
@@ -84,48 +98,43 @@ export class ShadowMap {
       return undefined
     }
 
-    ensurePageCount(this.pages, this.shadowAtlas, layerCount)
+    for (let baseLayer = 0; baseLayer + layerCount <= this.maxDepth; baseLayer++) {
+      const location = findAllocationLocation(this.pages, baseLayer, layerCount, width, height, atlasWidth, atlasHeight)
 
-    while (true) {
-      for (let baseLayer = 0; baseLayer <= this.pages.length - layerCount; baseLayer++) {
-        const location = findAllocationLocation(this.pages, baseLayer, layerCount, width, height, atlasWidth, atlasHeight)
+      if (!location) {
+        continue
+      }
 
-        if (!location) {
+      const allocation = new ShadowAllocation()
+      allocation.layer = baseLayer
+      allocation.offset.x = location.x
+      allocation.offset.y = location.y
+      allocation.size.x = width
+      allocation.size.y = height
+
+      const rect = new ShadowAtlasRect()
+      rect.x = location.x
+      rect.y = location.y
+      rect.width = width
+      rect.height = height
+
+      ensurePageCount(this.pages, this.shadowAtlas, baseLayer + layerCount)
+      const right = rect.x + width
+      const bottom = rect.y + height
+      if (right > this.shadowAtlas.width) this.shadowAtlas.width = right
+      if (bottom > this.shadowAtlas.height) this.shadowAtlas.height = bottom
+
+      for (let layer = baseLayer; layer < baseLayer + layerCount; layer++) {
+        const page = this.pages[layer]
+
+        if (!page) {
           continue
         }
 
-        const allocation = new ShadowAllocation()
-        allocation.layer = baseLayer
-        allocation.offset.x = location.x
-        allocation.offset.y = location.y
-        allocation.size.x = width
-        allocation.size.y = height
-
-        const rect = new ShadowAtlasRect()
-        rect.x = location.x
-        rect.y = location.y
-        rect.width = width
-        rect.height = height
-
-        for (let layer = baseLayer; layer < baseLayer + layerCount; layer++) {
-          const page = this.pages[layer]
-
-          if (!page) {
-            continue
-          }
-
-          page.rects.push(rect.clone())
-        }
-
-        return allocation
+        page.rects.push(rect.clone())
       }
 
-      if (this.pages.length >= this.maxDepth) {
-        break
-      }
-
-      this.pages.push(new ShadowAtlasPage())
-      ensurePageCount(this.pages, this.shadowAtlas, this.pages.length)
+      return allocation
     }
 
     console.error("Shadow atlas is full, some shadows will be ignored")

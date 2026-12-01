@@ -9,6 +9,7 @@ import {
   OrbitCameraControls,
   MeshMaterialPlugin,
   ShadowPlugin,
+  ShadowMap,
   LightPlugin,
   DirectionalLight,
   AmbientLight,
@@ -225,7 +226,8 @@ const shadowFilterSettings = {
   }
 }
 // demo-only GUI controls
-const maxShadowResolution = renderDevice.limits.maxTextureDimension2D
+const shadowMap = renderer.getResource(ShadowMap)
+if (!shadowMap) throw new Error("ShadowMap resource missing")
 const controls = new GUI()
 const shadowFolder = controls.addFolder("Shadows")
 /**
@@ -242,10 +244,10 @@ shadowFolder
   .name("Enable Shadow")
   .onChange(toggleShadows)
 shadowFolder
-  .add(spotShadow.resolution, 'x', 1, maxShadowResolution, 64)
+  .add(spotShadow.resolution, 'x', 1, shadowMap.maxWidth, 64)
   .name("Resolution X")
 shadowFolder
-  .add(spotShadow.resolution, 'y', 1, maxShadowResolution, 64)
+  .add(spotShadow.resolution, 'y', 1, shadowMap.maxHeight, 64)
   .name("Resolution Y")
 spotShadow.filterMode = undefined
 shadowFolder

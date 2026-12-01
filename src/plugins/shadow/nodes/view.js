@@ -11,6 +11,7 @@ import {
 } from "../resources/index.js"
 import { assert, ViewRectangle } from "../../../utils/index.js"
 import { BoneTextureResource } from "../../meshmaterial/resources/index.js"
+/** @import { ShadowAllocation } from "../resources/ShadowMap.js" */
 
 export class ShadowViewNode {
     subgraph() {
@@ -27,8 +28,8 @@ export class ShadowViewNode {
     const views = renderer.getResource(Views)
     const viewBindGroups = renderer.getResource(ViewBindGroups)
     const viewUniformBuffer = renderer.getResource(ViewUniformBuffer)
-    /** @type {ShadowItem[]}*/
-    const blocks = []
+    /** @type {{ light: DirectionalLight | SpotLight | PointLight, allocation: ShadowAllocation }[]} */
+    const casters = []
     
     assert(shadowMap, "Shadow map not set up.")
     assert(shadowCasterUniform, "ShadowCasterUniformBuffer resource missing")
@@ -44,47 +45,35 @@ export class ShadowViewNode {
       const object = /**@type {Object3D} */ (objects[i]);
 
       object.traverseDFS((object) => {
-        if (blocks.length >= maxShadowCasters) {
+        if (casters.length >= maxShadowCasters) {
           shadowCasterOverflow = true
           return false
         }
 
-        const area = shadowMap.getOrSet(object)
-        const items = object instanceof DirectionalLight ?
-          buildDirectionalShadowPass(object, shadowMap) :
-          object instanceof SpotLight ?
-            buildSpotShadowPass(object, shadowMap) :
-            object instanceof PointLight ?
-              buildPointShadowPass(object, shadowMap) :
-              undefined
-
-        if (!items) {
-          return true
+        if ((object instanceof DirectionalLight || object instanceof SpotLight || object instanceof PointLight) && object.shadow) {
+          const allocation = shadowMap.allocate(object.shadow.resolution, object instanceof PointLight ? 6 : 1)
+          if (allocation) casters.push({ light: object, allocation })
         }
-
-        area.enabled = true
-        area.spaceIndex = blocks.length
-        blocks.push(items[0])
-        items[1].forEach(e => e.order = -100)
-        items[1].forEach((view) => {
-          const object = view.object
-
-          assert(object, "View object missing")
-          const viewBindGroup = viewBindGroups.getOrSet(device, object)
-          populateShadowViewBindGroup(viewBindGroup, renderer)
-        })
-        views.push(...items[1])
 
         return true
       })
     }
 
-    const data = new ArrayBuffer(blocks.length * ShadowCasterUniformBuffer.BlockSize)
+    // Normalize packed regions once every allocation has contributed to the atlas size.
+    const data = new ArrayBuffer(casters.length * ShadowCasterUniformBuffer.BlockSize)
     const view = new DataView(data)
 
-    for (let i = 0; i < blocks.length; i++) {
-      // SAFETY: The array is dense
-      /**@type {ShadowItem}*/(blocks[i]).write(view, i * ShadowCasterUniformBuffer.BlockSize)
+    for (const [i, { light, allocation }] of casters.entries()) {
+      const [item, shadowViews] = light instanceof DirectionalLight ?
+        buildDirectionalShadowPass(light, shadowMap, allocation) : light instanceof SpotLight ?
+          buildSpotShadowPass(light, shadowMap, allocation) : buildPointShadowPass(light, shadowMap, allocation)
+      const area = shadowMap.getOrSet(light)
+      area.enabled = true
+      area.spaceIndex = i
+      item.write(view, i * ShadowCasterUniformBuffer.BlockSize)
+      populateShadowViewBindGroup(viewBindGroups.getOrSet(device, light), renderer)
+      for (const shadowView of shadowViews) shadowView.order = -100
+      views.push(...shadowViews)
     }
 
     shadowCasterUniform.setData(data)
@@ -121,18 +110,12 @@ function populateShadowViewBindGroup(viewBindGroup, renderer) {
 /**
  * @param {DirectionalLight} light
  * @param {ShadowMap} shadowMap
- * @returns {[ShadowItem, View[]] | undefined}
+ * @param {ShadowAllocation} allocation
+ * @returns {[ShadowItem, View[]]}
  */
-function buildDirectionalShadowPass(light, shadowMap) {
+function buildDirectionalShadowPass(light, shadowMap, allocation) {
   const shadow = light.shadow
-
-  if (!shadow) return
-
-  const allocation = shadowMap.allocate(shadow.resolution, 1)
-
-  if (!allocation) {
-    return
-  }
+  assert(shadow, "Allocated light requires a shadow")
 
   const shadowItem = new ShadowItem()
   const projectionMatrix = shadow.projection.asProjectionMatrix(shadow.near, shadow.far)
@@ -166,19 +149,12 @@ function buildDirectionalShadowPass(light, shadowMap) {
 /**
  * @param {SpotLight} light
  * @param {ShadowMap} shadowMap
- * @returns {[ShadowItem, View[]] | undefined}
+ * @param {ShadowAllocation} allocation
+ * @returns {[ShadowItem, View[]]}
  */
-function buildSpotShadowPass(light, shadowMap) {
+function buildSpotShadowPass(light, shadowMap, allocation) {
   const shadow = light.shadow
-
-  if (!shadow) {
-    return
-  }
-  const allocation = shadowMap.allocate(shadow.resolution, 1)
-
-  if (!allocation) {
-    return
-  }
+  assert(shadow, "Allocated light requires a shadow")
   const shadowItem = new ShadowItem()
   const viewMatrix = Affine3.toMatrix4(light.transform.world).invert()
   const projectionMatrix = new PerspectiveProjection(light.outerAngle, 1).asProjectionMatrix(
@@ -213,20 +189,12 @@ function buildSpotShadowPass(light, shadowMap) {
 /**
  * @param {PointLight} light
  * @param {ShadowMap} shadowMap
- * @returns {[ShadowItem, View[]] | undefined}
- * 
+ * @param {ShadowAllocation} allocation
+ * @returns {[ShadowItem, View[]]}
  */
-function buildPointShadowPass(light, shadowMap) {
+function buildPointShadowPass(light, shadowMap, allocation) {
   const shadow = light.shadow
-
-  if (!shadow) {
-    return
-  }
-  const allocation = shadowMap.allocate(shadow.resolution, 6)
-
-  if (!allocation) {
-    return
-  }
+  assert(shadow, "Allocated light requires a shadow")
   const shadowItem = new ShadowItem()
   const sides = [
     [Vector3.X, Vector3.NegY],

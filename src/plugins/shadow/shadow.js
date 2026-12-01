@@ -10,7 +10,15 @@ import { CameraViewNode, PrepareCameraViewBindGroupsNode } from "../camera/index
 import { LightNode } from "../light/nodes/index.js";
 import { BoneTextureResource } from "../meshmaterial/resources/index.js";
 
+/** @import { ShadowMapOptions } from "./resources/ShadowMap.js" */
+
 export class ShadowPlugin extends Plugin {
+  /** @param {ShadowMapOptions} [options] */
+  constructor(options = {}) {
+    super()
+    this.options = options
+  }
+
   /**
    * @override
    * @param {WebGLRenderer} renderer
@@ -20,7 +28,7 @@ export class ShadowPlugin extends Plugin {
     const shadowCasterUniform = new ShadowCasterUniformBuffer(renderDevice)
 
     renderer.setResource(shadowCasterUniform)
-    renderer.setResource(new ShadowMap(renderDevice))
+    renderer.setResource(new ShadowMap(renderDevice, this.options))
     renderer.setResource(new ShadowPipelines())
     if (!renderer.getResource(BoneTextureResource)) {
       renderer.setResource(new BoneTextureResource(renderDevice.limits))
