@@ -13,7 +13,7 @@ export class BoneTextureResource {
       height: 1,
       depth: 1,
       format: TextureFormat.RGBA32Float,
-      data: [new ArrayBuffer(0)]
+      data: []
     })
 
     this.#maxHeight = limits.maxTextureDimension2D

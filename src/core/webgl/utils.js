@@ -412,6 +412,9 @@ function createProgram(gl, vshader, fshader, vertexLayout, deleteShaders) {
     gl.deleteProgram(program)
     return null
   }
+  gl.useProgram(program)
+  const uniforms = getActiveUniforms(gl, program)
+
   gl.validateProgram(program)
   const info = gl.getProgramInfoLog(program)?.trim()
   if (info) {
@@ -421,7 +424,6 @@ function createProgram(gl, vshader, fshader, vertexLayout, deleteShaders) {
     `);
   }
 
-  gl.useProgram(program)
   gl.detachShader(program, vshader)
   gl.detachShader(program, fshader)
   if (deleteShaders) {
@@ -430,7 +432,7 @@ function createProgram(gl, vshader, fshader, vertexLayout, deleteShaders) {
   }
   return {
     program,
-    uniforms: getActiveUniforms(gl, program),
+    uniforms,
     uniformBlocks: getActiveUniformBlocks(gl, program)
   }
 }
