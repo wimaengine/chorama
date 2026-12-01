@@ -6,16 +6,7 @@ import { ImageRenderTarget } from "../../../rendertarget/index.js"
 import { Texture2DPool } from "../RenderTarget2DPool.js"
 import { TextureFormat } from "../../../constants/index.js"
 import { CameraColorTargets, PrePassTextures } from "../resources/index.js"
-import {
-  ViewBindGroups,
-  ViewBindings,
-  ViewUniformBuffer
-} from "../../../renderer/index.js"
-import { EnvironmentMap, BoneTextureResource } from "../../meshmaterial/resources/index.js"
-import { ShadowCasterUniformBuffer, ShadowMap, ShadowViewBindings } from "../../shadow/resources/index.js"
-import { AmbientLightUniformBuffer, DirectionalLightUniformBuffer, PointLightUniformBuffer, SpotLightUniformBuffer } from "../../light/index.js"
 import { FogUniform } from "../resources/index.js"
-import { LightViewBindings } from "../../light/index.js"
 
 export class CameraViewNode {
   subgraph() {
@@ -26,22 +17,18 @@ export class CameraViewNode {
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */
   execute(context) {
-    const { objects, renderer, renderDevice } = context
+    const { objects, renderer } = context
     const views = renderer.getResource(Views)
     const targetPool = renderer.getResource(Texture2DPool)
     const colorTargets = renderer.getResource(CameraColorTargets)
     const prePassTextures = renderer.getResource(PrePassTextures)
     const fogUniform = renderer.getResource(FogUniform)
-    const viewBindGroups = renderer.getResource(ViewBindGroups)
-    const viewUniformBuffer = renderer.getResource(ViewUniformBuffer)
 
     assert(views, "Views resource missing")
     assert(targetPool, "Render target pool resource missing")
     assert(colorTargets, "Camera color targets resource missing")
     assert(prePassTextures, "PrePassTextures resource missing")
     assert(fogUniform, "FogUniform resource missing")
-    assert(viewBindGroups, "ViewBindGroups resource missing")
-    assert(viewUniformBuffer, "ViewUniformBuffer resource missing")
 
     fogUniform.reset()
 
@@ -104,12 +91,6 @@ export class CameraViewNode {
           renderMask: object.renderMask
         })
 
-        const viewObject = cameraView.object
-
-        assert(viewObject, "View object missing")
-        const viewBindGroup = viewBindGroups.getOrSet(renderDevice, viewObject)
-        populateCameraViewBindGroup(viewBindGroup, renderer, /** @type {Camera} */ (viewObject))
-
         if (object.fog) {
           fogUniform.setFog(object, object.fog)
         }
@@ -118,83 +99,6 @@ export class CameraViewNode {
         return true
       })
     }
-  }
-}
-
-/**
- * @param {import("../../../renderer/resources/viewbindgroup.js").ViewBindGroup} viewBindGroup
- * @param {import("../../../renderer/renderer.js").WebGLRenderer} renderer
- * @param {Camera} camera
- */
-function populateCameraViewBindGroup(viewBindGroup, renderer, camera) {
-  const viewUniformBuffer = renderer.getResource(ViewUniformBuffer)
-  const ambientLightUniformBuffer = renderer.getResource(AmbientLightUniformBuffer)
-  const directionalLightUniformBuffer = renderer.getResource(DirectionalLightUniformBuffer)
-  const pointLightUniformBuffer = renderer.getResource(PointLightUniformBuffer)
-  const shadowCasterUniformBuffer = renderer.getResource(ShadowCasterUniformBuffer)
-  const spotLightUniformBuffer = renderer.getResource(SpotLightUniformBuffer)
-  const prePassTextures = renderer.getResource(PrePassTextures)
-  const environmentMap = renderer.getResource(EnvironmentMap)
-  const shadowMap = renderer.getResource(ShadowMap)
-  const boneTexture = renderer.getResource(BoneTextureResource)
-  const { defaults } = renderer
-
-  assert(viewUniformBuffer, "ViewUniformBuffer resource missing")
-  viewBindGroup.setOrReplace(ViewBindings.camera, viewUniformBuffer.buffer)
-
-  if (ambientLightUniformBuffer) {
-    viewBindGroup.setOrReplace(LightViewBindings.ambientLight, ambientLightUniformBuffer.buffer)
-  }
-
-  if (directionalLightUniformBuffer) {
-    viewBindGroup.setOrReplace(LightViewBindings.directionalLights, directionalLightUniformBuffer.buffer)
-  }
-
-  if (pointLightUniformBuffer) {
-    viewBindGroup.setOrReplace(LightViewBindings.pointLights, pointLightUniformBuffer.buffer)
-  }
-
-  if (shadowCasterUniformBuffer) {
-    viewBindGroup.setOrReplace(ShadowViewBindings.shadowCasterBlock, shadowCasterUniformBuffer.buffer)
-  }
-
-  if (spotLightUniformBuffer) {
-    viewBindGroup.setOrReplace(LightViewBindings.spotLights, spotLightUniformBuffer.buffer)
-  }
-
-  if (environmentMap) {
-    viewBindGroup.setOrReplace(ViewBindings.environmentMap.texture, environmentMap.texture ?? defaults.textureCube)
-    viewBindGroup.setOrReplace(ViewBindings.environmentMap.sampler, environmentMap.sampler ?? defaults.textureSampler)
-  }
-
-  if (shadowMap) {
-    viewBindGroup.setOrReplace(ShadowViewBindings.shadowAtlas.texture, shadowMap.shadowAtlas)
-    viewBindGroup.setOrReplace(ShadowViewBindings.shadowAtlas.sampler, shadowMap.sampler)
-  }
-
-  if (prePassTextures) {
-    const prePassTexture = prePassTextures.get(camera)
-    const renderNormals = (camera.prepasses & CameraPrepasses.Normal) !== 0
-    const renderDepth = (camera.prepasses & CameraPrepasses.Depth) !== 0 || renderNormals
-
-    if (prePassTexture) {
-      if (renderDepth) {
-        assert(prePassTexture.depth, "Depth pre-pass texture missing")
-        viewBindGroup.setOrReplace(ViewBindings.depthPrePass.texture, prePassTexture.depth)
-        viewBindGroup.setOrReplace(ViewBindings.depthPrePass.sampler, defaults.textureNearestSampler)
-      }
-
-      if (renderNormals) {
-        assert(prePassTexture.normal, "Normal pre-pass texture missing")
-        viewBindGroup.setOrReplace(ViewBindings.normalPrePass.texture, prePassTexture.normal)
-        viewBindGroup.setOrReplace(ViewBindings.normalPrePass.sampler, defaults.textureNearestSampler)
-      }
-    }
-  }
-
-  if (boneTexture) {
-    viewBindGroup.setOrReplace(ViewBindings.boneTransforms.texture, boneTexture.texture)
-    viewBindGroup.setOrReplace(ViewBindings.boneTransforms.sampler, defaults.textureNearestSampler)
   }
 }
 

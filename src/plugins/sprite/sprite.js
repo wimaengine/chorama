@@ -1,5 +1,5 @@
 import { WebGLRenderDevice } from "../../core/index.js"
-import { CameraPrePass3DNode, CameraViewNode } from "../camera/index.js"
+import { CameraPrePass3DNode, CameraViewNode, PrepareCameraViewBindGroupsNode } from "../camera/index.js"
 import { Plugin, SortViewsNode, WebGLRenderer } from "../../renderer/index.js"
 import { PrepareSpriteInstanceBindGroupsNode, PrepareSpritePipelinesNode, Sprite2dNode } from "./nodes/index.js"
 import { SpriteBindGroups, SpriteInstanceBindGroups, SpritePipelines } from "./resources/index.js"
@@ -19,6 +19,7 @@ export class SpritePlugin extends Plugin {
       .addNode(Sprite2dNode.name, new Sprite2dNode())
       .addNode(PrepareSpriteInstanceBindGroupsNode.name, new PrepareSpriteInstanceBindGroupsNode())
       .addDependency(CameraViewNode.name, PrepareSpritePipelinesNode.name)
+      .addDependency(PrepareCameraViewBindGroupsNode.name, PrepareSpritePipelinesNode.name)
       .addDependency(PrepareSpritePipelinesNode.name, Sprite2dNode.name)
       .addDependency(CameraViewNode.name, Sprite2dNode.name)
       .addDependency(Sprite2dNode.name, SortViewsNode.name)

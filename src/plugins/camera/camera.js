@@ -1,5 +1,5 @@
 import { Plugin, SortViewsNode, PrepareMeshInstanceBindGroupsNode, WebGLRenderer } from "../../renderer/index.js";
-import { BloomNode, CameraOpaquePass2DNode, CameraOpaquePass3DNode, CameraPrePass3DNode, CameraTransparentPass2DNode, CameraTransparentPass3DNode, CameraViewNode, CanvasBlitNode, FogNode, TonemappingNode } from "./nodes/index.js";
+import { BloomNode, CameraOpaquePass2DNode, CameraOpaquePass3DNode, CameraPrePass3DNode, CameraTransparentPass2DNode, CameraTransparentPass3DNode, CameraViewNode, CanvasBlitNode, FogNode, PrepareCameraViewBindGroupsNode, TonemappingNode } from "./nodes/index.js";
 import { Texture2DPool } from "./RenderTarget2DPool.js";
 import { BloomPipeline, BloomUniform, CameraColorTargets, CanvasBlitPipeline, FogPipeline, FogUniform, GaussianBlurPipeline, PrePassPipeline, PrePassTextures, TonemappingPipeline, TonemappingUniform } from "./resources/index.js";
 
@@ -24,6 +24,7 @@ export class CameraPlugin extends Plugin {
     renderer.setResource(new GaussianBlurPipeline(renderer, renderDevice))
     renderer.renderGraph
       .addNode(CameraViewNode.name, new CameraViewNode())
+      .addNode(PrepareCameraViewBindGroupsNode.name, new PrepareCameraViewBindGroupsNode())
       .addNode(CanvasBlitNode.name, new CanvasBlitNode())
       .addNode(CameraPrePass3DNode.name, new CameraPrePass3DNode())
       .addNode(CameraOpaquePass3DNode.name, new CameraOpaquePass3DNode())
@@ -34,6 +35,8 @@ export class CameraPlugin extends Plugin {
       .addNode(BloomNode.name, new BloomNode())
       .addNode(TonemappingNode.name, new TonemappingNode())
       .addDependency(CameraViewNode.name, SortViewsNode.name)
+      .addDependency(CameraViewNode.name, PrepareCameraViewBindGroupsNode.name)
+      .addDependency(PrepareCameraViewBindGroupsNode.name, CameraPrePass3DNode.name)
       .addDependency(SortViewsNode.name, PrepareMeshInstanceBindGroupsNode.name)
       .addDependency(PrepareMeshInstanceBindGroupsNode.name, CameraPrePass3DNode.name)
       .addDependency(CameraPrePass3DNode.name, CameraOpaquePass3DNode.name)

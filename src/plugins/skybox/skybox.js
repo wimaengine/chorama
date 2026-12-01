@@ -1,7 +1,7 @@
 import { Plugin, SortViewsNode, WebGLRenderer } from "../../renderer/index.js";
 import { SkyboxPipeline, SkyBoxUniforms } from "./resources/index.js";
 import { SkyBoxNode } from "./nodes/index.js";
-import { CameraViewNode } from "../camera/index.js";
+import { CameraViewNode, PrepareCameraViewBindGroupsNode } from "../camera/index.js";
 
 export class SkyboxPlugin extends Plugin {
   /**
@@ -14,6 +14,7 @@ export class SkyboxPlugin extends Plugin {
     renderer.renderGraph
       .addNode(SkyBoxNode.name, new SkyBoxNode())
       .addDependency(CameraViewNode.name, SkyBoxNode.name)
+      .addDependency(PrepareCameraViewBindGroupsNode.name, SkyBoxNode.name)
       .addDependency(SkyBoxNode.name, SortViewsNode.name)
   }
 }

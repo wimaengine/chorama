@@ -1,4 +1,5 @@
 export * from "./view.js"
+export * from "./prepareviewbindgroups.js"
 export * from "./opaquepass2d.js"
 export * from "./transparentpass2d.js"
 export * from "./opaquepass3d.js"
