@@ -3,10 +3,9 @@ import { View, Views, ViewBindGroups } from "../../../renderer/index.js"
 import { assert } from "../../../utils/index.js"
 import { snapUp } from "../../../math/index.js"
 import { ShadowMap } from "../resources/index.js"
-import { getMipLevelSize } from "../../../core/webgl/utils.js"
 
 /**
- * @param {import("../../../renderer/index.js").View} view
+ * @param {View} view
  * @param {number} viewIndex
  * @param {import("../../../core/index.js").WebGLRenderDevice} device
  * @param {import("../../../renderer/renderer.js").WebGLRenderer} renderer
@@ -22,27 +21,20 @@ function renderItems(view, viewIndex, device, renderer, viewBindGroups, shadowMa
   const { opaque3D: opaqueStage } = view
   const caches = renderer.caches
   const depthTexture = caches.getTexture(device, shadowMap.shadowAtlas)
-  const depthStencilAttachment = depthTexture ? /** @type {import("../../../core/index.js").WebGLRenderPassDepthStencilAttachment} */ ({
-    view: depthTexture.view,
-    mipLevel: view.depthMipmapLevel,
-    layer: view.depthLayer,
-    depthLoadOp: "clear",
-    depthStoreOp: "store",
-    depthClearValue: 1
-  }) : undefined
+  assert(depthTexture, "Shadow atlas depth texture missing")
+  const { width, height } = depthTexture.texture
 
   const pass = device.createCommandEncoder().beginRenderPass({
     colorAttachments: [],
-    depthStencilAttachment
+    depthStencilAttachment: {
+      view: depthTexture.view,
+      mipLevel: 0,
+      layer: view.depthLayer,
+      depthLoadOp: "load",
+      depthStoreOp: "store"
+    }
   })
 
-  const { width, height } = getMipLevelSize(
-    depthTexture.texture.type,
-    depthTexture.texture.width,
-    depthTexture.texture.height,
-    depthTexture.texture.depth,
-    view.depthMipmapLevel
-  )
   pass.setViewport(
     view.viewport.offset.x * width,
     view.viewport.offset.y * height,
@@ -58,9 +50,7 @@ function renderItems(view, viewIndex, device, renderer, viewBindGroups, shadowMa
 
   const alignment = device.limits.minUniformBufferOffsetAlignment
   const dynamicOffset = viewIndex * snapUp(View.BlockSize, alignment)
-
   pass.setBindGroup(0, viewBindGroups.getOrSet(device, object).createBindGroup(device, caches), [dynamicOffset])
-
   opaqueStage.renderItems(pass, renderer, view)
   pass.end()
 }
@@ -84,13 +74,8 @@ export class ShadowOpaquePassNode {
     assert(shadowMap, "Shadow map resource missing")
 
     const viewsItems = views.items()
-
     for (let i = 0; i < viewsItems.length; i++) {
-      const view = /**@type {View}*/(viewsItems[i])
-
-
-
-      renderItems(view, i, renderDevice, renderer, viewBindGroups, shadowMap)
+      renderItems(/** @type {View} */(viewsItems[i]), i, renderDevice, renderer, viewBindGroups, shadowMap)
     }
   }
 }
