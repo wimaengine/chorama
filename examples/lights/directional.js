@@ -19,7 +19,7 @@ import {
   SkyBox,
   UVSphereMeshBuilder,
   CanvasTarget,
-  OrthographicShadow,
+  CascadedShadow,
   PCFShadowFilter,
   PCSSShadowFilter,
   CuboidMeshBuilder,
@@ -93,7 +93,7 @@ arrowBuilder.depth = 1
 // objects
 const ambientLight = new AmbientLight()
 const sun = new DirectionalLight()
-const shadow = new OrthographicShadow()
+const shadow = new CascadedShadow()
 shadow.resolution.x = 2048
 shadow.resolution.y = 2048
 const shadowFilterSettings = {
@@ -126,6 +126,7 @@ const shadowFilterSettings = {
   }
 }
 const camera = new Camera(renderTarget)
+camera.far = 20
 const cameraControls = new OrbitCameraControls(camera, canvas)
 const lightHelper = new MeshMaterial3D(arrowBuilder.build3d(), new BasicMaterial({
   color: Color.RED.clone()
@@ -142,12 +143,7 @@ sun.transform.position.z = 0
 sun.transform.orientation.rotateX(- Math.PI / 2)
 sun.intensity = 1
 sun.shadow = shadow
-shadow.projection.top = 10
-shadow.projection.bottom = -10
-shadow.projection.left = -10
-shadow.projection.right = 10
 shadow.bias = 0.002
-shadow.far = 20
 shadow.filterMode = undefined
 lightHelper.transform.position.z -= 0.5
 sun.add(lightHelper)
@@ -218,12 +214,11 @@ const settings = {
     b: 0
   },
   material: options[0],
-  shadow: true,
-  shadowWidth: 20,
-  shadowHeight: 20
+  shadow: true
 }
 const controls = new GUI()
 const lightFolder = controls.addFolder("Light")
+const cameraFolder = controls.addFolder("Camera")
 const shadowFolder = controls.addFolder("Shadows")
 /**
  * @type {import("dat.gui").GUIController<object>}
@@ -273,24 +268,23 @@ lightFolder
     )
   })
 
+cameraFolder
+  .add(camera, 'near', 0.01, 1, 0.01)
+  .name('Near')
+cameraFolder
+  .add(camera, 'far', 1, 100, 1)
+  .name('Far')
+
 shadowFolder
   .add(settings, 'shadow')
   .name("Enable Shadow")
   .onChange(toggleShadows)
 shadowFolder
-  .add(settings, 'shadowWidth', 1, 20)
-  .name('Width')
-  .onChange(updateShadowWidth)
+  .add(shadow, 'cascadeCount', 1, 6, 1)
+  .name('Cascades')
 shadowFolder
-  .add(settings, 'shadowHeight', 1, 20)
-  .name('Height')
-  .onChange(updateShadowHeight)
-shadowFolder
-  .add(shadow, 'near', 0.1, 1)
-  .name('Near')
-shadowFolder
-  .add(shadow, 'far', 1, 100)
-  .name('Far')
+  .add(shadow, 'cascadeLambda', 0, 1, 0.05)
+  .name('Split Distribution')
 shadowFolder
   .add(shadow, 'bias', 0, 0.01)
   .name('Bias')
@@ -318,6 +312,7 @@ shadowPenumbraControl = shadowFolder
   .name('PCSS Penumbra')
 updateShadowFilterControls()
 lightFolder.open()
+cameraFolder.open()
 shadowFolder.open()
 
 function transformLight() {
@@ -327,22 +322,6 @@ function transformLight() {
     degToRad(settings.z)
   )
   sun.transform.orientation.copy(quaternion)
-}
-
-/**
- * @param {number} value
- */
-function updateShadowWidth(value){
-  shadow.projection.left = -value / 2
-  shadow.projection.right = value / 2
-}
-
-/**
- * @param {number} value
- */
-function updateShadowHeight(value){
-  shadow.projection.top = value / 2
-  shadow.projection.bottom = -value / 2
 }
 
 function updateShadowFilterControls() {

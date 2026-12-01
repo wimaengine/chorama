@@ -1,6 +1,6 @@
 import { Affine3, Matrix4, Vector3 } from "hisabati"
-import { DirectionalLight, SpotLight, PointLight, PCFShadowFilter, PCSSShadowFilter } from "../../../objects"
-import { Object3D, PerspectiveProjection } from "../../../objects"
+import { Camera, CascadedShadow, DirectionalLight, SpotLight, PointLight, PCFShadowFilter, PCSSShadowFilter } from "../../../objects"
+import { Object3D, OrthographicProjection, PerspectiveProjection } from "../../../objects"
 import { Views, View, ViewBindGroups, ViewBindings } from "../../../renderer"
 import { ViewUniformBuffer } from "../../../renderer/resources/index.js"
 import { Vector2 } from "../../../math/index.js"
@@ -27,6 +27,7 @@ export class ShadowViewNode {
     const views = renderer.getResource(Views)
     const viewBindGroups = renderer.getResource(ViewBindGroups)
     const viewUniformBuffer = renderer.getResource(ViewUniformBuffer)
+    const cameraView = views?.items().find((view) => view.object instanceof Camera)
     /** @type {ShadowItem[]} */
     const casters = []
     /** @type {View[]} */
@@ -47,15 +48,15 @@ export class ShadowViewNode {
           return true
         }
 
-        const builtCasters = buildShadowPass(object, shadowMap, shadowViews)
-        if (!builtCasters) {
+        const spaceIndex = casters.length
+        if (!buildShadowPass(object, shadowMap, shadowViews, cameraView, casters)) {
           console.warn(`Shadow allocation failed for ${object.constructor.name}`)
           return false
         }
         const index = shadowMap.getOrSet(object)
         index.enabled = true
-        index.spaceIndex = casters.length
-        casters.push(...builtCasters)
+        index.spaceIndex = spaceIndex
+        index.spaceCount = casters.length - spaceIndex
         return true
       })
     }
@@ -86,18 +87,14 @@ export class ShadowViewNode {
  * @param {DirectionalLight | SpotLight | PointLight} light
  * @param {ShadowMap} shadowMap
  * @param {View[]} views
- * @returns {ShadowItem[] | undefined}
+ * @param {View | undefined} cameraView
+ * @param {ShadowItem[]} shadowItems
+ * @returns {boolean}
  */
-function buildShadowPass(light, shadowMap, views) {
-  if (light instanceof DirectionalLight) {
-    const item = buildDirectionalShadowPass(light, shadowMap, views)
-    return item ? [item] : undefined
-  }
-  if (light instanceof SpotLight) {
-    const item = buildSpotShadowPass(light, shadowMap, views)
-    return item ? [item] : undefined
-  }
-  return buildPointShadowPass(light, shadowMap, views)
+function buildShadowPass(light, shadowMap, views, cameraView, shadowItems) {
+  if (light instanceof DirectionalLight) return buildDirectionalShadowPass(light, shadowMap, views, cameraView, shadowItems)
+  if (light instanceof SpotLight) return buildSpotShadowPass(light, shadowMap, views, shadowItems)
+  return buildPointShadowPass(light, shadowMap, views, shadowItems)
 }
 
 /**
@@ -127,19 +124,27 @@ function populateShadowViewBindGroup(viewBindGroup, renderer) {
  * @param {DirectionalLight} light
  * @param {ShadowMap} shadowMap
  * @param {View[]} views
- * @returns {ShadowItem | undefined}
+ * @param {View | undefined} cameraView
+ * @param {ShadowItem[]} shadowItems
+ * @returns {boolean}
  */
-function buildDirectionalShadowPass(light, shadowMap, views) {
+function buildDirectionalShadowPass(light, shadowMap, views, cameraView, shadowItems) {
   const shadow = light.shadow
   assert(shadow, "Allocated light requires a shadow")
-  const allocation = shadowMap.allocate(shadow.resolution)
-  if (!allocation) return undefined
+  if (shadow instanceof CascadedShadow) {
+    return buildCascadedDirectionalShadowPass(light, shadow, shadowMap, views, cameraView, shadowItems)
+  }
 
+  const allocation = shadowMap.allocate(shadow.resolution)
+  if (!allocation) return false
   const shadowItem = new ShadowItem()
-  const projectionMatrix = shadow.projection.asProjectionMatrix(shadow.near, shadow.far)
-  const viewMatrix = Affine3.toMatrix4(light.transform.world).invert()
+  const projection = shadow.projection.asProjectionMatrix(shadow.near, shadow.far)
+  const view = Affine3.toMatrix4(light.transform.world).invert()
   const viewport = createViewport(allocation)
-  const view = new View({
+  writePackedRegion(shadowItem, allocation, shadow)
+  packShadowMode(shadowItem, shadow.filterMode)
+  Matrix4.multiply(projection, view, shadowItem.matrix)
+  views.push(new View({
     viewport,
     scissor: viewport,
     colorLayer: allocation.layer,
@@ -147,35 +152,247 @@ function buildDirectionalShadowPass(light, shadowMap, views) {
     colorMipmapLevel: 0,
     depthMipmapLevel: 0,
     position: light.transform.position,
-    projection: projectionMatrix,
-    view: viewMatrix,
+    projection,
+    view,
     near: shadow.near,
     far: shadow.far,
     tag: DirectionalLight.name,
     object: light,
     renderMask: light.renderMask
-  })
+  }))
+  shadowItems.push(shadowItem)
+  return true
+}
 
+/**
+ * @param {DirectionalLight} light
+ * @param {CascadedShadow} shadow
+ * @param {ShadowMap} shadowMap
+ * @param {View[]} views
+ * @param {View | undefined} cameraView
+ * @param {ShadowItem[]} shadowItems
+ * @returns {boolean}
+ */
+function buildCascadedDirectionalShadowPass(light, shadow, shadowMap, views, cameraView, shadowItems) {
+  if (!cameraView || !(cameraView.object instanceof Camera)) return false
 
-  writePackedRegion(shadowItem, allocation, shadow)
-  packShadowMode(shadowItem,shadow.filterMode)
-  Matrix4.multiply(projectionMatrix, viewMatrix, shadowItem.matrix)
+  const camera = cameraView.object
+  const splits = getCascadeSplits(camera.near, camera.far, shadow.cascadeCount, shadow.cascadeLambda)
+  for (let cascade = 0; cascade < splits.length - 1; cascade++) {
+    const cascadeNear = /**@type {number}*/ (splits[cascade])
+    const cascadeFar =  /**@type {number}*/ (splits[cascade + 1])
+    const corners = getCameraFrustumSlice(cameraView, camera, cascadeNear, cascadeFar)
+    const fitted = fitDirectionalCascade(light, corners, shadow)
+    const allocation = shadowMap.allocate(shadow.resolution)
+    if (!allocation) return false
 
-  views.push(view)
-  return shadowItem
+    const viewport = createViewport(allocation)
+    const shadowItem = new ShadowItem()
+    writePackedRegion(shadowItem, allocation, shadow)
+    shadowItem.cascadeFar = cascadeFar
+    packShadowMode(shadowItem, shadow.filterMode)
+    Matrix4.multiply(fitted.projection, fitted.view, shadowItem.matrix)
+    shadowItems.push(shadowItem)
+
+    views.push(new View({
+      viewport,
+      scissor: viewport,
+      colorLayer: allocation.layer,
+      depthLayer: allocation.layer,
+      colorMipmapLevel: 0,
+      depthMipmapLevel: 0,
+      position: fitted.position,
+      projection: fitted.projection,
+      view: fitted.view,
+      near: fitted.near,
+      far: fitted.far,
+      tag: DirectionalLight.name,
+      object: light,
+      renderMask: light.renderMask
+    }))
+  }
+
+  return true
+}
+
+/**
+ * @param {number} near
+ * @param {number} far
+ * @param {number} count
+ * @param {number} lambda
+ * @returns {number[]}
+ */
+function getCascadeSplits(near, far, count, lambda) {
+  const splits = [near]
+
+  for (let i = 1; i <= count; i++) {
+    const fraction = i / count
+    const uniform = near + (far - near) * fraction
+    const logarithmic = near * Math.pow(far / near, fraction)
+    splits.push(lambda * logarithmic + (1 - lambda) * uniform)
+  }
+
+  splits[splits.length - 1] = far
+  return splits
+}
+
+/**
+ * @param {View} cameraView
+ * @param {Camera} camera
+ * @param {number} sliceNear
+ * @param {number} sliceFar
+ * @returns {Vector3[]}
+ */
+function getCameraFrustumSlice(cameraView, camera, sliceNear, sliceFar) {
+  const cameraNear = camera.near
+  const cameraFar = camera.far
+  const inverseViewProjection = Matrix4.multiply(
+    cameraView.projectionMatrix,
+    cameraView.viewMatrix
+  ).invert()
+  const nearFraction = (sliceNear - cameraNear) / (cameraFar - cameraNear)
+  const farFraction = (sliceFar - cameraNear) / (cameraFar - cameraNear)
+  const corners = []
+
+  for (const y of [-1, 1]) {
+    for (const x of [-1, 1]) {
+      const nearPoint = unprojectPoint(inverseViewProjection, x, y, -1)
+      const farPoint = unprojectPoint(inverseViewProjection, x, y, 1)
+      corners.push(interpolatePoint(nearPoint, farPoint, nearFraction))
+      corners.push(interpolatePoint(nearPoint, farPoint, farFraction))
+    }
+  }
+
+  return corners
+}
+
+/**
+ * @param {Matrix4} matrix
+ * @param {number} x
+ * @param {number} y
+ * @param {number} z
+ * @returns {Vector3}
+ */
+function unprojectPoint(matrix, x, y, z) {
+  const worldX = matrix.a * x + matrix.e * y + matrix.i * z + matrix.m
+  const worldY = matrix.b * x + matrix.f * y + matrix.j * z + matrix.n
+  const worldZ = matrix.c * x + matrix.g * y + matrix.k * z + matrix.o
+  const worldW = matrix.d * x + matrix.h * y + matrix.l * z + matrix.p
+  return new Vector3(worldX / worldW, worldY / worldW, worldZ / worldW)
+}
+
+/**
+ * @param {Vector3} from
+ * @param {Vector3} to
+ * @param {number} amount
+ * @returns {Vector3}
+ */
+function interpolatePoint(from, to, amount) {
+  return new Vector3(
+    from.x + (to.x - from.x) * amount,
+    from.y + (to.y - from.y) * amount,
+    from.z + (to.z - from.z) * amount
+  )
+}
+
+/**
+ * @param {DirectionalLight} light
+ * @param {Vector3[]} corners
+ * @param {CascadedShadow} shadow
+ */
+function fitDirectionalCascade(light, corners, shadow) {
+  let centerX = 0
+  let centerY = 0
+  let centerZ = 0
+  for (const corner of corners) {
+    centerX += corner.x
+    centerY += corner.y
+    centerZ += corner.z
+  }
+  const center = new Vector3(
+    centerX / corners.length,
+    centerY / corners.length,
+    centerZ / corners.length
+  )
+
+  let radius = 0
+  for (const corner of corners) {
+    radius = Math.max(radius, Math.hypot(
+      corner.x - center.x,
+      corner.y - center.y,
+      corner.z - center.z
+    ))
+  }
+  radius = Math.max(0.01, Math.ceil(radius * 16) / 16)
+
+  const direction = light.transform.world.transformWithoutTranslation(new Vector3(0, 0, -1)).normalize()
+  const up = Math.abs(direction.y) > 0.95 ? new Vector3(0, 0, 1) : new Vector3(0, 1, 0)
+  const position = center.clone().add(direction.clone().multiplyScalar(-radius * 2))
+  const view = Affine3.toMatrix4(new Affine3().lookAt(direction, up).translate(position)).invert()
+
+  let minX = Infinity
+  let maxX = -Infinity
+  let minY = Infinity
+  let maxY = -Infinity
+  let minZ = Infinity
+  let maxZ = -Infinity
+  for (const corner of corners) {
+    const point = transformPoint(view, corner)
+    minX = Math.min(minX, point.x)
+    maxX = Math.max(maxX, point.x)
+    minY = Math.min(minY, point.y)
+    maxY = Math.max(maxY, point.y)
+  }
+  for (const corner of corners) {
+    const point = transformPoint(view, corner)
+    minZ = Math.min(minZ, point.z)
+    maxZ = Math.max(maxZ, point.z)
+  }
+
+  const resolutionX = Math.max(1, shadow.resolution.x)
+  const resolutionY = Math.max(1, shadow.resolution.y)
+  radius += radius / Math.min(resolutionX, resolutionY)
+  const texelX = (2 * radius) / resolutionX
+  const texelY = (2 * radius) / resolutionY
+  const projectionCenterX = Math.round(((minX + maxX) * 0.5) / texelX) * texelX
+  const projectionCenterY = Math.round(((minY + maxY) * 0.5) / texelY) * texelY
+  const near = Math.max(0.01, -maxZ - radius)
+  const far = Math.max(near + 0.01, -minZ + radius)
+  const projection = new OrthographicProjection(
+    projectionCenterX - radius,
+    projectionCenterX + radius,
+    projectionCenterY + radius,
+    projectionCenterY - radius
+  ).asProjectionMatrix(near, far)
+
+  return { view, projection, near, far, position }
+}
+
+/**
+ * @param {Matrix4} matrix
+ * @param {Vector3} point
+ * @returns {Vector3}
+ */
+function transformPoint(matrix, point) {
+  const x = matrix.a * point.x + matrix.e * point.y + matrix.i * point.z + matrix.m
+  const y = matrix.b * point.x + matrix.f * point.y + matrix.j * point.z + matrix.n
+  const z = matrix.c * point.x + matrix.g * point.y + matrix.k * point.z + matrix.o
+  const w = matrix.d * point.x + matrix.h * point.y + matrix.l * point.z + matrix.p
+  return new Vector3(x / w, y / w, z / w)
 }
 
 /**
  * @param {SpotLight} light
  * @param {ShadowMap} shadowMap
  * @param {View[]} views
- * @returns {ShadowItem | undefined}
+ * @param {ShadowItem[]} shadowItems
+ * @returns {boolean}
  */
-function buildSpotShadowPass(light, shadowMap, views) {
+function buildSpotShadowPass(light, shadowMap, views, shadowItems) {
   const shadow = light.shadow
   assert(shadow, "Allocated light requires a shadow")
   const allocation = shadowMap.allocate(shadow.resolution)
-  if (!allocation) return undefined
+  if (!allocation) return false
   const shadowItem = new ShadowItem()
   const viewMatrix = Affine3.toMatrix4(light.transform.world).invert()
   const projectionMatrix = new PerspectiveProjection(light.outerAngle, 1).asProjectionMatrix(
@@ -205,16 +422,18 @@ function buildSpotShadowPass(light, shadowMap, views) {
   Matrix4.multiply(projectionMatrix, viewMatrix, shadowItem.matrix)
 
   views.push(view)
-  return shadowItem
+  shadowItems.push(shadowItem)
+  return true
 }
 
 /**
  * @param {PointLight} light
  * @param {ShadowMap} shadowMap
  * @param {View[]} shadowViews
- * @returns {ShadowItem[] | undefined}
+ * @param {ShadowItem[]} shadowItems
+ * @returns {boolean}
  */
-function buildPointShadowPass(light, shadowMap, shadowViews) {
+function buildPointShadowPass(light, shadowMap, shadowViews, shadowItems) {
   const shadow = light.shadow
   assert(shadow, "Allocated light requires a shadow")
   const sides = [
@@ -225,8 +444,6 @@ function buildPointShadowPass(light, shadowMap, shadowViews) {
     [Vector3.Z, Vector3.NegY],
     [Vector3.NegZ, Vector3.NegY]
   ]
-  /** @type {ShadowItem[]} */
-  const shadowItems = []
   const projectionMatrix = new PerspectiveProjection(Math.PI / 2, 1).asProjectionMatrix(
     shadow.near,
     light.radius
@@ -234,7 +451,7 @@ function buildPointShadowPass(light, shadowMap, shadowViews) {
   for (let i = 0; i < sides.length; i++) {
     const side = /**@type {[Vector3, Vector3]} */ (sides[i])
     const allocation = shadowMap.allocate(shadow.resolution)
-    if (!allocation) return undefined
+    if (!allocation) return false
     const viewport = createViewport(allocation)
 
     const worldMatrix = light.transform.world
@@ -275,7 +492,7 @@ function buildPointShadowPass(light, shadowMap, shadowViews) {
     }))
   }
 
-  return shadowItems
+  return true
 }
 
 /**
@@ -313,6 +530,7 @@ export class ShadowItem {
   pcssSearchRadius = 0
   pcssPenumbra = 0
   layer = 0
+  cascadeFar = 0
   /**
    * @param {DataView} view
    * @param {number} offset
@@ -334,7 +552,7 @@ export class ShadowItem {
     view.setFloat32(offset + 96, this.pcfRadius, true)
     view.setFloat32(offset + 100, this.pcssSearchRadius, true)
     view.setFloat32(offset + 104, this.pcssPenumbra, true)
-    view.setFloat32(offset + 108, 0, true)
+    view.setFloat32(offset + 108, this.cascadeFar, true)
   }
 }
 

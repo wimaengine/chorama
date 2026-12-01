@@ -71,6 +71,7 @@ export class ShadowMap {
     this.inner.forEach((area) => {
       area.enabled = false;
       area.spaceIndex = -1;
+      area.spaceCount = 0;
     });
   }
 
@@ -156,6 +157,7 @@ export class ShadowMap {
 export class ShadowIndex {
   enabled = false;
   spaceIndex = -1;
+  spaceCount = 0;
 }
 
 class ShadowAtlasPage {

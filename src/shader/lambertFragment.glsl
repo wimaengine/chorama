@@ -84,9 +84,7 @@ void main(){
     
     #ifdef MAX_SHADOW_CASTERS
       if(light.shadow_index != -1){
-        Shadow shadow = shadow_casters[light.shadow_index];
-        
-        irradiance *= shadow_contribution_2d(shadow, shadow_atlas, v_position, brightness);
+        irradiance *= shadow_contribution_cascaded(light.shadow_index, light.shadow_cascade_count, shadow_atlas, v_position, brightness);
       }
     #endif
     total_exitance += base_color * irradiance;

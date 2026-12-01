@@ -1,6 +1,6 @@
 import { Color, Vector3 } from '../../math/index.js'
 import { Object3D } from '../object3d.js'
-import { OrthographicShadow } from './shadow/index.js'
+import { CascadedShadow, OrthographicShadow } from './shadow/index.js'
 
 export class DirectionalLight extends Object3D {
   static BlockSize = 12 * Float32Array.BYTES_PER_ELEMENT
@@ -9,7 +9,7 @@ export class DirectionalLight extends Object3D {
   color = new Color()
 
   /**
-   * @type {OrthographicShadow | undefined}
+   * @type {OrthographicShadow | CascadedShadow | undefined}
    */
   shadow
 

@@ -61,6 +61,13 @@ export class OrthographicShadow extends Shadow {
   projection = new OrthographicProjection()
 }
 
+export class CascadedShadow extends Shadow {
+  /** @type {number} Number of camera-frustum cascades. */
+  cascadeCount = 4
+  /** @type {number} Blend between uniform and logarithmic cascade splits. */
+  cascadeLambda = 0.5
+}
+
 export class SpotLightShadow extends Shadow {
   /**
    * @type {number}

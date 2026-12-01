@@ -3,6 +3,7 @@ struct DirectionalLight {
   vec3 direction;
   float intensity;
   int shadow_index;
+  int shadow_cascade_count;
 };
 
 struct AmbientLight {
@@ -42,12 +43,15 @@ struct Shadow {
   float pcf_radius;
   float pcss_search_radius;
   float pcss_penumbra;
-  float _padding2;
+  float cascade_far;
 };
 
 #ifdef MAX_SHADOW_CASTERS
 uniform ShadowCasterBlock {
   Shadow shadow_casters[MAX_SHADOW_CASTERS];
+};
+uniform CameraBlock {
+  Camera camera;
 };
 #endif
 
@@ -427,6 +431,33 @@ float shadow_contribution_2d(Shadow shadow, sampler2DArray shadow_atlas, vec3 po
   }
   return shadow_pcf_2d(shadow, shadow_atlas, vec3(shadow_map_uv, shadow_map_postion.z), current_depth, bias);
 }
+
+#ifdef MAX_SHADOW_CASTERS
+float shadow_contribution_cascaded(
+  int shadow_index,
+  int cascade_count,
+  sampler2DArray shadow_atlas,
+  vec3 position,
+  float NdotL
+){
+  float view_depth = -(camera.view * vec4(position, 1.0)).z;
+  int cascade_index = max(cascade_count - 1, 0);
+
+  for (int cascade = 0; cascade < cascade_count; cascade++) {
+    if (view_depth <= shadow_casters[shadow_index + cascade].cascade_far) {
+      cascade_index = cascade;
+      break;
+    }
+  }
+
+  return shadow_contribution_2d(
+    shadow_casters[shadow_index + cascade_index],
+    shadow_atlas,
+    position,
+    NdotL
+  );
+}
+#endif
 
  #ifdef MAX_SHADOW_CASTERS
 float shadow_contribution_cube(

@@ -85,8 +85,10 @@ function updateLights(objects, renderer) {
 
     if (item?.enabled) {
       directionalItems[offset] = item.spaceIndex
+      directionalItems[offset + 1] = item.spaceCount
     } else {
       directionalItems[offset] = -1
+      directionalItems[offset + 1] = 0
     }
   }
 
