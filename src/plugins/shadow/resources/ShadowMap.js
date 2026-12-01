@@ -59,7 +59,7 @@ export class ShadowMap {
   }
 
   /**
-   * @type {Map<Object3D, ShadowArea>}
+   * @type {Map<Object3D, ShadowIndex>}
    */
   inner = new Map();
 
@@ -146,14 +146,14 @@ export class ShadowMap {
       return item;
     }
 
-    const newItem = new ShadowArea();
+    const newItem = new ShadowIndex();
 
     this.inner.set(object, newItem);
     return newItem;
   }
 }
 
-export class ShadowArea {
+export class ShadowIndex {
   enabled = false;
   spaceIndex = -1;
 }
