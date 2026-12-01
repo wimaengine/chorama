@@ -132,6 +132,8 @@ export class GLTFLoader extends Loader {
         metallicRoughnessTexture
       } = pbrMetallicRoughness
       const material = new StandardMaterial()
+      material.unlit = "KHR_materials_unlit" in extensions &&
+        extensions["KHR_materials_unlit"] instanceof Object
 
       material.color.set(
         baseColorFactor[0],
