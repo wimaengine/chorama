@@ -112,15 +112,9 @@ export class ShadowMap {
       allocation.size.x = width
       allocation.size.y = height
 
-      const rect = new ShadowAtlasRect()
-      rect.x = location.x
-      rect.y = location.y
-      rect.width = width
-      rect.height = height
-
       ensurePageCount(this.pages, this.shadowAtlas, baseLayer + layerCount)
-      const right = rect.x + width
-      const bottom = rect.y + height
+      const right = location.x + width
+      const bottom = location.y + height
       if (right > this.shadowAtlas.width) this.shadowAtlas.width = right
       if (bottom > this.shadowAtlas.height) this.shadowAtlas.height = bottom
 
@@ -131,10 +125,11 @@ export class ShadowMap {
           continue
         }
 
-        page.rects.push(rect.clone())
+        page.allocations.push(allocation)
       }
 
-      return allocation
+      // Callers may edit the result; keep the packed region stable for subsequent allocations.
+      return allocation.clone()
     }
 
     console.error("Shadow atlas is full, some shadows will be ignored")
@@ -165,35 +160,23 @@ export class ShadowArea {
 
 class ShadowAtlasPage {
   /**
-   * @type {ShadowAtlasRect[]}
+   * @type {ShadowAllocation[]}
    */
-  rects = []
-
-  clear() {
-    this.rects.length = 0
-  }
-}
-
-class ShadowAtlasRect {
-  x = 0
-  y = 0
-  width = 0
-  height = 0
-
-  clone() {
-    const rect = new ShadowAtlasRect()
-    rect.x = this.x
-    rect.y = this.y
-    rect.width = this.width
-    rect.height = this.height
-    return rect
-  }
+  allocations = []
 }
 
 export class ShadowAllocation {
   layer = 0
   offset = new Vector2()
   size = new Vector2()
+
+  clone() {
+    const allocation = new ShadowAllocation()
+    allocation.layer = this.layer
+    allocation.offset.copy(this.offset)
+    allocation.size.copy(this.size)
+    return allocation
+  }
 }
 
 /**
@@ -217,17 +200,11 @@ function findAllocationLocation(pages, baseLayer, layerCount, width, height, atl
       continue
     }
 
-    for (let i = 0; i < page.rects.length; i++) {
-      const rect = page.rects[i]
-
-      if (!rect) {
-        continue
-      }
-
-      xCandidates.add(rect.x)
-      xCandidates.add(rect.x + rect.width)
-      yCandidates.add(rect.y)
-      yCandidates.add(rect.y + rect.height)
+    for (const { offset, size } of page.allocations) {
+      xCandidates.add(offset.x)
+      xCandidates.add(offset.x + size.x)
+      yCandidates.add(offset.y)
+      yCandidates.add(offset.y + size.y)
     }
   }
 
@@ -282,16 +259,8 @@ function fitsInLayers(pages, baseLayer, layerCount, x, y, width, height) {
       continue
     }
 
-    const rects = page.rects
-
-    for (let i = 0; i < rects.length; i++) {
-      const rect = rects[i]
-
-      if (!rect) {
-        continue
-      }
-
-      if (rect.x < right && x < rect.x + rect.width && rect.y < bottom && y < rect.y + rect.height) {
+    for (const { offset, size } of page.allocations) {
+      if (offset.x < right && x < offset.x + size.x && offset.y < bottom && y < offset.y + size.y) {
         return false
       }
     }
