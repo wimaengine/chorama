@@ -35,9 +35,6 @@ uniform SpotLightBlock {
   SpotLights spot_lights;
 };
 #ifdef MAX_SHADOW_CASTERS
-  uniform ShadowCasterBlock {
-    Shadow shadow_casters[MAX_SHADOW_CASTERS];
-  };
   uniform sampler2DArray shadow_atlas;
 #endif
 uniform sampler2D mainTexture;
@@ -109,9 +106,7 @@ void main(){
 
     #ifdef MAX_SHADOW_CASTERS
       if(light.shadow_index != -1){
-        Shadow shadow = shadow_casters[light.shadow_index];
-        
-        irradiance *= shadow_contribution_cube(shadow, shadow_atlas, v_position, brightness);
+        irradiance *= shadow_contribution_cube(light.shadow_index, shadow_atlas, v_position, brightness);
       }
     #endif
 

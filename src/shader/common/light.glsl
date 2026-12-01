@@ -45,6 +45,12 @@ struct Shadow {
   float _padding2;
 };
 
+#ifdef MAX_SHADOW_CASTERS
+uniform ShadowCasterBlock {
+  Shadow shadow_casters[MAX_SHADOW_CASTERS];
+};
+#endif
+
 struct DirectionalLights {
   int count;
   DirectionalLight lights[MAX_DIRECTIONAL_LIGHTS];
@@ -171,18 +177,20 @@ float shadow_compare_2d(
   return current_depth - bias > shadow_map_depth ? 0.0 : 1.0;
 }
 
+#ifdef MAX_SHADOW_CASTERS
 float shadow_compare_cube(
-  Shadow shadow,
+  int shadow_index,
   sampler2DArray shadow_atlas,
   vec3 direction,
   float current_depth,
   float bias
 ){
   vec3 ndc_uv = map_cube_from_array_texture_ndc(direction);
+  Shadow shadow = shadow_casters[shadow_index + int(ndc_uv.z)];
   vec2 shadow_uv = clamp(ndc_uv.xy * 0.5 + 0.5, shadow.offset, shadow.offset + shadow.size);
   float shadow_map_depth = texture(
     shadow_atlas,
-    vec3(shadow_uv.xy, shadow.layer + ndc_uv.z)
+    vec3(shadow_uv.xy, shadow.layer)
   ).r;
   vec2 clip_planes = shadow.space[0].xy;
   float near = clip_planes.x;
@@ -194,6 +202,7 @@ float shadow_compare_cube(
 
   return current_depth - bias > map_depth ? 0.0 : 1.0;
 }
+#endif
 
 float shadow_pcf_2d_radius(
   Shadow shadow,
@@ -235,8 +244,9 @@ float shadow_pcf_2d(
   );
 }
 
+#ifdef MAX_SHADOW_CASTERS
 float shadow_pcf_cube_radius(
-  Shadow shadow,
+  int shadow_index,
   sampler2DArray shadow_atlas,
   vec3 direction,
   float current_depth,
@@ -253,7 +263,7 @@ float shadow_pcf_cube_radius(
       vec2 sample_offset = vec2(float(x), float(y)) * pcf_step;
       vec2 sample_uv = ndc_uv.xy + sample_offset;
       vec3 sample_direction = map_cube_to_array_texture_direction(ndc_uv.z, sample_uv);
-      shadow_sum += shadow_compare_cube(shadow, shadow_atlas, sample_direction, current_depth, bias);
+      shadow_sum += shadow_compare_cube(shadow_index, shadow_atlas, sample_direction, current_depth, bias);
     }
   }
 
@@ -261,14 +271,15 @@ float shadow_pcf_cube_radius(
 }
 
 float shadow_pcf_cube(
-  Shadow shadow,
+  int shadow_index,
   sampler2DArray shadow_atlas,
   vec3 direction,
   float current_depth,
   float bias
 ){
+  Shadow shadow = shadow_casters[shadow_index + int(map_cube_from_array_texture_ndc(direction).z)];
   return shadow_pcf_cube_radius(
-    shadow,
+    shadow_index,
     shadow_atlas,
     direction,
     current_depth,
@@ -276,6 +287,7 @@ float shadow_pcf_cube(
     bias
   );
 }
+#endif
 
 float shadow_pcss_2d(
   Shadow shadow,
@@ -325,14 +337,16 @@ float shadow_pcss_2d(
   );
 }
 
+#ifdef MAX_SHADOW_CASTERS
 float shadow_pcss_cube(
-  Shadow shadow,
+  int shadow_index,
   sampler2DArray shadow_atlas,
   vec3 direction,
   float current_depth,
   float bias
 ){
   vec3 ndc_uv = map_cube_from_array_texture_ndc(direction);
+  Shadow shadow = shadow_casters[shadow_index + int(ndc_uv.z)];
   vec2 texel_size = 1.0 / vec2(textureSize(shadow_atlas, 0).xy);
   vec2 search_step = texel_size * shadow.pcss_search_radius;
   vec2 clip_planes = shadow.space[0].xy;
@@ -347,10 +361,11 @@ float shadow_pcss_cube(
       vec2 sample_uv = ndc_uv.xy + sample_offset;
       vec3 sample_direction = map_cube_to_array_texture_direction(ndc_uv.z, sample_uv);
       vec3 sample_ndc = map_cube_from_array_texture_ndc(sample_direction);
-      vec2 sample_shadow_uv = clamp(sample_ndc.xy * 0.5 + 0.5, shadow.offset, shadow.offset + shadow.size);
+      Shadow sample_shadow = shadow_casters[shadow_index + int(sample_ndc.z)];
+      vec2 sample_shadow_uv = clamp(sample_ndc.xy * 0.5 + 0.5, sample_shadow.offset, sample_shadow.offset + sample_shadow.size);
       float shadow_map_depth = texture(
         shadow_atlas,
-        vec3(sample_shadow_uv.xy, shadow.layer + sample_ndc.z)
+        vec3(sample_shadow_uv.xy, sample_shadow.layer)
       ).r;
       vec3 norm_direction = normalize(sample_direction);
       float scale = max(abs(norm_direction.x), max(abs(norm_direction.y), abs(norm_direction.z)));
@@ -375,7 +390,7 @@ float shadow_pcss_cube(
     shadow.pcf_radius + 12.0
   );
   return shadow_pcf_cube_radius(
-    shadow,
+    shadow_index,
     shadow_atlas,
     direction,
     current_depth,
@@ -383,6 +398,7 @@ float shadow_pcss_cube(
     bias
   );
 }
+#endif
 
 float shadow_contribution_2d(Shadow shadow, sampler2DArray shadow_atlas, vec3 position, float NdotL){
   vec4 clipped_position = shadow.space * vec4(position, 1.0);
@@ -412,30 +428,38 @@ float shadow_contribution_2d(Shadow shadow, sampler2DArray shadow_atlas, vec3 po
   return shadow_pcf_2d(shadow, shadow_atlas, vec3(shadow_map_uv, shadow_map_postion.z), current_depth, bias);
 }
 
-float shadow_contribution_cube(Shadow shadow, sampler2DArray shadow_atlas, vec3 position, float NdotL){
+ #ifdef MAX_SHADOW_CASTERS
+float shadow_contribution_cube(
+  int shadow_index,
+  sampler2DArray shadow_atlas,
+  vec3 position,
+  float NdotL
+){
+  vec3 direction = position - shadow_casters[shadow_index].space[3].xyz;
+  vec3 ndc_uv = map_cube_from_array_texture_ndc(direction);
+  Shadow shadow = shadow_casters[shadow_index + int(ndc_uv.z)];
   // the clipping planes are encoded in the first column of the space matrix
   vec2 clip_planes = shadow.space[0].xy;
   vec3 light_position = shadow.space[3].xyz;
-  vec3 direction = position - light_position;
+  direction = position - light_position;
   float distance = length(direction);
   vec3 norm_distance = direction / distance;
   float near = clip_planes.x;
   float far = clip_planes.y;
   float current_depth = distance / far;
   
-  vec3 ndc_uv = map_cube_from_array_texture_ndc(direction);
-  
   float normal_bias = shadow.normal_bias * (1.0 - NdotL);
   float bias = shadow.bias + normal_bias;
 
   if (shadow.mode == 0u) {
-    return shadow_compare_cube(shadow, shadow_atlas, direction, current_depth, bias);
+    return shadow_compare_cube(shadow_index, shadow_atlas, direction, current_depth, bias);
   }
   if (shadow.mode == 1u) {
-    return shadow_pcf_cube(shadow, shadow_atlas, direction, current_depth, bias);
+    return shadow_pcf_cube(shadow_index, shadow_atlas, direction, current_depth, bias);
   }
   if (shadow.mode == 2u) {
-    return shadow_pcss_cube(shadow, shadow_atlas, direction, current_depth, bias);
+    return shadow_pcss_cube(shadow_index, shadow_atlas, direction, current_depth, bias);
   }
-  return shadow_pcf_cube(shadow, shadow_atlas, direction, current_depth, bias);
+  return shadow_pcf_cube(shadow_index, shadow_atlas, direction, current_depth, bias);
 }
+#endif

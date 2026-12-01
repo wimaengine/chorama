@@ -47,15 +47,15 @@ export class ShadowViewNode {
           return true
         }
 
-        const caster = buildShadowPass(object, shadowMap, shadowViews)
-        if (!caster) {
+        const builtCasters = buildShadowPass(object, shadowMap, shadowViews)
+        if (!builtCasters) {
           console.warn(`Shadow allocation failed for ${object.constructor.name}`)
           return false
         }
         const index = shadowMap.getOrSet(object)
         index.enabled = true
         index.spaceIndex = casters.length
-        casters.push(caster)
+        casters.push(...builtCasters)
         return true
       })
     }
@@ -86,11 +86,17 @@ export class ShadowViewNode {
  * @param {DirectionalLight | SpotLight | PointLight} light
  * @param {ShadowMap} shadowMap
  * @param {View[]} views
- * @returns {ShadowItem | undefined}
+ * @returns {ShadowItem[] | undefined}
  */
 function buildShadowPass(light, shadowMap, views) {
-  if (light instanceof DirectionalLight) return buildDirectionalShadowPass(light, shadowMap, views)
-  if (light instanceof SpotLight) return buildSpotShadowPass(light, shadowMap, views)
+  if (light instanceof DirectionalLight) {
+    const item = buildDirectionalShadowPass(light, shadowMap, views)
+    return item ? [item] : undefined
+  }
+  if (light instanceof SpotLight) {
+    const item = buildSpotShadowPass(light, shadowMap, views)
+    return item ? [item] : undefined
+  }
   return buildPointShadowPass(light, shadowMap, views)
 }
 
@@ -206,14 +212,11 @@ function buildSpotShadowPass(light, shadowMap, views) {
  * @param {PointLight} light
  * @param {ShadowMap} shadowMap
  * @param {View[]} shadowViews
- * @returns {ShadowItem | undefined}
+ * @returns {ShadowItem[] | undefined}
  */
 function buildPointShadowPass(light, shadowMap, shadowViews) {
   const shadow = light.shadow
   assert(shadow, "Allocated light requires a shadow")
-  const allocation = shadowMap.allocate(shadow.resolution, 6)
-  if (!allocation) return undefined
-  const shadowItem = new ShadowItem()
   const sides = [
     [Vector3.X, Vector3.NegY],
     [Vector3.NegX, Vector3.NegY],
@@ -222,15 +225,17 @@ function buildPointShadowPass(light, shadowMap, shadowViews) {
     [Vector3.Z, Vector3.NegY],
     [Vector3.NegZ, Vector3.NegY]
   ]
+  /** @type {ShadowItem[]} */
+  const shadowItems = []
   const projectionMatrix = new PerspectiveProjection(Math.PI / 2, 1).asProjectionMatrix(
     shadow.near,
     light.radius
   )
-  const viewport = createViewport(allocation)
-
   for (let i = 0; i < sides.length; i++) {
     const side = /**@type {[Vector3, Vector3]} */ (sides[i])
-    const layer = allocation.layer + i
+    const allocation = shadowMap.allocate(shadow.resolution)
+    if (!allocation) return undefined
+    const viewport = createViewport(allocation)
 
     const worldMatrix = light.transform.world
     const viewMatrix = Affine3.toMatrix4(new Affine3()
@@ -242,11 +247,21 @@ function buildPointShadowPass(light, shadowMap, shadowViews) {
       )))
       .invert()
 
+    const shadowItem = new ShadowItem()
+    shadowItem.matrix.a = shadow.near
+    shadowItem.matrix.b = light.radius
+    shadowItem.matrix.m = light.transform.world.x
+    shadowItem.matrix.n = light.transform.world.y
+    shadowItem.matrix.o = light.transform.world.z
+    writePackedRegion(shadowItem, allocation, shadow)
+    packShadowMode(shadowItem, shadow.filterMode)
+    shadowItems.push(shadowItem)
+
     shadowViews.push(new View({
       viewport,
       scissor: viewport,
-      colorLayer: layer,
-      depthLayer: layer,
+      colorLayer: allocation.layer,
+      depthLayer: allocation.layer,
       colorMipmapLevel: 0,
       depthMipmapLevel: 0,
       view: viewMatrix,
@@ -260,19 +275,7 @@ function buildPointShadowPass(light, shadowMap, shadowViews) {
     }))
   }
 
-  // Encode clipping planes as they are neccessary for point light shadows
-  // Will be unpacked in the corresponding shader
-  shadowItem.matrix.a = shadow.near;
-  shadowItem.matrix.b = light.radius;
-
-  // We only need the light position for point lights
-  shadowItem.matrix.m = light.transform.world.x
-  shadowItem.matrix.n = light.transform.world.y
-  shadowItem.matrix.o = light.transform.world.z
-  writePackedRegion(shadowItem, allocation, shadow)
-  packShadowMode(shadowItem, shadow.filterMode)
-
-  return shadowItem
+  return shadowItems
 }
 
 /**
