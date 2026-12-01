@@ -243,16 +243,10 @@ PBRProperties calculate_pbr_properties(){
   return properties;
 }
 
-void main(){
-  PBRProperties pbr_properties = calculate_pbr_properties();
-#ifdef ALPHA_MASK_MODE
-  if (pbr_properties.opacity < material.alpha_cutoff) {
-    discard;
-  }
-#endif
+vec4 calculate_lit_color(PBRProperties pbr_properties) {
   vec3 N = normalize(pbr_properties.normal);
   vec3 V = normalize(cam_direction);
-    int directional_light_count = min(directional_lights.count,MAX_DIRECTIONAL_LIGHTS);
+  int directional_light_count = min(directional_lights.count,MAX_DIRECTIONAL_LIGHTS);
   int point_light_count = min(point_lights.count, MAX_POINT_LIGHTS);
   int spot_light_count = min(spot_lights.count,MAX_SPOT_LIGHTS);
 
@@ -327,5 +321,24 @@ void main(){
   vec3 final_color = mix(surface_exitance, refraction_exitance, transmission_mix);
   final_color += reflection_exitance * reflection_mix;
 
-  fragment_color = vec4(final_color, pbr_properties.opacity);
+  return vec4(final_color, pbr_properties.opacity);
+}
+
+vec4 calculate_unlit_color(PBRProperties pbr_properties) {
+  return vec4(pbr_properties.albedo, pbr_properties.opacity);
+}
+
+void main() {
+  PBRProperties pbr_properties = calculate_pbr_properties();
+#ifdef ALPHA_MASK_MODE
+  if (pbr_properties.opacity < material.alpha_cutoff) {
+    discard;
+  }
+#endif
+
+#ifdef UNLIT
+  fragment_color = calculate_unlit_color(pbr_properties);
+#else
+  fragment_color = calculate_lit_color(pbr_properties);
+#endif
 }

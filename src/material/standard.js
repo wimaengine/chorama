@@ -2,9 +2,12 @@ import { Color } from "../math/index.js";
 import { AlphaMaskMode, OpaqueMode } from "./alphablend.js";
 import { basicVertex, standardFragment, standardPrepassFragment } from "../shader/index.js";
 import { Sampler, Texture } from "../texture/index.js";
-import { Material } from "./material.js";
+import { Material, MaterialKey } from "./material.js";
 
 export class StandardMaterial extends Material {
+  /** @type {boolean} */
+  unlit = false
+
   /**
    * @type {Color}
    */
@@ -167,9 +170,11 @@ export class StandardMaterial extends Material {
     thicknessSampler,
     ior = 1.5,
     emissiveTexture,
-    emissiveSampler
+    emissiveSampler,
+    unlit = false
   } = {}) {
     super()
+    this.unlit = unlit
     this.color = color;
     this.mainTexture = mainTexture;
     this.mainSampler = mainSampler;
@@ -235,6 +240,26 @@ export class StandardMaterial extends Material {
     return this.alphaBlend
   }
 
+  /** @override */
+  getPipelineBits() {
+    return super.getPipelineBits() | (this.unlit ? MaterialKey.Unlit : MaterialKey.None)
+  }
+
+  /**
+   * @override
+   * @param {import("./raw.js").MaterialSpecializeDescriptor} descriptor
+   */
+  specialize(descriptor) {
+    super.specialize(descriptor)
+
+    const fragmentShader = descriptor.fragment?.source
+    if (this.unlit) {
+      fragmentShader?.defines.set("UNLIT", "")
+    } else {
+      fragmentShader?.defines.delete("UNLIT")
+    }
+  }
+
   /**
    * @override
    * @param {DataView} data
@@ -295,6 +320,7 @@ export class StandardMaterial extends Material {
 
 /**
  * @typedef StandardMaterialOptions
+ * @property {boolean} [unlit] Render the base color without lighting.
  * @property {Color} [color] The base color of the material.
  * @property {Texture} [mainTexture] The color texture applied to the material.
  * @property {Sampler} [mainSampler] The sampler for the color texture.
