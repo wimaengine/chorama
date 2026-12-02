@@ -91,7 +91,7 @@ const ambientLight = new AmbientLight()
 ambientLight.intensity = 0.18
 
 const directionalLight = new DirectionalLight()
-directionalLight.intensity = 28
+directionalLight.illuminance = 28
 directionalLight.transform.orientation
   .rotateX(-Math.PI / 4)
   .rotateZ(-Math.PI / 4)
@@ -112,7 +112,7 @@ const settings = {
   contrast: 1,
   brightness: 0,
   ambientLight: ambientLight.intensity,
-  directionalLight: directionalLight.intensity,
+  directionalLight: directionalLight.illuminance,
 }
 
 cameraControls.distance = 0.8
@@ -184,9 +184,9 @@ function createControls() {
     })
   lightingFolder
     .add(settings, "directionalLight", 0, 80, 0.1)
-    .name("Directional")
+    .name("Directional (lux)")
     .onChange((value) => {
-      directionalLight.intensity = value
+      directionalLight.illuminance = value
     })
   lightingFolder.open()
 }

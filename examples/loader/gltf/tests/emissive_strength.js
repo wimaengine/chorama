@@ -45,7 +45,7 @@ cameraControls.azimuth = 0
 cameraControls.elevation = 0
 
 ambientLight.intensity = 0.1
-directionalLight.intensity = 2
+directionalLight.illuminance = 2
 directionalLight.transform.orientation
   .rotateX(-Math.PI / 3)
   .rotateY(Math.PI / 6)

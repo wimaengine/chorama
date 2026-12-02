@@ -3455,7 +3455,7 @@ function createGLTFLight(gltfLight) {
   if (gltfLight.type === "directional") {
     const light = new DirectionalLight()
     light.color.set(red, green, blue)
-    light.intensity = intensity
+    light.illuminance = intensity
     light.name = name
     return light
   }

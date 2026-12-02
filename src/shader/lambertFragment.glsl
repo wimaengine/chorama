@@ -80,7 +80,7 @@ void main(){
     //Remember you set the dir to negative because direction to light is the opposite direction of dir.
     vec3 light_direction = -light.direction;
     float brightness = calculate_brightness(normal, light_direction);
-    vec3 irradiance = light.color.rgb * brightness * light.intensity;
+    vec3 irradiance = light.color.rgb * brightness * light.illuminance;
     
     #ifdef MAX_SHADOW_CASTERS
       if(light.shadow_index != -1){

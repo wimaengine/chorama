@@ -76,7 +76,7 @@ void main(){
   for (int i = 0; i < directional_light_count; i++) {
     DirectionalLight light = directional_lights.lights[i];
     vec3 reflection_direction = reflect(light.direction, normal);
-    vec3 irradiance = light.color.rgb;
+    vec3 irradiance = light.color.rgb * light.illuminance;
     //Remember you set the dir to negative because light direction is the opposite direction of dir.
     float diffuse_brightness = calculate_brightness(normal,-light.direction);    
     
@@ -86,7 +86,7 @@ void main(){
       }
     #endif
     
-    vec3 diffuse = base_color * irradiance * diffuse_brightness * light.intensity;
+    vec3 diffuse = base_color * irradiance * diffuse_brightness;
   
     float specular_brightness = calculate_brightness(reflection_direction,view_direction);
     vec3 specular = pow(specular_brightness,material.specularShininess) * irradiance * material.specularStrength;

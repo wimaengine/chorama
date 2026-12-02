@@ -1,7 +1,7 @@
 struct DirectionalLight {
   vec4 color;
   vec3 direction;
-  float intensity;
+  float illuminance;
   int shadow_index;
   int shadow_cascade_count;
 };

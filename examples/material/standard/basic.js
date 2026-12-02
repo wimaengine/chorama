@@ -46,7 +46,7 @@ const directionalLight = new DirectionalLight()
 directionalLight.transform.orientation
   .rotateX(-Math.PI / 4)
   .rotateZ(-Math.PI / 4)
-directionalLight.intensity = 10
+directionalLight.illuminance = 10
 ambientLight.intensity = 0.3
 
 const textureLoader = new TextureLoader()

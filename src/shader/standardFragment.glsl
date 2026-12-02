@@ -256,7 +256,7 @@ vec4 calculate_lit_color(PBRProperties pbr_properties) {
     vec3 L = -light.direction;
     vec3 H = normalize(L + V);
     PBRInput pbr_input = calculate_pbr_input(N, V, L, H);
-    vec3 irradiance = light.color.rgb * light.intensity;
+    vec3 irradiance = light.color.rgb * light.illuminance;
 
     #ifdef MAX_SHADOW_CASTERS
       if(light.shadow_index != -1){

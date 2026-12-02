@@ -99,7 +99,7 @@ ambientLight.intensity = 0.15
 sun.transform.position.y = 2
 sun.transform.position.z = 0
 sun.transform.orientation.rotateX(- Math.PI / 2)
-sun.intensity = 0.01
+sun.illuminance = 0.01
 
 skyBox.transform.orientation.rotateY(Math.PI)
 ground.transform.orientation.rotateX(-Math.PI / 2)

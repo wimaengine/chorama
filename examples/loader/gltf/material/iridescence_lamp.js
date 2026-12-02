@@ -43,7 +43,7 @@ const directionalLight = new DirectionalLight()
 directionalLight.transform.orientation
   .rotateX(-Math.PI / 4)
   .rotateZ(-Math.PI / 4)
-directionalLight.intensity = 18
+directionalLight.illuminance = 18
 ambientLight.intensity = 0.18
 
 // camera and camera controls

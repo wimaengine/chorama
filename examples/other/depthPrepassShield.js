@@ -177,7 +177,7 @@ const cuboidOrbitCenterY = shield.transform.position.y
 const ambientLight = new AmbientLight()
 ambientLight.intensity = 0.45
 const directionalLight = new DirectionalLight()
-directionalLight.intensity = 7
+directionalLight.illuminance = 7
 directionalLight.transform.orientation
   .rotateX(-Math.PI / 3)
   .rotateY(Math.PI / 4)

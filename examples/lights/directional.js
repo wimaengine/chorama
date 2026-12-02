@@ -12,6 +12,7 @@ import {
   ShadowMap,
   LightPlugin,
   DirectionalLight,
+  KhronosPBRNeutralTonemapping,
   Quaternion,
   degToRad,
   AmbientLight,
@@ -127,6 +128,7 @@ const shadowFilterSettings = {
 }
 const camera = new Camera(renderTarget)
 camera.far = 20
+camera.toneMapping = new KhronosPBRNeutralTonemapping({ exposure: 0.01 })
 const cameraControls = new OrbitCameraControls(camera, canvas)
 const lightHelper = new MeshMaterial3D(arrowBuilder.build3d(), new BasicMaterial({
   color: Color.RED.clone()
@@ -141,7 +143,7 @@ ambientLight.intensity = 0.15
 sun.transform.position.y = 2
 sun.transform.position.z = 0
 sun.transform.orientation.rotateX(- Math.PI / 2)
-sun.intensity = 1
+sun.illuminance = 500
 sun.shadow = shadow
 shadow.bias = 0.002
 shadow.filterMode = undefined
@@ -251,8 +253,8 @@ lightFolder
   .name("Rotate Z")
   .onChange(transformLight)
 lightFolder
-  .add(sun, 'intensity', 0, 100)
-  .name("Intensity")
+  .add(sun, 'illuminance', 0, 100)
+  .name("Illuminance")
   lightFolder
   .add(settings, 'material', options)
   .name("Material")

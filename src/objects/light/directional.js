@@ -5,7 +5,8 @@ import { CascadedShadow, OrthographicShadow } from './shadow/index.js'
 export class DirectionalLight extends Object3D {
   static BlockSize = 12 * Float32Array.BYTES_PER_ELEMENT
 
-  intensity = 1.0
+  /** Illuminance at the surface in lux (lm/m²). */
+  illuminance = 1.0
   color = new Color()
 
   /**
@@ -29,7 +30,7 @@ export class DirectionalLight extends Object3D {
     floats[4] = direction.x
     floats[5] = direction.y
     floats[6] = direction.z
-    floats[7] = this.intensity
+    floats[7] = this.illuminance
   }
 
   /**
@@ -39,7 +40,7 @@ export class DirectionalLight extends Object3D {
    */
   copy(object, entityMap) {
     super.copy(/** @type {any} */ (object), entityMap)
-    this.intensity = object.intensity
+    this.illuminance = object.illuminance
     this.color.copy(object.color)
     this.shadow = object.shadow
     return this

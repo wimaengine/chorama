@@ -23,6 +23,7 @@ import {
   StandardMaterial,
   AmbientLight,
   DirectionalLight,
+  KhronosPBRNeutralTonemapping,
   LightPlugin
 } from "chorama";
 ```
@@ -86,14 +87,16 @@ Keep this low so directional/point/spot lights can affect the object's appearanc
 
 ```js
 const sun = new DirectionalLight();
-sun.intensity = 1.0;
+sun.illuminance = 500.0; // lux (lm/m²)
 sun.transform.orientation.rotateX(-Math.PI / 4);
 sun.transform.orientation.rotateZ(-Math.PI / 4);
+camera.toneMapping = new KhronosPBRNeutralTonemapping({ exposure: 0.01 });
 ```
 
 Directional light is a good first light because it is simple and predictable.
 It behaves like a distant light source with parallel rays. In this case, the light
-will point downwards onto the scene.
+will point downwards onto the scene. Its `illuminance` is measured in lux and does
+not diminish with distance.
 
 ## Step 7: Render with Object, Lights, and Camera
 
