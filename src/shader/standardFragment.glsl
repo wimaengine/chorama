@@ -142,6 +142,22 @@ vec2 get_uv(StandardMaterial material, int channel_flag, mat2x3 uv_transform) {
   #endif
 }
 
+mat3 get_transformed_tangent_space(mat3 tangent_space, mat2x3 uv_transform) {
+  // Tangent and bitangent are derivatives with respect to the original UVs.
+  // Convert them to derivatives with respect to the transformed UVs.
+  float a = uv_transform[0][0];
+  float c = uv_transform[0][1];
+  float b = uv_transform[1][0];
+  float d = uv_transform[1][1];
+  float determinant = a * d - b * c;
+  if (abs(determinant) < 1e-8) return tangent_space;
+
+  float orientation = sign(determinant);
+  vec3 tangent = normalize(orientation * (d * tangent_space[0] - b * tangent_space[1]));
+  vec3 bitangent = normalize(orientation * (-c * tangent_space[0] + a * tangent_space[1]));
+  return mat3(tangent, bitangent, tangent_space[2]);
+}
+
 vec3 fresnel_schlick(float HdotV, vec3 F0){
   return F0 + (1.0 - F0) * pow(clamp(1.0 - HdotV, 0.0, 1.0), 5.0);
 }
@@ -327,11 +343,11 @@ PBRProperties calculate_pbr_properties(){
     vec3 bitangent = cross(normal, tangent) * v_tangent.w;
     mat3 tangent_space = mat3(tangent, bitangent, normal);
     vec3 surface_normal = texture(normal_texture, get_uv(material, UV_CHANNEL_NORMAL, material.normal_texture_transform)).rgb * 2.0 - 1.0;
-    properties.normal = tangent_space * surface_normal;
+    properties.normal = get_transformed_tangent_space(tangent_space, material.normal_texture_transform) * surface_normal;
     #ifdef CLEARCOAT_NORMAL
       vec3 clearcoat_surface_normal = texture(clearcoat_normal_texture, get_uv(material, UV_CHANNEL_CLEARCOAT_NORMAL, material.clearcoat_normal_texture_transform)).rgb * 2.0 - 1.0;
       clearcoat_surface_normal.xy *= material.clearcoat_normal_scale;
-      properties.clearcoat_normal = normalize(tangent_space * clearcoat_surface_normal);
+      properties.clearcoat_normal = normalize(get_transformed_tangent_space(tangent_space, material.clearcoat_normal_texture_transform) * clearcoat_surface_normal);
     #endif
   #endif
 
