@@ -12,6 +12,11 @@ struct PBRInput {
 
 struct PBRProperties {
   vec3 normal;
+#ifdef CLEARCOAT
+  vec3 clearcoat_normal;
+  float clearcoat;
+  float clearcoat_roughness;
+#endif
   vec3 albedo;
   vec3 emissive;
   float opacity;
@@ -36,6 +41,9 @@ struct StandardMaterial {
   float thickness;
   float ior;
   float alpha_cutoff;
+  float clearcoat_factor;
+  float clearcoat_roughness_factor;
+  float clearcoat_normal_scale;
 };
 
 in vec3 v_position;
@@ -78,6 +86,13 @@ uniform sampler2D roughness_texture;
 uniform sampler2D metallic_texture;
 uniform sampler2D transmission_texture;
 uniform sampler2D thickness_texture;
+#ifdef CLEARCOAT
+  uniform sampler2D clearcoat_texture;
+  uniform sampler2D clearcoat_roughness_texture;
+#endif
+#ifdef CLEARCOAT_NORMAL
+  uniform sampler2D clearcoat_normal_texture;
+#endif
 uniform sampler2D emissive_texture;
 uniform samplerCube environment_map;
 
@@ -154,6 +169,41 @@ vec3 cook_torrance_BRDF(PBRProperties pbr_properties, PBRInput pbr_input){
   return (kD * pbr_properties.albedo / PI + specular);
 }
 
+#ifdef CLEARCOAT
+float clearcoat_fresnel(PBRProperties pbr_properties, vec3 V) {
+  float NdotV = abs(dot(normalize(pbr_properties.clearcoat_normal), V));
+  return 0.04 + 0.96 * pow(1.0 - NdotV, 5.0);
+}
+
+float clearcoat_weight(PBRProperties pbr_properties, vec3 V) {
+  return pbr_properties.clearcoat * clearcoat_fresnel(pbr_properties, V);
+}
+
+vec3 layer_clearcoat(
+  PBRProperties pbr_properties,
+  vec3 base_brdf,
+  vec3 V,
+  vec3 L,
+  float base_NdotL
+) {
+  if (base_NdotL <= 0.0) {
+    return vec3(0.0);
+  }
+
+  vec3 N = normalize(pbr_properties.clearcoat_normal);
+  vec3 H = normalize(V + L);
+  float NdotV = max(abs(dot(N, V)), 0.0001);
+  float NdotL = max(abs(dot(N, L)), 0.0001);
+  float NdotH = max(dot(N, H), 0.0);
+  float clearcoat_distribution = GGX_normal_distribution(NdotH, pbr_properties.clearcoat_roughness);
+  float clearcoat_geometry = geometry_smith(NdotV, NdotL, pbr_properties.clearcoat_roughness);
+  float clearcoat_brdf = clearcoat_distribution * clearcoat_geometry / (4.0 * NdotV * NdotL + 0.0001);
+  float weight = clearcoat_weight(pbr_properties, V);
+
+  return mix(base_brdf * base_NdotL, vec3(clearcoat_brdf * NdotL), weight);
+}
+#endif
+
 PBRInput calculate_pbr_input(vec3 N, vec3 V, vec3 L, vec3 H){
   PBRInput pbr_input;
 
@@ -178,6 +228,10 @@ PBRProperties calculate_pbr_properties(){
   properties.transmission = material.transmission;
   properties.thickness = material.thickness;
   properties.ior = max(material.ior, 1.0);
+#ifdef CLEARCOAT
+  properties.clearcoat = clamp(material.clearcoat_factor, 0.0, 1.0);
+  properties.clearcoat_roughness = clamp(material.clearcoat_roughness_factor, 0.05, 1.0);
+#endif
 
   #ifdef VERTEX_COLORS
     properties.albedo *= v_color.rgb;
@@ -199,6 +253,11 @@ PBRProperties calculate_pbr_properties(){
     
     vec4 emissive_texture_color = texture(emissive_texture, v_uv);
     properties.emissive *= quick_sRGB_to_linear(emissive_texture_color.rgb);
+
+    #ifdef CLEARCOAT
+      properties.clearcoat *= texture(clearcoat_texture, v_uv).r;
+      properties.clearcoat_roughness *= texture(clearcoat_roughness_texture, v_uv).g;
+    #endif
   #endif
 
   properties.metallic = clamp(properties.metallic, 0.0, 1.0);
@@ -217,26 +276,28 @@ PBRProperties calculate_pbr_properties(){
   properties.transmission = clamp(properties.transmission, 0.0, 1.0);
   properties.thickness = max(properties.thickness, 0.0);
 
+  #ifdef VERTEX_NORMALS
+    vec3 normal = normalize(v_normal);
+  #else
+    vec3 normal = calculate_geometric_normal(v_position);
+  #endif
+  properties.normal = normal;
+  #ifdef CLEARCOAT
+    properties.clearcoat_normal = normal;
+  #endif
+
   #if defined(VERTEX_TANGENTS)
-    #ifdef VERTEX_NORMALS
-      vec3 normal = normalize(v_normal);
-    #else
-      vec3 normal = calculate_geometric_normal(v_position);
-    #endif
     #ifdef VERTEX_UVS
       vec3 tangent = normalize(v_tangent.xyz);
       vec3 bitangent = cross(normal, tangent) * v_tangent.w;
       mat3 tangent_space = mat3(tangent, bitangent, normal);
       vec3 surface_normal = texture(normal_texture, v_uv).rgb * 2.0 - 1.0;
       properties.normal = tangent_space * surface_normal;
-    #else
-      properties.normal = normal;
-    #endif
-  #else
-    #ifdef VERTEX_NORMALS
-      properties.normal = v_normal;
-    #else
-      properties.normal = calculate_geometric_normal(v_position);
+      #ifdef CLEARCOAT_NORMAL
+        vec3 clearcoat_surface_normal = texture(clearcoat_normal_texture, v_uv).rgb * 2.0 - 1.0;
+        clearcoat_surface_normal.xy *= material.clearcoat_normal_scale;
+        properties.clearcoat_normal = normalize(tangent_space * clearcoat_surface_normal);
+      #endif
     #endif
   #endif
 
@@ -249,6 +310,10 @@ vec4 calculate_lit_color(PBRProperties pbr_properties) {
   int directional_light_count = min(directional_lights.count,MAX_DIRECTIONAL_LIGHTS);
   int point_light_count = min(point_lights.count, MAX_POINT_LIGHTS);
   int spot_light_count = min(spot_lights.count,MAX_SPOT_LIGHTS);
+
+#ifdef CLEARCOAT
+  float coat_weight = clearcoat_weight(pbr_properties, V);
+#endif
 
   vec3 exitance = vec3(0.0);
   for (int i = 0; i < directional_light_count; i++) {
@@ -263,7 +328,17 @@ vec4 calculate_lit_color(PBRProperties pbr_properties) {
         irradiance *= shadow_contribution_cascaded(light.shadow_index, light.shadow_cascade_count, shadow_atlas, v_position, pbr_input.NdotL);
       }
     #endif      
+#ifdef CLEARCOAT
+    exitance += layer_clearcoat(
+      pbr_properties,
+      cook_torrance_BRDF(pbr_properties, pbr_input),
+      V,
+      L,
+      pbr_input.NdotL
+    ) * irradiance;
+#else
     exitance += cook_torrance_BRDF(pbr_properties, pbr_input) * irradiance * pbr_input.NdotL;
+#endif
   }
 
   for (int i = 0; i < point_light_count; i++) {
@@ -283,7 +358,17 @@ vec4 calculate_lit_color(PBRProperties pbr_properties) {
       }
     #endif
 
+#ifdef CLEARCOAT
+    exitance += layer_clearcoat(
+      pbr_properties,
+      cook_torrance_BRDF(pbr_properties, pbr_input),
+      V,
+      L,
+      pbr_input.NdotL
+    ) * irradiance;
+#else
     exitance += cook_torrance_BRDF(pbr_properties, pbr_input) * irradiance * pbr_input.NdotL;
+#endif
   }
 
   for (int i = 0; i < spot_light_count; i++) {
@@ -305,11 +390,25 @@ vec4 calculate_lit_color(PBRProperties pbr_properties) {
       }
     #endif
 
+#ifdef CLEARCOAT
+    exitance += layer_clearcoat(
+      pbr_properties,
+      cook_torrance_BRDF(pbr_properties, pbr_input),
+      V,
+      L,
+      pbr_input.NdotL
+    ) * irradiance;
+#else
     exitance += cook_torrance_BRDF(pbr_properties, pbr_input) * irradiance * pbr_input.NdotL;
+#endif
   }
 
   vec3 emissive_exitance = pbr_properties.emissive * material.emissive_intensity;
   vec3 ambient_exitance = pbr_properties.albedo * ambient_light.color.rgb * ambient_light.intensity * pbr_properties.ambient_occlusion;
+#ifdef CLEARCOAT
+  emissive_exitance *= 1.0 - coat_weight;
+  ambient_exitance *= 1.0 - coat_weight;
+#endif
   vec3 surface_exitance = emissive_exitance + ambient_exitance + exitance;
   vec3 reflection_exitance = sample_environment_reflection(N, V, pbr_properties.roughness);
   vec3 refraction_exitance = sample_environment_refraction(N, V, pbr_properties.roughness, pbr_properties.ior);
@@ -318,8 +417,20 @@ vec4 calculate_lit_color(PBRProperties pbr_properties) {
   vec3 fresnel = fresnel_schlick(NdotV, F0);
   float reflection_mix = max(max(fresnel.r, fresnel.g), fresnel.b) * pbr_properties.reflection_strength;
   float transmission_mix = pbr_properties.transmission * exp(-pbr_properties.thickness) * (1.0 - max(max(fresnel.r, fresnel.g), fresnel.b));
+#ifdef CLEARCOAT
+  vec3 clearcoat_reflection = sample_environment_reflection(
+    normalize(pbr_properties.clearcoat_normal),
+    V,
+    pbr_properties.clearcoat_roughness
+  );
+  refraction_exitance *= 1.0 - coat_weight;
+  vec3 final_color = mix(surface_exitance, refraction_exitance, transmission_mix);
+  final_color += reflection_exitance * reflection_mix * (1.0 - coat_weight);
+  final_color += clearcoat_reflection * coat_weight;
+#else
   vec3 final_color = mix(surface_exitance, refraction_exitance, transmission_mix);
   final_color += reflection_exitance * reflection_mix;
+#endif
 
   return vec4(final_color, pbr_properties.opacity);
 }

@@ -145,5 +145,7 @@ export const MaterialKey = /**@type {const}*/({
   AlphaBlendOpaque: 0n << 4n,
   AlphaBlendMask: 1n << 4n,
   AlphaBlendTransparent: 2n << 4n,
-  Unlit: 1n << 6n
+  Unlit: 1n << 6n,
+  Clearcoat: 1n << 7n,
+  ClearcoatNormal: 1n << 8n
 })

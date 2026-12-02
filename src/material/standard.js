@@ -8,6 +8,33 @@ export class StandardMaterial extends Material {
   /** @type {boolean} */
   unlit = false
 
+  /** @type {number} */
+  clearcoat
+
+  /** @type {Texture | undefined} */
+  clearcoatTexture
+
+  /** @type {Sampler | undefined} */
+  clearcoatSampler
+
+  /** @type {number} */
+  clearcoatRoughness
+
+  /** @type {Texture | undefined} */
+  clearcoatRoughnessTexture
+
+  /** @type {Sampler | undefined} */
+  clearcoatRoughnessSampler
+
+  /** @type {Texture | undefined} */
+  clearcoatNormalTexture
+
+  /** @type {Sampler | undefined} */
+  clearcoatNormalSampler
+
+  /** @type {number} */
+  clearcoatNormalScale
+
   /**
    * @type {Color}
    */
@@ -171,10 +198,28 @@ export class StandardMaterial extends Material {
     ior = 1.5,
     emissiveTexture,
     emissiveSampler,
-    unlit = false
+    unlit = false,
+    clearcoat = 0,
+    clearcoatTexture,
+    clearcoatSampler,
+    clearcoatRoughness = 0,
+    clearcoatRoughnessTexture,
+    clearcoatRoughnessSampler,
+    clearcoatNormalTexture,
+    clearcoatNormalSampler,
+    clearcoatNormalScale = 1
   } = {}) {
     super()
     this.unlit = unlit
+    this.clearcoat = clearcoat
+    this.clearcoatTexture = clearcoatTexture
+    this.clearcoatSampler = clearcoatSampler
+    this.clearcoatRoughness = clearcoatRoughness
+    this.clearcoatRoughnessTexture = clearcoatRoughnessTexture
+    this.clearcoatRoughnessSampler = clearcoatRoughnessSampler
+    this.clearcoatNormalTexture = clearcoatNormalTexture
+    this.clearcoatNormalSampler = clearcoatNormalSampler
+    this.clearcoatNormalScale = clearcoatNormalScale
     this.color = color;
     this.mainTexture = mainTexture;
     this.mainSampler = mainSampler;
@@ -242,7 +287,10 @@ export class StandardMaterial extends Material {
 
   /** @override */
   getPipelineBits() {
-    return super.getPipelineBits() | (this.unlit ? MaterialKey.Unlit : MaterialKey.None)
+    return super.getPipelineBits() |
+      (this.unlit ? MaterialKey.Unlit : MaterialKey.None) |
+      (this.clearcoat > 0 ? MaterialKey.Clearcoat : MaterialKey.None) |
+      (this.clearcoat > 0 && this.clearcoatNormalTexture ? MaterialKey.ClearcoatNormal : MaterialKey.None)
   }
 
   /**
@@ -257,6 +305,18 @@ export class StandardMaterial extends Material {
       fragmentShader?.defines.set("UNLIT", "")
     } else {
       fragmentShader?.defines.delete("UNLIT")
+    }
+
+    if (this.clearcoat > 0) {
+      fragmentShader?.defines.set("CLEARCOAT", "")
+    } else {
+      fragmentShader?.defines.delete("CLEARCOAT")
+    }
+
+    if (this.clearcoat > 0 && this.clearcoatNormalTexture) {
+      fragmentShader?.defines.set("CLEARCOAT_NORMAL", "")
+    } else {
+      fragmentShader?.defines.delete("CLEARCOAT_NORMAL")
     }
   }
 
@@ -275,10 +335,13 @@ export class StandardMaterial extends Material {
       reflectionStrength,
       transmission,
       thickness,
-      ior
+      ior,
+      clearcoat,
+      clearcoatRoughness,
+      clearcoatNormalScale
     } = this
     const alphaCutoff = this.alphaBlend instanceof AlphaMaskMode ? this.alphaBlend.cutoff : 0.5
-    const floats = new Float32Array(data.buffer, data.byteOffset, 17)
+    const floats = new Float32Array(data.buffer, data.byteOffset, 20)
 
     floats[0] = color.r
     floats[1] = color.g
@@ -297,6 +360,9 @@ export class StandardMaterial extends Material {
     floats[14] = thickness
     floats[15] = ior
     floats[16] = alphaCutoff
+    floats[17] = clearcoat
+    floats[18] = clearcoatRoughness
+    floats[19] = clearcoatNormalScale
   }
 
   /**
@@ -311,6 +377,9 @@ export class StandardMaterial extends Material {
       ['roughness_texture', 0, this.roughnessTexture, this.roughnessSampler],
       ['transmission_texture', 0, this.transmissionTexture, this.transmissionSampler],
       ['thickness_texture', 0, this.thicknessTexture, this.thicknessSampler],
+      ['clearcoat_texture', 0, this.clearcoatTexture, this.clearcoatSampler],
+      ['clearcoat_roughness_texture', 0, this.clearcoatRoughnessTexture, this.clearcoatRoughnessSampler],
+      ['clearcoat_normal_texture', 0, this.clearcoatNormalTexture, this.clearcoatNormalSampler],
       ['occlusion_texture', 0, this.occlusionTexture, this.occlusionSampler],
       ['emissive_texture', 0, this.emissiveTexture, this.emissiveSampler]
     ]
@@ -321,6 +390,15 @@ export class StandardMaterial extends Material {
 /**
  * @typedef StandardMaterialOptions
  * @property {boolean} [unlit] Render the base color without lighting.
+ * @property {number} [clearcoat] Clearcoat layer intensity, from 0 to 1.
+ * @property {Texture} [clearcoatTexture] Texture whose red channel modulates clearcoat intensity.
+ * @property {Sampler} [clearcoatSampler] Sampler for the clearcoat intensity texture.
+ * @property {number} [clearcoatRoughness] Clearcoat layer roughness, from 0 to 1.
+ * @property {Texture} [clearcoatRoughnessTexture] Texture whose green channel modulates clearcoat roughness.
+ * @property {Sampler} [clearcoatRoughnessSampler] Sampler for the clearcoat roughness texture.
+ * @property {Texture} [clearcoatNormalTexture] Tangent-space normal map for the clearcoat layer.
+ * @property {Sampler} [clearcoatNormalSampler] Sampler for the clearcoat normal texture.
+ * @property {number} [clearcoatNormalScale] Scale applied to the clearcoat normal map XY components.
  * @property {Color} [color] The base color of the material.
  * @property {Texture} [mainTexture] The color texture applied to the material.
  * @property {Sampler} [mainSampler] The sampler for the color texture.
