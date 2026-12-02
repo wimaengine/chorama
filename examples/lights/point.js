@@ -133,7 +133,7 @@ const lightHelper = new MeshMaterial3D(lightMeshBuilder.build3d(), new BasicMate
 
 light.intensity = 1
 light.shadow = shadow
-light.radius = 5
+light.range = 5
 shadow.filterMode = undefined
 light.add(lightHelper)
 light.transform.position.y = 1
@@ -228,13 +228,13 @@ lightFolder
   .name("Translate Z")
 lightFolder
   .add(light, 'intensity', 0, 100)
-  .name("Intensity")
+  .name("Intensity (cd)")
 lightFolder
-  .add(light, 'radius', 0, 10)
-  .name("Falloff Radius")
+  .add(light, 'range', 0, 10)
+  .name("Range (m)")
 lightFolder
-  .add(light, 'decay', 0, 100)
-  .name("Decay")
+  .add(light, 'decay', 0, 2, 0.1)
+  .name("Distance Decay")
 lightFolder
   .add(settings, 'material', options)
   .name("Material")

@@ -15,7 +15,7 @@ struct PointLight {
   vec4 color;
   vec3 position;
   float intensity;
-  float radius;
+  float range;
   float decay;
   int shadow_index;
 };
@@ -26,7 +26,7 @@ struct SpotLight {
   int shadow_index;
   vec3 direction;
   float intensity;
-  float distance;
+  float range;
   float decay;
   float innerAngle;
   float outerAngle;
@@ -74,36 +74,26 @@ float calculate_brightness(vec3 normal, vec3 dir) {
   return max(dot(normal, dir), 0.0);
 }
 
-// https://lisyarus.github.io/blog/posts/point-light-attenuation.html
-float attenuate_light_distance(float distance, float max_distance, float falloff){
-  float s = distance / max_distance;
-
-  if (s >= 1.0){
-    return 0.0;
+float attenuate_punctual_light(float distance, float range, float intensity, float decay){
+  float range_attenuation = 1.0;
+  if (range > 0.0) {
+    float normalized_distance = distance / range;
+    range_attenuation = max(1.0 - sq(sq(normalized_distance)), 0.0);
   }
 
-  float s2 = sq(s);
-  return sq(1.0 - s2) / (1.0 + falloff * s2);
-}
-
-float attenuate_point_light(float distance, float radius, float max_intensity, float falloff){
-  float s = distance / radius;
-
-  if (s >= 1.0){
-    return 0.0;
-  }
-
-  float s2 = sq(s);
-  return max_intensity * sq(1.0 - s2) / (1.0 + falloff * s2);
+  float distance_attenuation = pow(distance, decay);
+  return intensity * range_attenuation / distance_attenuation;
 }
 
 float attenuate_spot_light(SpotLight light, vec3 direction, float distance){
   float factor = max(dot(light.direction, -direction), 0.0);
   
   if(factor > light.outerAngle){
-  float cone_attenuation = smoothstep(light.outerAngle, light.innerAngle, factor);
-  float distance_attenuation = attenuate_light_distance(distance, light.distance, light.decay);
-    return cone_attenuation * distance_attenuation * light.intensity;
+    float cone_scale = 1.0 / max(light.innerAngle - light.outerAngle, 0.001);
+    float cone_attenuation = clamp((factor - light.outerAngle) * cone_scale, 0.0, 1.0);
+    cone_attenuation *= cone_attenuation;
+    float distance_attenuation = attenuate_punctual_light(distance, light.range, light.intensity, light.decay);
+    return cone_attenuation * distance_attenuation;
   }
   return 0.0;
 }

@@ -26,8 +26,6 @@ const GLB_MAGIC = 0x46546C67
 const GLB_CHUNK_TYPE_JSON = 0x4E4F534A
 const GLB_CHUNK_TYPE_BIN = 0x004E4942
 const GLTF_LIGHTS_PUNCTUAL_EXTENSION = "KHR_lights_punctual"
-// Keep the fallback finite so attenuation and shadow math remain stable.
-const DEFAULT_GLTF_LIGHT_RANGE = 1000
 /**
  * @extends {Loader<Object3D, GLTFLoadSettings>}
  */
@@ -3464,9 +3462,9 @@ function createGLTFLight(gltfLight) {
     const light = new PointLight()
     light.color.set(red, green, blue)
     light.intensity = intensity
-    light.radius = Number.isFinite(gltfLight.range) && gltfLight.range > 0
+    light.range = Number.isFinite(gltfLight.range) && gltfLight.range > 0
       ? gltfLight.range
-      : DEFAULT_GLTF_LIGHT_RANGE
+      : 0
     light.name = name
     return light
   }
@@ -3487,7 +3485,7 @@ function createGLTFLight(gltfLight) {
     light.intensity = intensity
     light.range = Number.isFinite(gltfLight.range) && gltfLight.range > 0
       ? gltfLight.range
-      : DEFAULT_GLTF_LIGHT_RANGE
+      : 0
     light.innerAngle = normalizedInnerConeAngle * 2
     light.outerAngle = normalizedOuterConeAngle * 2
     light.name = name

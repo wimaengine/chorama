@@ -141,7 +141,7 @@ const lightHelper = new MeshMaterial3D(lightMeshBuilder.build3d(), new BasicMate
 
 ambientLight.intensity = 0.15
 skyBox.transform.orientation.rotateY(Math.PI)
-light.intensity = 1
+light.intensity = 100
 light.add(lightHelper)
 light.transform.position.y = 1
 light.range = 10
@@ -246,7 +246,7 @@ lightFolder
   .onChange(setOrientation)
 lightFolder
   .add(light, 'intensity', 0, 100)
-  .name("Intensity")
+  .name("Intensity (cd)")
 lightFolder
   .add(light, 'innerAngle', 0, Math.PI / 2)
   .name("Inner Angle")
@@ -255,9 +255,9 @@ lightFolder
   .name("Outer Angle")
 lightFolder
   .add(light, 'range', 0, 10)
-  .name("Range")
+  .name("Range (m)")
 lightFolder
-  .add(light, 'decay', 0, 100)
+  .add(light, 'decay', 0, 2, 0.1)
   .name("Distance Decay")
 lightFolder
   .add(settings, 'material', options)

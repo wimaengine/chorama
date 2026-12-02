@@ -5,10 +5,25 @@ import { SpotLightShadow } from './shadow/index.js'
 export class PointLight extends Object3D {
   static BlockSize = 12 * Float32Array.BYTES_PER_ELEMENT
 
+  /**
+   * @type {Color}
+   */
   color = new Color()
-  radius = 1.0
-  decay = 2
+  /**
+   * Cutoff distance in meters; zero means no cutoff.
+   * @type {number}
+   */
+  range = 0
+  /**
+   * Luminous intensity in candela (lm/sr).
+   * @type {number}
+   */
   intensity = 1.0
+  /**
+   * Distance attenuation exponent: 2 is inverse-square, 1 is inverse, and 0 has no distance decay.
+   * @type {number}
+   */
+  decay = 2.0
 
   /**
    * @type {SpotLightShadow | undefined}
@@ -36,7 +51,7 @@ export class PointLight extends Object3D {
     floats[5] = worldPosition.y
     floats[6] = worldPosition.z
     floats[7] = this.intensity
-    floats[8] = Math.max(0, this.radius)
+    floats[8] = Math.max(0, this.range)
     floats[9] = this.decay
   }
 
@@ -48,9 +63,9 @@ export class PointLight extends Object3D {
   copy(object, entityMap) {
     super.copy(/** @type {any} */ (object), entityMap)
     this.color.copy(object.color)
-    this.radius = object.radius
-    this.decay = object.decay
+    this.range = object.range
     this.intensity = object.intensity
+    this.decay = object.decay
     this.shadow = object.shadow
     return this
   }
@@ -62,5 +77,23 @@ export class PointLight extends Object3D {
    */
   clone(entityMap) {
     return super.clone(entityMap)
+  }
+
+  /**
+   * Converts luminous flux in lumens to isotropic luminous intensity in candela.
+   * @param {number} lumens
+   * @returns {number}
+   */
+  static intensityFromLumens(lumens) {
+    return lumens / (4 * Math.PI)
+  }
+
+  /**
+   * Converts isotropic luminous intensity in candela to luminous flux in lumens.
+   * @param {number} intensity
+   * @returns {number}
+   */
+  static lumensFromIntensity(intensity) {
+    return intensity * 4 * Math.PI
   }
 }

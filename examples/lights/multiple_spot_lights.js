@@ -165,7 +165,7 @@ function createLights() {
       const [position, orientation, _scale] = space.decompose()
 
       helper.transform.position.z -= 0.5
-      light.intensity = 1
+      light.intensity = 100
       light.range = 20
       light.outerAngle = Math.PI / 8
       light.shadow = spotShadow

@@ -159,7 +159,7 @@ function createControls() {
     .name("Color LUT")
     .onChange(applyColorGrading)
   cameraFolder
-    .add(settings, "exposure", 0.1, 5, 0.01)
+    .add(settings, "exposure", 0.0001, 5, 0.0001)
     .name("Exposure")
     .onChange(applyExposure)
   cameraFolder

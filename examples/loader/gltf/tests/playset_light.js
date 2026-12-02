@@ -12,7 +12,7 @@ import {
   MeshMaterialPlugin,
   CanvasTarget,
   CameraPlugin,
-  ReinhardToneMapping
+  KhronosPBRNeutralTonemapping
 } from "chorama";
 
 const canvas = document.createElement('canvas')
@@ -45,7 +45,7 @@ cameraControls.distance = 2
 cameraControls.offset.y = 0.8
 cameraControls.azimuth = -Math.PI / 3
 cameraControls.elevation = 0.25
-camera.toneMapping = new ReinhardToneMapping()
+camera.toneMapping = new KhronosPBRNeutralTonemapping({ exposure: 0.01 })
 
 if (camera.projection instanceof PerspectiveProjection) {
   camera.projection.fov = Math.PI / 180 * 75
@@ -73,7 +73,7 @@ function updateView() {
 
 const gui = new GUI()
 gui
-  .add(camera.toneMapping, "exposure", 0.001, 1, 0.01)
+  .add(camera.toneMapping, "exposure", 0.0001, 0.1, 0.0001)
   .name("Exposure")
 
 // demo-only performance monitor

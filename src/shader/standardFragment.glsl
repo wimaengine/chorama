@@ -274,7 +274,7 @@ vec4 calculate_lit_color(PBRProperties pbr_properties) {
     vec3 L = distance_vector / distance;
     vec3 H = normalize(L + V);
     PBRInput pbr_input = calculate_pbr_input(N, V, L, H);
-    float attenuation = attenuate_point_light(distance, light.radius, light.intensity, light.decay);
+    float attenuation = attenuate_punctual_light(distance, light.range, light.intensity, light.decay);
     vec3 irradiance = light.color.rgb * attenuation;
     
     #ifdef MAX_SHADOW_CASTERS

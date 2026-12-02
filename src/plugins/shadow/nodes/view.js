@@ -397,7 +397,7 @@ function buildSpotShadowPass(light, shadowMap, views, shadowItems) {
   const viewMatrix = Affine3.toMatrix4(light.transform.world).invert()
   const projectionMatrix = new PerspectiveProjection(light.outerAngle, 1).asProjectionMatrix(
     shadow.near,
-    light.range
+    light.range || 1000
   )
   const viewport = createViewport(allocation)
   const view = new View({
@@ -411,7 +411,7 @@ function buildSpotShadowPass(light, shadowMap, views, shadowItems) {
     projection: projectionMatrix,
     view: viewMatrix,
     near: shadow.near,
-    far: light.range,
+    far: light.range || 1000,
     tag: SpotLight.name,
     object: light,
     renderMask: light.renderMask
@@ -446,7 +446,7 @@ function buildPointShadowPass(light, shadowMap, shadowViews, shadowItems) {
   ]
   const projectionMatrix = new PerspectiveProjection(Math.PI / 2, 1).asProjectionMatrix(
     shadow.near,
-    light.radius
+    light.range || 1000
   )
   for (let i = 0; i < sides.length; i++) {
     const side = /**@type {[Vector3, Vector3]} */ (sides[i])
@@ -466,7 +466,7 @@ function buildPointShadowPass(light, shadowMap, shadowViews, shadowItems) {
 
     const shadowItem = new ShadowItem()
     shadowItem.matrix.a = shadow.near
-    shadowItem.matrix.b = light.radius
+    shadowItem.matrix.b = light.range || 1000
     shadowItem.matrix.m = light.transform.world.x
     shadowItem.matrix.n = light.transform.world.y
     shadowItem.matrix.o = light.transform.world.z
@@ -485,7 +485,7 @@ function buildPointShadowPass(light, shadowMap, shadowViews, shadowItems) {
       projection: projectionMatrix,
       position: light.transform.position,
       near: shadow.near,
-      far: light.radius,
+      far: light.range || 1000,
       tag: PointLight.name,
       object: light,
       renderMask: light.renderMask

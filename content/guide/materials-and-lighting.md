@@ -81,6 +81,7 @@ ambient.intensity = 0.15;
 
 Ambient light gives a soft base so unlit sides are still visible.
 It is used to approximate indirect lighting for the entire scene.
+Ambient light is a dimensionless approximation; it does not use a photometric SI unit.
 Keep this low so directional/point/spot lights can affect the object's appearance.
 
 ## Step 6: Add a Directional Light
@@ -97,6 +98,14 @@ Directional light is a good first light because it is simple and predictable.
 It behaves like a distant light source with parallel rays. In this case, the light
 will point downwards onto the scene. Its `illuminance` is measured in lux and does
 not diminish with distance.
+
+Point and spot lights expose `intensity` in candela (lm/sr). Their `decay` property
+sets the distance exponent: `2` gives inverse-square falloff, `1` gives inverse
+distance falloff, and `0` disables distance falloff. The default `2` matches physical
+punctual-light attenuation. Their optional `range` is measured in meters; `0` means
+no cutoff. Point and spot positions, ranges, and scene distances use meters.
+Use camera exposure and tone mapping to map physically scaled lighting to the display.
+The exposure is a starting point; adjust it for the scene and display.
 
 ## Step 7: Render with Object, Lights, and Camera
 

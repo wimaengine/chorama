@@ -98,7 +98,7 @@ void main(){
     vec3 distance_vector = light.position - v_position;
     float distance = length(distance_vector);
     vec3 direction = distance_vector / distance;
-    float attenuation = attenuate_point_light(distance, light.radius, light.intensity, light.decay);
+    float attenuation = attenuate_punctual_light(distance, light.range, light.intensity, light.decay);
     float brightness = calculate_brightness(normal, direction);
     vec3 irradiance = light.color.rgb * attenuation;
 
