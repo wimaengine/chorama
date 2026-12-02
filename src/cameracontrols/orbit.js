@@ -50,20 +50,19 @@ export class OrbitCameraControls extends CameraController {
 
   updateInput() {
     const delta = this.mouseDelta
-    const input = new Vector2()
 
     if (this.keys.has("mouseright")) {
-      const temp = Vector2.set(-this.moveSensitivity, -this.moveSensitivity)
-      input.add(temp.multiply(delta))
+      this.offset.x += -this.moveSensitivity * delta.x * Math.cos(this.azimuth)
+        + this.moveSensitivity * delta.y * Math.sin(this.azimuth) * Math.sin(this.elevation)
+      this.offset.y += this.moveSensitivity * delta.y * Math.cos(this.elevation)
+      this.offset.z += this.moveSensitivity * delta.x * Math.sin(this.azimuth)
+        - this.moveSensitivity * delta.y * Math.cos(this.azimuth) * Math.sin(this.elevation)
     } else if (this.keys.has("mouseleft")) {
       this.azimuth += -delta.x * this.sensitivity
       this.elevation += delta.y * this.sensitivity
       this.elevation = clamp(this.elevation, this.minElevation, this.maxElevation)
     }
 
-    Vector2.rotate(input, -this.azimuth, input)
-    this.offset.x += input.x
-    this.offset.z += input.y
     this.mouseDelta.set(0, 0)
   }
 
@@ -107,11 +106,11 @@ export class OrbitCameraControls extends CameraController {
     const currentCenterX = (p1.x + p2.x) * 0.5
     const currentCenterY = (p1.y + p2.y) * 0.5
 
-    applyPanFromScreenDelta(
-      this,
-      currentCenterX - previousCenterX,
-      currentCenterY - previousCenterY
-    )
+    this.offset.x += -this.moveSensitivity * (currentCenterX - previousCenterX) * Math.cos(this.azimuth)
+      + this.moveSensitivity * (currentCenterY - previousCenterY) * Math.sin(this.azimuth) * Math.sin(this.elevation)
+    this.offset.y += this.moveSensitivity * (currentCenterY - previousCenterY) * Math.cos(this.elevation)
+    this.offset.z += this.moveSensitivity * (currentCenterX - previousCenterX) * Math.sin(this.azimuth)
+      - this.moveSensitivity * (currentCenterY - previousCenterY) * Math.cos(this.azimuth) * Math.sin(this.elevation)
 
     const previousDistance = Math.hypot(previousP1X - previousP2X, previousP1Y - previousP2Y)
     const currentDistance = Math.hypot(p1.x - p2.x, p1.y - p2.y)
@@ -129,19 +128,4 @@ export class OrbitCameraControls extends CameraController {
     this.distance *= Math.exp(event.deltaY * this.zoomSensitivity)
     this.distance = clamp(this.distance, this.minDistance, this.maxDistance)
   }
-}
-
-/**
- * @param {OrbitCameraControls} controls
- * @param {number} deltaX
- * @param {number} deltaY
- */
-function applyPanFromScreenDelta(controls, deltaX, deltaY) {
-  const input = Vector2.set(
-    -controls.moveSensitivity * deltaX,
-    -controls.moveSensitivity * deltaY
-  )
-  Vector2.rotate(input, -controls.azimuth, input)
-  controls.offset.x += input.x
-  controls.offset.z += input.y
 }
