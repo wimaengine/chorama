@@ -181,7 +181,8 @@ float shadow_compare_cube(
 ){
   vec3 ndc_uv = map_cube_from_array_texture_ndc(direction);
   Shadow shadow = shadow_casters[shadow_index + int(ndc_uv.z)];
-  vec2 shadow_uv = clamp(ndc_uv.xy * 0.5 + 0.5, shadow.offset, shadow.offset + shadow.size);
+  vec2 face_uv = ndc_uv.xy * 0.5 + 0.5;
+  vec2 shadow_uv = shadow.offset + face_uv * shadow.size;
   float shadow_map_depth = texture(
     shadow_atlas,
     vec3(shadow_uv.xy, shadow.layer)
@@ -248,7 +249,8 @@ float shadow_pcf_cube_radius(
   float bias
 ){
   vec3 ndc_uv = map_cube_from_array_texture_ndc(direction);
-  vec2 texel_size = 1.0 / vec2(textureSize(shadow_atlas, 0).xy);
+  Shadow shadow = shadow_casters[shadow_index + int(ndc_uv.z)];
+  vec2 texel_size = 2.0 / (shadow.size * vec2(textureSize(shadow_atlas, 0).xy));
   vec2 pcf_step = texel_size * radius;
   float shadow_sum = 0.0;
 
@@ -341,7 +343,7 @@ float shadow_pcss_cube(
 ){
   vec3 ndc_uv = map_cube_from_array_texture_ndc(direction);
   Shadow shadow = shadow_casters[shadow_index + int(ndc_uv.z)];
-  vec2 texel_size = 1.0 / vec2(textureSize(shadow_atlas, 0).xy);
+  vec2 texel_size = 2.0 / (shadow.size * vec2(textureSize(shadow_atlas, 0).xy));
   vec2 search_step = texel_size * shadow.pcss_search_radius;
   vec2 clip_planes = shadow.space[0].xy;
   float near = clip_planes.x;
@@ -356,7 +358,8 @@ float shadow_pcss_cube(
       vec3 sample_direction = map_cube_to_array_texture_direction(ndc_uv.z, sample_uv);
       vec3 sample_ndc = map_cube_from_array_texture_ndc(sample_direction);
       Shadow sample_shadow = shadow_casters[shadow_index + int(sample_ndc.z)];
-      vec2 sample_shadow_uv = clamp(sample_ndc.xy * 0.5 + 0.5, sample_shadow.offset, sample_shadow.offset + sample_shadow.size);
+      vec2 sample_face_uv = sample_ndc.xy * 0.5 + 0.5;
+      vec2 sample_shadow_uv = sample_shadow.offset + sample_face_uv * sample_shadow.size;
       float shadow_map_depth = texture(
         shadow_atlas,
         vec3(sample_shadow_uv.xy, sample_shadow.layer)
