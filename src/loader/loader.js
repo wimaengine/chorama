@@ -81,9 +81,9 @@ export class Loader {
    */
   async asyncLoad(settings, original) {
     const cachedAsset = original || this.default(settings)
-    const response = await this.fetch(settings.paths)
+    const { buffers, mimeTypes } = await this.fetch(settings.paths)
 
-    await this.parse(response, cachedAsset, settings)
+    await this.parse(buffers, cachedAsset, settings, mimeTypes)
     this.assets.set(settings.paths.join("/"), cachedAsset)
 
     const loads = this.toLoad.get(settings.paths.join('/'))
@@ -122,16 +122,21 @@ export class Loader {
   /**
    * @private
    * @param {string[]} paths
-   * @returns {Promise<ArrayBuffer[]>}
+   * @returns {Promise<{ buffers: ArrayBuffer[], mimeTypes: (string | undefined)[] }>}
    */
   async fetch(paths) {
-    const data = paths.map(async (path) => {
+    const responses = await Promise.all(paths.map(async (path) => {
       const response = await fetch(path)
-      return response.arrayBuffer()
-    })
-    const buffers = await Promise.all(data)
+      return {
+        buffer: await response.arrayBuffer(),
+        mimeType: response.headers.get("content-type")?.split(";")[0]?.trim()
+      }
+    }))
 
-    return buffers
+    return {
+      buffers: responses.map(({ buffer }) => buffer),
+      mimeTypes: responses.map(({ mimeType }) => mimeType)
+    }
   }
 
   /**
@@ -139,9 +144,10 @@ export class Loader {
    * @param {ArrayBuffer[]} _buffers
    * @param {Asset} _destination
    * @param {Settings} _settings 
+   * @param {(string | undefined)[]} [_mimeTypes]
    * @returns {Promise<void>}
    */
-  async parse(_buffers, _destination, _settings) {
+  async parse(_buffers, _destination, _settings, _mimeTypes) {
     if (this.constructor === this.constructor) {
       throw `\`${this.constructor.name}\` cannot be used directly.`
     }

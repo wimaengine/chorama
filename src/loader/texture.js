@@ -21,9 +21,10 @@ export class TextureLoader extends Loader {
    * @param {ArrayBuffer[]} buffers
    * @param {Texture} destination
    * @param {TextureParseSettings} [settings]
+   * @param {(string | undefined)[]} [mimeTypes]
    */
-  async parse(buffers, destination, settings = {}) {
-    if (buffers[0] && isCubeLut(settings)) {
+  async parse(buffers, destination, settings = {}, mimeTypes = []) {
+    if (buffers[0] && isCubeLut(settings, mimeTypes)) {
       parseCubeLut(buffers[0], destination)
       return
     }
@@ -36,30 +37,35 @@ export class TextureLoader extends Loader {
       generateMipmaps = false,
       type = destination.type ?? TextureType.Texture2D
     } = settings
-    const imagePromises = buffers.map(async (buffer) => {
-      const blob = new Blob(
-        [buffer],
-        settings.mimeType ? { type: settings.mimeType } : undefined
-      )
-      const bitmap = await createImageBitmap(blob)
-      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
-      const ctx = canvas.getContext('2d')
+    const imagePromises = buffers.map(async (buffer, index) => {
+      const mimeType = mimeTypes[index]
+      if (!mimeType) {
+        throw new Error("TextureLoader.parse requires a MIME type for each image")
+      }
+      const decoder = new ImageDecoder({
+        data: buffer,
+        type: mimeType,
+        colorSpaceConversion: "none"
+      })
+      const { image } = await decoder.decode({ frameIndex: 0 })
 
-      assert(ctx, "Could not create context to load image.")
-      ctx.drawImage(bitmap, 0, 0)
+      const width = image.visibleRect?.width ?? image.codedWidth
+      const height = image.visibleRect?.height ?? image.codedHeight
+      const pixels = new Uint8Array(image.allocationSize({ format: "RGBA" }))
+      await image.copyTo(pixels, { format: "RGBA", colorSpace: "srgb" })
 
-      const pixels = ctx.getImageData(0, 0, bitmap.width, bitmap.height, {
-        colorSpace: "srgb"
-      }).data.buffer
-
-      return {
-        width: bitmap.width,
-        height: bitmap.height,
-        pixels: flipImageData(pixels, bitmap.width, bitmap.height, pixelSize, {
+      const result = {
+        width,
+        height,
+        pixels: flipImageData(pixels.buffer, width, height, pixelSize, {
           flipX,
           flipY
         })
       }
+
+      image.close()
+      decoder.close()
+      return result
     })
     const images = await Promise.all(imagePromises)
     const firstImage = images[0]
@@ -122,11 +128,12 @@ export class TextureLoader extends Loader {
 
 /**
  * @param {TextureParseSettings} settings
+ * @param {(string | undefined)[]} mimeTypes
  * @returns {boolean}
  */
-function isCubeLut(settings) {
+function isCubeLut(settings, mimeTypes) {
   const path = settings.paths?.[0] ?? ""
-  return /\.cube(?:$|[?#])/i.test(path) || /cube/i.test(settings.mimeType ?? "")
+  return /\.cube(?:$|[?#])/i.test(path) || /cube/i.test(mimeTypes[0] ?? "")
 }
 
 /**
@@ -240,7 +247,6 @@ function toByte(value) {
  * @typedef TextureLoadSettings
  * @property {string[]} paths
  * @property {TextureType} [type]
- * @property {string} [mimeType]
  * @property {boolean} [flipX]
  * @property {boolean} [flipY]
  * @property {boolean} [generateMipmaps]
@@ -251,7 +257,6 @@ function toByte(value) {
  * @typedef TextureParseSettings
  * @property {string[]} [paths]
  * @property {TextureType} [type]
- * @property {string} [mimeType]
  * @property {boolean} [flipX]
  * @property {boolean} [flipY]
  * @property {boolean} [generateMipmaps]

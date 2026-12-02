@@ -10,7 +10,7 @@ import { SeparateAttributeData } from '../mesh/attributedata/separate.js';
 import { TextureLoader } from './texture.js';
 import { Texture, Sampler } from '../texture/index.js';
 import { assert } from '../utils/index.js';
-import { CullFace, TextureFilter, TextureType, TextureWrap } from '../constants/index.js';
+import { CullFace, TextureFilter, TextureWrap } from '../constants/index.js';
 import { AnimationClip } from '../animation/clip.js';
 import { AnimationPlayer } from '../animation/player.js';
 import { AnimationMode } from '../animation/track.js';
@@ -68,9 +68,9 @@ export class GLTFLoader extends Loader {
       throw "No root scene defined"
     }
 
-    const images = await Promise.all(gltf.images.map(async (gltfTexture) => {
+    const images = gltf.images.map((gltfTexture, index) => {
       if (gltfTexture.uri) {
-        return this.textureLoader.asyncLoad({
+        return this.textureLoader.load({
           paths: [new URL(gltfTexture.uri, baseUrl).href]
         })
       }
@@ -82,21 +82,18 @@ export class GLTFLoader extends Loader {
         const imageBuffer = gltf.buffers[bufferView.buffer]
         assert(imageBuffer, "GLTF image buffer view does not have a valid buffer")
 
-        const texture = new Texture({
-          type: TextureType.Texture2D
-        })
         const slice = imageBuffer.slice(
           bufferView.offset,
           bufferView.offset + bufferView.length
         )
-        await this.textureLoader.parse([slice], texture, {
-          mimeType: gltfTexture.mimeType
+        const texture = this.textureLoader.default({
+          paths: [`${path}#image-${index}`]
         })
+        this.textureLoader.parse([slice], texture, {}, [gltfTexture.mimeType])
         return texture
       }
-
       throw "Unsupported gltf image setting"
-    }))
+    })
     const samplers = gltf.samplers.map((gltfSampler) => createGLTFSampler(gltfSampler))
 
     /**
