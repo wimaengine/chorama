@@ -36,17 +36,19 @@ function renderItems(view, viewIndex, device, renderer, viewBindGroups, shadowMa
   })
 
   pass.setViewport(
-    view.viewport.offset.x * width,
-    view.viewport.offset.y * height,
-    view.viewport.size.x * width,
-    view.viewport.size.y * height
+    Math.round(view.viewport.offset.x * width),
+    Math.round(view.viewport.offset.y * height),
+    Math.round(view.viewport.size.x * width),
+    Math.round(view.viewport.size.y * height)
   )
+  const scissor = view.scissor || view.viewport
   pass.setScissorRect(
-    (view.scissor || view.viewport).offset.x * width,
-    (view.scissor || view.viewport).offset.y * height,
-    (view.scissor || view.viewport).size.x * width,
-    (view.scissor || view.viewport).size.y * height
+    Math.round(scissor.offset.x * width),
+    Math.round(scissor.offset.y * height),
+    Math.round(scissor.size.x * width),
+    Math.round(scissor.size.y * height)
   )
+  pass.clearDepth()
 
   const alignment = device.limits.minUniformBufferOffsetAlignment
   const dynamicOffset = viewIndex * snapUp(View.BlockSize, alignment)

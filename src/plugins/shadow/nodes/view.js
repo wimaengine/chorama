@@ -79,7 +79,10 @@ export class ShadowViewNode {
     }
 
     shadowCasterUniform.setData(data)
-    for (const shadowView of shadowViews) normalizeViewport(shadowView.viewport, shadowMap)
+    for (const shadowView of shadowViews) {
+      normalizeRectangle(shadowView.viewport, shadowMap)
+      if (shadowView.scissor) normalizeRectangle(shadowView.scissor, shadowMap)
+    }
   }
 }
 
@@ -596,12 +599,12 @@ function normalizePackedRegion(item, shadowMap) {
 }
 
 /**
- * @param {ViewRectangle} viewport
+ * @param {ViewRectangle} rectangle
  * @param {ShadowMap} shadowMap
  */
-function normalizeViewport(viewport, shadowMap) {
-  viewport.offset.x /= shadowMap.shadowAtlas.width
-  viewport.offset.y /= shadowMap.shadowAtlas.height
-  viewport.size.x /= shadowMap.shadowAtlas.width
-  viewport.size.y /= shadowMap.shadowAtlas.height
+function normalizeRectangle(rectangle, shadowMap) {
+  rectangle.offset.x /= shadowMap.shadowAtlas.width
+  rectangle.offset.y /= shadowMap.shadowAtlas.height
+  rectangle.size.x /= shadowMap.shadowAtlas.width
+  rectangle.size.y /= shadowMap.shadowAtlas.height
 }
