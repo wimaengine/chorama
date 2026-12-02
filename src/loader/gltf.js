@@ -5,7 +5,7 @@ import { Camera, DirectionalLight, MeshMaterial3D, Object3D, OrthographicProject
 import { Loader } from './loader.js';
 import { arrayBufferToJSON } from './utils.js';
 import { Bone3D } from '../objects/bone.js';
-import { Affine3 } from '../math/index.js';
+import { Affine2, Affine3, Rotary, Vector2 } from '../math/index.js';
 import { SeparateAttributeData } from '../mesh/attributedata/separate.js';
 import { TextureLoader } from './texture.js';
 import { Texture, Sampler } from '../texture/index.js';
@@ -158,6 +158,7 @@ export class GLTFLoader extends Loader {
 
       if (baseColorTexture) {
         material.mainTextureUVChannel = getUVChannel(baseColorTexture)
+        material.mainTextureTransform = getTextureTransform(baseColorTexture)
         const texture = textures[baseColorTexture.index]
 
         if (texture) {
@@ -170,6 +171,7 @@ export class GLTFLoader extends Loader {
 
       if (normalTexture) {
         material.normalTextureUVChannel = getUVChannel(normalTexture)
+        material.normalTextureTransform = getTextureTransform(normalTexture)
         const texture = textures[normalTexture.index]
 
         if (texture) {
@@ -182,6 +184,7 @@ export class GLTFLoader extends Loader {
 
       if (occlusionTexture) {
         material.occlusionTextureUVChannel = getUVChannel(occlusionTexture)
+        material.occlusionTextureTransform = getTextureTransform(occlusionTexture)
         const texture = textures[occlusionTexture.index]
 
         if (texture) {
@@ -195,6 +198,7 @@ export class GLTFLoader extends Loader {
 
       if (emissiveTexture) {
         material.emissiveTextureUVChannel = getUVChannel(emissiveTexture)
+        material.emissiveTextureTransform = getTextureTransform(emissiveTexture)
         const texture = textures[emissiveTexture.index]
 
         if (texture) {
@@ -208,6 +212,8 @@ export class GLTFLoader extends Loader {
       if (metallicRoughnessTexture) {
         material.metallicTextureUVChannel = getUVChannel(metallicRoughnessTexture)
         material.roughnessTextureUVChannel = getUVChannel(metallicRoughnessTexture)
+        material.metallicTextureTransform = getTextureTransform(metallicRoughnessTexture)
+        material.roughnessTextureTransform = getTextureTransform(metallicRoughnessTexture)
         const texture = textures[metallicRoughnessTexture.index]
 
         if (texture) {
@@ -228,6 +234,7 @@ export class GLTFLoader extends Loader {
         const clearcoatTexture = clearcoatExtension.clearcoatTexture
         if (clearcoatTexture) {
           material.clearcoatTextureUVChannel = getUVChannel(clearcoatTexture)
+          material.clearcoatTextureTransform = getTextureTransform(clearcoatTexture)
           const texture = textures[clearcoatTexture.index]
 
           if (texture) {
@@ -241,6 +248,7 @@ export class GLTFLoader extends Loader {
         const clearcoatRoughnessTexture = clearcoatExtension.clearcoatRoughnessTexture
         if (clearcoatRoughnessTexture) {
           material.clearcoatRoughnessTextureUVChannel = getUVChannel(clearcoatRoughnessTexture)
+          material.clearcoatRoughnessTextureTransform = getTextureTransform(clearcoatRoughnessTexture)
           const texture = textures[clearcoatRoughnessTexture.index]
 
           if (texture) {
@@ -254,6 +262,7 @@ export class GLTFLoader extends Loader {
         const clearcoatNormalTexture = clearcoatExtension.clearcoatNormalTexture
         if (clearcoatNormalTexture) {
           material.clearcoatNormalTextureUVChannel = getUVChannel(clearcoatNormalTexture)
+          material.clearcoatNormalTextureTransform = getTextureTransform(clearcoatNormalTexture)
           const texture = textures[clearcoatNormalTexture.index]
 
           if (texture) {
@@ -273,6 +282,7 @@ export class GLTFLoader extends Loader {
         const transmissionTexture = transmissionExtension.transmissionTexture
         if (transmissionTexture) {
           material.transmissionTextureUVChannel = getUVChannel(transmissionTexture)
+          material.transmissionTextureTransform = getTextureTransform(transmissionTexture)
           const texture = textures[transmissionTexture.index]
 
           if (texture) {
@@ -291,6 +301,7 @@ export class GLTFLoader extends Loader {
         const thicknessTexture = volumeExtension.thicknessTexture
         if (thicknessTexture) {
           material.thicknessTextureUVChannel = getUVChannel(thicknessTexture)
+          material.thicknessTextureTransform = getTextureTransform(thicknessTexture)
           const texture = textures[thicknessTexture.index]
 
           if (texture) {
@@ -809,6 +820,22 @@ function getUVChannel(textureInfo) {
     console.warn(`gltf: unsupported texture coordinate set ${texCoord}; using TEXCOORD_0`)
   }
   return UVChannel.UVA
+}
+
+/**
+ * @param {{ extensions?: Record<string, any> }} textureInfo
+ */
+function getTextureTransform(textureInfo) {
+  const extension = textureInfo.extensions?.["KHR_texture_transform"]
+  const [offsetX, offsetY] = extension?.offset ?? [0, 0]
+  const [scaleX, scaleY] = extension?.scale ?? [1, 1]
+  const rotation = extension?.rotation ?? 0
+
+  return Affine2.compose(
+    new Vector2(offsetX, offsetY),
+    new Rotary(Math.cos(rotation), -Math.sin(rotation)),
+    new Vector2(scaleX, scaleY)
+  )
 }
 
 /**
