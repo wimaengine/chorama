@@ -77,6 +77,11 @@ export class WebGLRenderPassEncoder {
    * @type {boolean}
    */
   stencilReadOnly = false
+  /**
+   * @private
+   * @type {boolean}
+   */
+  hasDepthAttachment = false
 
   /**
    * @param {WebGL2RenderingContext} context
@@ -88,6 +93,7 @@ export class WebGLRenderPassEncoder {
     this.context = context
     this.depthReadOnly = descriptor.depthStencilAttachment?.depthReadOnly ?? false
     this.stencilReadOnly = descriptor.depthStencilAttachment?.stencilReadOnly ?? false
+    this.hasDepthAttachment = Boolean(descriptor.depthStencilAttachment)
 
     assert(limits, "Render pass device limits missing")
     beginRenderPass(context, drawBuffer, descriptor, this.discardAttachments, limits)
@@ -233,6 +239,22 @@ export class WebGLRenderPassEncoder {
     this.assertActive()
     this.context.enable(this.context.SCISSOR_TEST)
     this.context.scissor(x, y, width, height)
+  }
+
+  /**
+   * Clears the depth attachment within the current scissor rectangle.
+   * @param {number} [depth=1]
+   */
+  clearDepth(depth = 1) {
+    this.assertActive()
+    assertTrue(this.hasDepthAttachment, "Render pass has no depth attachment")
+
+    this.context.depthMask(true)
+    this.context.clearBufferfv(this.context.DEPTH, 0, new Float32Array([depth]))
+
+    if (this.pipeline) {
+      this.context.depthMask(!this.depthReadOnly && this.pipeline.depthWrite)
+    }
   }
 
   /**
