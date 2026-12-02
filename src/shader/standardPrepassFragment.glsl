@@ -13,6 +13,10 @@ struct StandardMaterial {
   float ior;
   int uv_channels;
   float alpha_cutoff;
+  float clearcoat_factor;
+  float clearcoat_roughness_factor;
+  float clearcoat_normal_scale;
+  mat2x3 main_texture_transform;
 };
 
 in vec3 v_position;
@@ -36,16 +40,16 @@ uniform sampler2D mainTexture;
 
 const int UV_CHANNEL_MAIN = 1;
 
-vec2 get_uv(StandardMaterial material, int channel_flag) {
+vec2 get_uv(StandardMaterial material, int channel_flag, mat2x3 uv_transform) {
   #ifdef VERTEX_UVB
-    if ((material.uv_channels & channel_flag) != 0) return v_uvb;
+    if ((material.uv_channels & channel_flag) != 0) return vec3(v_uvb, 1.0) * uv_transform;
   #endif
   #ifdef VERTEX_UVS
-    return v_uv;
+    return vec3(v_uv, 1.0) * uv_transform;
   #elif defined(VERTEX_UVB)
-    return v_uvb;
+    return vec3(v_uvb, 1.0) * uv_transform;
   #else
-    return vec2(0.0);
+    return vec3(0.0, 0.0, 1.0) * uv_transform;
   #endif
 }
 
@@ -63,7 +67,7 @@ void main() {
     #ifdef VERTEX_COLORS
       opacity *= v_color.a;
     #endif
-    opacity *= texture(mainTexture, get_uv(material, UV_CHANNEL_MAIN)).a;
+    opacity *= texture(mainTexture, get_uv(material, UV_CHANNEL_MAIN, material.main_texture_transform)).a;
     if (opacity < material.alpha_cutoff) {
       discard;
     }

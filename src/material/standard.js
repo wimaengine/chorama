@@ -1,4 +1,4 @@
-import { Color } from "../math/index.js";
+import { Affine2, Color } from "../math/index.js";
 import { AlphaMaskMode, OpaqueMode } from "./alphablend.js";
 import { basicVertex, standardFragment, standardPrepassFragment } from "../shader/index.js";
 import { Sampler, Texture } from "../texture/index.js";
@@ -51,6 +51,9 @@ export class StandardMaterial extends Material {
   /** @type {number} */
   mainTextureUVChannel = UVChannel.UVA
 
+  /** @type {Affine2} */
+  mainTextureTransform
+
   /**
    * @type {Texture | undefined}
    */
@@ -63,6 +66,9 @@ export class StandardMaterial extends Material {
 
   /** @type {number} */
   normalTextureUVChannel = UVChannel.UVA
+
+  /** @type {Affine2} */
+  normalTextureTransform
 
   /**
    * @type {number}
@@ -80,6 +86,9 @@ export class StandardMaterial extends Material {
 
   /** @type {number} */
   metallicTextureUVChannel = UVChannel.UVA
+
+  /** @type {Affine2} */
+  metallicTextureTransform
 
   /**
    * @type {number}
@@ -99,6 +108,9 @@ export class StandardMaterial extends Material {
   /** @type {number} */
   roughnessTextureUVChannel = UVChannel.UVA
 
+  /** @type {Affine2} */
+  roughnessTextureTransform
+
   /**
    * @type {number}
    */
@@ -115,6 +127,9 @@ export class StandardMaterial extends Material {
 
   /** @type {number} */
   occlusionTextureUVChannel = UVChannel.UVA
+
+  /** @type {Affine2} */
+  occlusionTextureTransform
 
   /**
    * @type {Color}
@@ -149,6 +164,9 @@ export class StandardMaterial extends Material {
   /** @type {number} */
   transmissionTextureUVChannel = UVChannel.UVA
 
+  /** @type {Affine2} */
+  transmissionTextureTransform
+
   /**
    * @type {number}
    */
@@ -166,6 +184,9 @@ export class StandardMaterial extends Material {
 
   /** @type {number} */
   thicknessTextureUVChannel = UVChannel.UVA
+
+  /** @type {Affine2} */
+  thicknessTextureTransform
 
   /**
    * @type {number}
@@ -185,6 +206,9 @@ export class StandardMaterial extends Material {
   /** @type {number} */
   emissiveTextureUVChannel = UVChannel.UVA
 
+  /** @type {Affine2} */
+  emissiveTextureTransform
+
   /**
    * @type {import("./alphablend.js").AlphaBlend}
    */
@@ -202,6 +226,9 @@ export class StandardMaterial extends Material {
   /** @type {number} */
   clearcoatTextureUVChannel = UVChannel.UVA
 
+  /** @type {Affine2} */
+  clearcoatTextureTransform
+
   /** @type {number} */
   clearcoatRoughness
 
@@ -214,6 +241,9 @@ export class StandardMaterial extends Material {
   /** @type {number} */
   clearcoatRoughnessTextureUVChannel = UVChannel.UVA
 
+  /** @type {Affine2} */
+  clearcoatRoughnessTextureTransform
+
   /** @type {Texture | undefined} */
   clearcoatNormalTexture
 
@@ -222,6 +252,9 @@ export class StandardMaterial extends Material {
 
   /** @type {number} */
   clearcoatNormalTextureUVChannel = UVChannel.UVA
+
+  /** @type {Affine2} */
+  clearcoatNormalTextureTransform
 
   /** @type {number} */
   clearcoatNormalScale
@@ -234,21 +267,26 @@ export class StandardMaterial extends Material {
     mainTexture,
     mainSampler,
     mainTextureUVChannel = UVChannel.UVA,
+    mainTextureTransform = new Affine2(),
     normalTexture,
     normalSampler,
     normalTextureUVChannel = UVChannel.UVA,
+    normalTextureTransform = new Affine2(),
     metallic = 1,
     metallicTexture,
     metallicSampler,
     metallicTextureUVChannel = UVChannel.UVA,
+    metallicTextureTransform = new Affine2(),
     roughness = 0,
     roughnessTexture,
     roughnessSampler,
     roughnessTextureUVChannel = UVChannel.UVA,
+    roughnessTextureTransform = new Affine2(),
     occlusionStrength = 1,
     occlusionTexture,
     occlusionSampler,
     occlusionTextureUVChannel = UVChannel.UVA,
+    occlusionTextureTransform = new Affine2(),
     emissiveColor = new Color(0, 0, 0),
     emissiveIntensity = 1,
     reflectionStrength = 1,
@@ -256,26 +294,32 @@ export class StandardMaterial extends Material {
     transmissionTexture,
     transmissionSampler,
     transmissionTextureUVChannel = UVChannel.UVA,
+    transmissionTextureTransform = new Affine2(),
     thickness = 0,
     thicknessTexture,
     thicknessSampler,
     thicknessTextureUVChannel = UVChannel.UVA,
+    thicknessTextureTransform = new Affine2(),
     ior = 1.5,
     emissiveTexture,
     emissiveSampler,
     emissiveTextureUVChannel = UVChannel.UVA,
+    emissiveTextureTransform = new Affine2(),
     unlit = false,
     clearcoat = 0,
     clearcoatTexture,
     clearcoatSampler,
     clearcoatTextureUVChannel = UVChannel.UVA,
+    clearcoatTextureTransform = new Affine2(),
     clearcoatRoughness = 0,
     clearcoatRoughnessTexture,
     clearcoatRoughnessSampler,
     clearcoatRoughnessTextureUVChannel = UVChannel.UVA,
+    clearcoatRoughnessTextureTransform = new Affine2(),
     clearcoatNormalTexture,
     clearcoatNormalSampler,
     clearcoatNormalTextureUVChannel = UVChannel.UVA,
+    clearcoatNormalTextureTransform = new Affine2(),
     clearcoatNormalScale = 1
   } = {}) {
     super()
@@ -284,25 +328,30 @@ export class StandardMaterial extends Material {
     this.mainTexture = mainTexture;
     this.mainSampler = mainSampler;
     this.mainTextureUVChannel = mainTextureUVChannel
+    this.mainTextureTransform = mainTextureTransform
 
     this.normalTexture = normalTexture;
     this.normalSampler = normalSampler;
     this.normalTextureUVChannel = normalTextureUVChannel
+    this.normalTextureTransform = normalTextureTransform
 
     this.metallic = metallic;
     this.metallicTexture = metallicTexture;
     this.metallicSampler = metallicSampler;
     this.metallicTextureUVChannel = metallicTextureUVChannel
+    this.metallicTextureTransform = metallicTextureTransform
 
     this.roughness = roughness;
     this.roughnessTexture = roughnessTexture;
     this.roughnessSampler = roughnessSampler;
     this.roughnessTextureUVChannel = roughnessTextureUVChannel
+    this.roughnessTextureTransform = roughnessTextureTransform
 
     this.occlusionStrength = occlusionStrength
     this.occlusionTexture = occlusionTexture;
     this.occlusionSampler = occlusionSampler;
     this.occlusionTextureUVChannel = occlusionTextureUVChannel
+    this.occlusionTextureTransform = occlusionTextureTransform
 
     this.emissiveColor = emissiveColor;
     this.emissiveIntensity = emissiveIntensity;
@@ -311,26 +360,32 @@ export class StandardMaterial extends Material {
     this.transmissionTexture = transmissionTexture;
     this.transmissionSampler = transmissionSampler;
     this.transmissionTextureUVChannel = transmissionTextureUVChannel
+    this.transmissionTextureTransform = transmissionTextureTransform
     this.thickness = thickness;
     this.thicknessTexture = thicknessTexture;
     this.thicknessSampler = thicknessSampler;
     this.thicknessTextureUVChannel = thicknessTextureUVChannel
+    this.thicknessTextureTransform = thicknessTextureTransform
     this.ior = ior;
     this.emissiveTexture = emissiveTexture;
     this.emissiveSampler = emissiveSampler;
     this.emissiveTextureUVChannel = emissiveTextureUVChannel
+    this.emissiveTextureTransform = emissiveTextureTransform
 
     this.clearcoat = clearcoat
     this.clearcoatTexture = clearcoatTexture
     this.clearcoatSampler = clearcoatSampler
     this.clearcoatTextureUVChannel = clearcoatTextureUVChannel
+    this.clearcoatTextureTransform = clearcoatTextureTransform
     this.clearcoatRoughness = clearcoatRoughness
     this.clearcoatRoughnessTexture = clearcoatRoughnessTexture
     this.clearcoatRoughnessSampler = clearcoatRoughnessSampler
     this.clearcoatRoughnessTextureUVChannel = clearcoatRoughnessTextureUVChannel
+    this.clearcoatRoughnessTextureTransform = clearcoatRoughnessTextureTransform
     this.clearcoatNormalTexture = clearcoatNormalTexture
     this.clearcoatNormalSampler = clearcoatNormalSampler
     this.clearcoatNormalTextureUVChannel = clearcoatNormalTextureUVChannel
+    this.clearcoatNormalTextureTransform = clearcoatNormalTextureTransform
     this.clearcoatNormalScale = clearcoatNormalScale
   }
 
@@ -351,11 +406,6 @@ export class StandardMaterial extends Material {
   /** @override */
   prepassFragment() {
     return standardPrepassFragment
-  }
-
-  /** @override */
-  getmainTexture() {
-    return this.mainTexture
   }
 
   /**
@@ -457,6 +507,32 @@ export class StandardMaterial extends Material {
       (this.clearcoatTextureUVChannel === UVChannel.UVB ? UVChannelMasks.Clearcoat : 0) |
       (this.clearcoatRoughnessTextureUVChannel === UVChannel.UVB ? UVChannelMasks.ClearcoatRoughness : 0) |
       (this.clearcoatNormalTextureUVChannel === UVChannel.UVB ? UVChannelMasks.ClearcoatNormal : 0)
+
+    const uvTransforms = [
+      this.mainTextureTransform,
+      this.normalTextureTransform,
+      this.metallicTextureTransform,
+      this.roughnessTextureTransform,
+      this.occlusionTextureTransform,
+      this.emissiveTextureTransform,
+      this.transmissionTextureTransform,
+      this.thicknessTextureTransform,
+      this.clearcoatTextureTransform,
+      this.clearcoatRoughnessTextureTransform,
+      this.clearcoatNormalTextureTransform
+    ]
+    const transformFloats = new Float32Array(data.buffer, data.byteOffset + 96, 88)
+
+    let offset = 0
+    for (const transform of uvTransforms) {
+      transformFloats[offset] = transform.a
+      transformFloats[offset + 1] = transform.c
+      transformFloats[offset + 2] = transform.x
+      transformFloats[offset + 4] = transform.b
+      transformFloats[offset + 5] = transform.d
+      transformFloats[offset + 6] = transform.y
+      offset += 8
+    }
   }
 
   /**
@@ -488,21 +564,26 @@ export class StandardMaterial extends Material {
  * @property {Texture} [mainTexture] The color texture applied to the material.
  * @property {Sampler} [mainSampler] The sampler for the color texture.
  * @property {UVChannel} [mainTextureUVChannel] UV channel for the color texture.
+ * @property {Affine2} [mainTextureTransform] Affine transform for the color texture coordinates.
  * @property {Texture} [normalTexture] The texture used for normal mapping to simulate surface detail.
  * @property {Sampler} [normalSampler] The sampler for the normal map.
  * @property {UVChannel} [normalTextureUVChannel] UV channel for the normal texture.
+ * @property {Affine2} [normalTextureTransform] Affine transform for the normal texture coordinates.
  * @property {number} [metallic] The metallic value of the material, typically between 0 and 1.
  * @property {Texture} [metallicTexture] A texture representing metallic values, typically a grayscale image.
  * @property {Sampler} [metallicSampler] The sampler for the metallic texture.
  * @property {UVChannel} [metallicTextureUVChannel] UV channel for the metallic texture.
+ * @property {Affine2} [metallicTextureTransform] Affine transform for the metallic texture coordinates.
  * @property {number} [roughness] The roughness value of the material, typically between 0 and 1.
  * @property {Texture} [roughnessTexture] A texture representing the roughness values, typically a grayscale image.
  * @property {Sampler} [roughnessSampler] The sampler for the roughness texture.
  * @property {UVChannel} [roughnessTextureUVChannel] UV channel for the roughness texture.
+ * @property {Affine2} [roughnessTextureTransform] Affine transform for the roughness texture coordinates.
  * @property {number} [occlusionStrength]  The strength of the ambient occlusion. 
  * @property {Texture} [occlusionTexture] A texture used for ambient occlusion to simulate shadowing of surfaces.
  * @property {Sampler} [occlusionSampler] The sampler for the ambient occlusion texture.
  * @property {UVChannel} [occlusionTextureUVChannel] UV channel for the occlusion texture.
+ * @property {Affine2} [occlusionTextureTransform] Affine transform for the occlusion texture coordinates.
  * @property {Color} [emissiveColor] The color of emissive light emitted by the material.
  * @property {number} [emissiveIntensity] The intensity of the emissive color.
  * @property {number} [reflectionStrength] The strength of the environment reflection contribution.
@@ -510,24 +591,30 @@ export class StandardMaterial extends Material {
  * @property {Texture} [transmissionTexture] A texture that modulates transmission by its red channel.
  * @property {Sampler} [transmissionSampler] The sampler for the transmission texture.
  * @property {UVChannel} [transmissionTextureUVChannel] UV channel for the transmission texture.
+ * @property {Affine2} [transmissionTextureTransform] Affine transform for the transmission texture coordinates.
  * @property {number} [thickness] The thickness used to attenuate transmission.
  * @property {Texture} [thicknessTexture] A texture that modulates thickness by its red channel.
  * @property {Sampler} [thicknessSampler] The sampler for the thickness texture.
  * @property {UVChannel} [thicknessTextureUVChannel] UV channel for the thickness texture.
+ * @property {Affine2} [thicknessTextureTransform] Affine transform for the thickness texture coordinates.
  * @property {number} [ior] The index of refraction used for transmission.
  * @property {Texture} [emissiveTexture] A texture representing the emissive map.
  * @property {Sampler} [emissiveSampler] The sampler for the emissive texture.
  * @property {UVChannel} [emissiveTextureUVChannel] UV channel for the emissive texture.
+ * @property {Affine2} [emissiveTextureTransform] Affine transform for the emissive texture coordinates.
  * @property {number} [clearcoat] Clearcoat layer intensity, from 0 to 1.
  * @property {Texture} [clearcoatTexture] Texture whose red channel modulates clearcoat intensity.
  * @property {Sampler} [clearcoatSampler] Sampler for the clearcoat intensity texture.
  * @property {UVChannel} [clearcoatTextureUVChannel] UV channel for the clearcoat texture.
+ * @property {Affine2} [clearcoatTextureTransform] Affine transform for the clearcoat texture coordinates.
  * @property {number} [clearcoatRoughness] Clearcoat layer roughness, from 0 to 1.
  * @property {Texture} [clearcoatRoughnessTexture] Texture whose green channel modulates clearcoat roughness.
  * @property {Sampler} [clearcoatRoughnessSampler] Sampler for the clearcoat roughness texture.
  * @property {UVChannel} [clearcoatRoughnessTextureUVChannel] UV channel for the clearcoat roughness texture.
+ * @property {Affine2} [clearcoatRoughnessTextureTransform] Affine transform for the clearcoat roughness texture coordinates.
  * @property {Texture} [clearcoatNormalTexture] Tangent-space normal map for the clearcoat layer.
  * @property {Sampler} [clearcoatNormalSampler] Sampler for the clearcoat normal texture.
  * @property {UVChannel} [clearcoatNormalTextureUVChannel] UV channel for the clearcoat normal texture.
+ * @property {Affine2} [clearcoatNormalTextureTransform] Affine transform for the clearcoat normal texture coordinates.
  * @property {number} [clearcoatNormalScale] Scale applied to the clearcoat normal map XY components.
  */

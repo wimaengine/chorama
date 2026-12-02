@@ -2,7 +2,7 @@ import { UniformBuffer } from "../../../core/resources/index.js"
 /** @import { RawMaterial } from "../../../material/index.js" */
 
 export class MaterialUniforms {
-  static DefaultSize = 256
+  static DefaultSize = 512
   /**
    * @type {Map<RawMaterial, UniformBuffer>}
    */
