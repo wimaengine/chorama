@@ -19,6 +19,9 @@ uniform sampler2DArray morph_targets;
   in vec3 position3d;
 #endif
 in vec2 uv;
+#ifdef VERTEX_UVB
+  in vec2 uvb;
+#endif
 in vec3 normal;
 #ifdef VERTEX_COLORS
   in vec4 color;
@@ -37,6 +40,9 @@ out vec3 v_position;
 #endif
 #ifdef VERTEX_UVS
   out vec2 v_uv;
+#endif
+#ifdef VERTEX_UVB
+  out vec2 v_uvb;
 #endif
 #ifdef VERTEX_NORMALS
   out vec3 v_normal;
@@ -116,6 +122,9 @@ void main(){
   #endif
   #ifdef VERTEX_UVS
     v_uv = uv;
+  #endif
+  #ifdef VERTEX_UVB
+    v_uvb = uvb;
   #endif
   #ifdef VERTEX_NORMALS
     #ifdef SKINNED

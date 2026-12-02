@@ -67,6 +67,7 @@ function getShaderDefs(meshLayout, meshBits, globalDefines) {
   if (meshBits & MeshKey.Dimension2D) shaderdefs.push(["DIMENSION_2D", ""])
   if (meshBits & MeshKey.Skinned) shaderdefs.push(["SKINNED", ""])
   if (meshLayout.hasAttribute(Attribute.UV)) shaderdefs.push(["VERTEX_UVS", ""])
+  if (meshLayout.hasAttribute(Attribute.UVB)) shaderdefs.push(["VERTEX_UVB", ""])
   if (meshLayout.hasAttribute(Attribute.Color)) shaderdefs.push(["VERTEX_COLORS", ""])
   if (meshLayout.hasAttribute(Attribute.Normal)) shaderdefs.push(["VERTEX_NORMALS", ""])
   if (meshLayout.hasAttribute(Attribute.Tangent)) shaderdefs.push(["VERTEX_TANGENTS", ""])

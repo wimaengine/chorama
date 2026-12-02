@@ -40,6 +40,7 @@ struct StandardMaterial {
   float transmission;
   float thickness;
   float ior;
+  int uv_channels;
   float alpha_cutoff;
   float clearcoat_factor;
   float clearcoat_roughness_factor;
@@ -49,6 +50,9 @@ struct StandardMaterial {
 in vec3 v_position;
 #ifdef VERTEX_UVS
   in vec2 v_uv;
+#endif
+#ifdef VERTEX_UVB
+  in vec2 v_uvb;
 #endif
 #ifdef VERTEX_COLORS
   in vec4 v_color;
@@ -101,6 +105,31 @@ vec3 calculate_geometric_normal(vec3 position) {
 }
 
 out vec4 fragment_color;
+
+const int UV_CHANNEL_MAIN = 1;
+const int UV_CHANNEL_NORMAL = 2;
+const int UV_CHANNEL_METALLIC = 4;
+const int UV_CHANNEL_ROUGHNESS = 8;
+const int UV_CHANNEL_OCCLUSION = 16;
+const int UV_CHANNEL_EMISSIVE = 32;
+const int UV_CHANNEL_TRANSMISSION = 64;
+const int UV_CHANNEL_THICKNESS = 128;
+const int UV_CHANNEL_CLEARCOAT = 256;
+const int UV_CHANNEL_CLEARCOAT_ROUGHNESS = 512;
+const int UV_CHANNEL_CLEARCOAT_NORMAL = 1024;
+
+vec2 get_uv(StandardMaterial material, int channel_flag) {
+  #ifdef VERTEX_UVB
+    if ((material.uv_channels & channel_flag) != 0) return v_uvb;
+  #endif
+  #ifdef VERTEX_UVS
+    return v_uv;
+  #elif defined(VERTEX_UVB)
+    return v_uvb;
+  #else
+    return vec2(0.0);
+  #endif
+}
 
 vec3 fresnel_schlick(float HdotV, vec3 F0){
   return F0 + (1.0 - F0) * pow(clamp(1.0 - HdotV, 0.0, 1.0), 5.0);
@@ -237,27 +266,25 @@ PBRProperties calculate_pbr_properties(){
     properties.albedo *= v_color.rgb;
     properties.opacity *= v_color.a;
   #endif
-  #ifdef VERTEX_UVS
-    vec4 albedo_texture_color = texture(mainTexture,v_uv);
-    properties.albedo *= quick_sRGB_to_linear(albedo_texture_color.rgb);
-    properties.opacity *= albedo_texture_color.a;
+  vec4 albedo_texture_color = texture(mainTexture, get_uv(material, UV_CHANNEL_MAIN));
+  properties.albedo *= quick_sRGB_to_linear(albedo_texture_color.rgb);
+  properties.opacity *= albedo_texture_color.a;
 
-    vec4 metallic_texture_color = texture(metallic_texture,v_uv);
-    properties.metallic *= metallic_texture_color.b;
-    
-    vec4 roughness_texture_color = texture(roughness_texture,v_uv);
-    properties.roughness *= roughness_texture_color.g;
-    
-    vec4 occlusion_texture_color = texture(occlusion_texture,v_uv);
-    properties.ambient_occlusion = mix(1.0,occlusion_texture_color.r, material.ambient_occlusion_strength);
-    
-    vec4 emissive_texture_color = texture(emissive_texture, v_uv);
-    properties.emissive *= quick_sRGB_to_linear(emissive_texture_color.rgb);
+  vec4 metallic_texture_color = texture(metallic_texture, get_uv(material, UV_CHANNEL_METALLIC));
+  properties.metallic *= metallic_texture_color.b;
 
-    #ifdef CLEARCOAT
-      properties.clearcoat *= texture(clearcoat_texture, v_uv).r;
-      properties.clearcoat_roughness *= texture(clearcoat_roughness_texture, v_uv).g;
-    #endif
+  vec4 roughness_texture_color = texture(roughness_texture, get_uv(material, UV_CHANNEL_ROUGHNESS));
+  properties.roughness *= roughness_texture_color.g;
+
+  vec4 occlusion_texture_color = texture(occlusion_texture, get_uv(material, UV_CHANNEL_OCCLUSION));
+  properties.ambient_occlusion = mix(1.0, occlusion_texture_color.r, material.ambient_occlusion_strength);
+
+  vec4 emissive_texture_color = texture(emissive_texture, get_uv(material, UV_CHANNEL_EMISSIVE));
+  properties.emissive *= quick_sRGB_to_linear(emissive_texture_color.rgb);
+
+  #ifdef CLEARCOAT
+    properties.clearcoat *= texture(clearcoat_texture, get_uv(material, UV_CHANNEL_CLEARCOAT)).r;
+    properties.clearcoat_roughness *= texture(clearcoat_roughness_texture, get_uv(material, UV_CHANNEL_CLEARCOAT_ROUGHNESS)).g;
   #endif
 
   properties.metallic = clamp(properties.metallic, 0.0, 1.0);
@@ -265,13 +292,11 @@ PBRProperties calculate_pbr_properties(){
   properties.reflection_strength = clamp(properties.reflection_strength, 0.0, 1.0);
   properties.transmission = clamp(properties.transmission, 0.0, 1.0) * (1.0 - properties.metallic);
 
-  #ifdef VERTEX_UVS
-    vec4 transmission_texture_color = texture(transmission_texture, v_uv);
-    properties.transmission *= transmission_texture_color.r;
+  vec4 transmission_texture_color = texture(transmission_texture, get_uv(material, UV_CHANNEL_TRANSMISSION));
+  properties.transmission *= transmission_texture_color.r;
 
-    vec4 thickness_texture_color = texture(thickness_texture, v_uv);
-    properties.thickness *= thickness_texture_color.r;
-  #endif
+  vec4 thickness_texture_color = texture(thickness_texture, get_uv(material, UV_CHANNEL_THICKNESS));
+  properties.thickness *= thickness_texture_color.r;
 
   properties.transmission = clamp(properties.transmission, 0.0, 1.0);
   properties.thickness = max(properties.thickness, 0.0);
@@ -287,17 +312,15 @@ PBRProperties calculate_pbr_properties(){
   #endif
 
   #if defined(VERTEX_TANGENTS)
-    #ifdef VERTEX_UVS
-      vec3 tangent = normalize(v_tangent.xyz);
-      vec3 bitangent = cross(normal, tangent) * v_tangent.w;
-      mat3 tangent_space = mat3(tangent, bitangent, normal);
-      vec3 surface_normal = texture(normal_texture, v_uv).rgb * 2.0 - 1.0;
-      properties.normal = tangent_space * surface_normal;
-      #ifdef CLEARCOAT_NORMAL
-        vec3 clearcoat_surface_normal = texture(clearcoat_normal_texture, v_uv).rgb * 2.0 - 1.0;
-        clearcoat_surface_normal.xy *= material.clearcoat_normal_scale;
-        properties.clearcoat_normal = normalize(tangent_space * clearcoat_surface_normal);
-      #endif
+    vec3 tangent = normalize(v_tangent.xyz);
+    vec3 bitangent = cross(normal, tangent) * v_tangent.w;
+    mat3 tangent_space = mat3(tangent, bitangent, normal);
+    vec3 surface_normal = texture(normal_texture, get_uv(material, UV_CHANNEL_NORMAL)).rgb * 2.0 - 1.0;
+    properties.normal = tangent_space * surface_normal;
+    #ifdef CLEARCOAT_NORMAL
+      vec3 clearcoat_surface_normal = texture(clearcoat_normal_texture, get_uv(material, UV_CHANNEL_CLEARCOAT_NORMAL)).rgb * 2.0 - 1.0;
+      clearcoat_surface_normal.xy *= material.clearcoat_normal_scale;
+      properties.clearcoat_normal = normalize(tangent_space * clearcoat_surface_normal);
     #endif
   #endif
 
