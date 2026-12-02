@@ -1,6 +1,6 @@
 /**@import { LoadSettings } from './loader.js' */
 import { Attribute, Mesh } from '../mesh/index.js';
-import { StandardMaterial, AlphaMaskMode, OpaqueMode, TransparentMode } from '../material/index.js';
+import { StandardMaterial, AlphaMaskMode, OpaqueMode, TransparentMode, UVChannel } from '../material/index.js';
 import { Camera, DirectionalLight, MeshMaterial3D, Object3D, OrthographicProjection, PerspectiveProjection, PointLight, Skin, SpotLight } from '../objects/index.js';
 import { Loader } from './loader.js';
 import { arrayBufferToJSON } from './utils.js';
@@ -157,6 +157,7 @@ export class GLTFLoader extends Loader {
       }
 
       if (baseColorTexture) {
+        material.mainTextureUVChannel = getUVChannel(baseColorTexture)
         const texture = textures[baseColorTexture.index]
 
         if (texture) {
@@ -168,6 +169,7 @@ export class GLTFLoader extends Loader {
       }
 
       if (normalTexture) {
+        material.normalTextureUVChannel = getUVChannel(normalTexture)
         const texture = textures[normalTexture.index]
 
         if (texture) {
@@ -179,6 +181,7 @@ export class GLTFLoader extends Loader {
       }
 
       if (occlusionTexture) {
+        material.occlusionTextureUVChannel = getUVChannel(occlusionTexture)
         const texture = textures[occlusionTexture.index]
 
         if (texture) {
@@ -191,6 +194,7 @@ export class GLTFLoader extends Loader {
       }
 
       if (emissiveTexture) {
+        material.emissiveTextureUVChannel = getUVChannel(emissiveTexture)
         const texture = textures[emissiveTexture.index]
 
         if (texture) {
@@ -202,6 +206,8 @@ export class GLTFLoader extends Loader {
       }
 
       if (metallicRoughnessTexture) {
+        material.metallicTextureUVChannel = getUVChannel(metallicRoughnessTexture)
+        material.roughnessTextureUVChannel = getUVChannel(metallicRoughnessTexture)
         const texture = textures[metallicRoughnessTexture.index]
 
         if (texture) {
@@ -221,6 +227,7 @@ export class GLTFLoader extends Loader {
 
         const clearcoatTexture = clearcoatExtension.clearcoatTexture
         if (clearcoatTexture) {
+          material.clearcoatTextureUVChannel = getUVChannel(clearcoatTexture)
           const texture = textures[clearcoatTexture.index]
 
           if (texture) {
@@ -233,6 +240,7 @@ export class GLTFLoader extends Loader {
 
         const clearcoatRoughnessTexture = clearcoatExtension.clearcoatRoughnessTexture
         if (clearcoatRoughnessTexture) {
+          material.clearcoatRoughnessTextureUVChannel = getUVChannel(clearcoatRoughnessTexture)
           const texture = textures[clearcoatRoughnessTexture.index]
 
           if (texture) {
@@ -245,6 +253,7 @@ export class GLTFLoader extends Loader {
 
         const clearcoatNormalTexture = clearcoatExtension.clearcoatNormalTexture
         if (clearcoatNormalTexture) {
+          material.clearcoatNormalTextureUVChannel = getUVChannel(clearcoatNormalTexture)
           const texture = textures[clearcoatNormalTexture.index]
 
           if (texture) {
@@ -263,6 +272,7 @@ export class GLTFLoader extends Loader {
 
         const transmissionTexture = transmissionExtension.transmissionTexture
         if (transmissionTexture) {
+          material.transmissionTextureUVChannel = getUVChannel(transmissionTexture)
           const texture = textures[transmissionTexture.index]
 
           if (texture) {
@@ -280,6 +290,7 @@ export class GLTFLoader extends Loader {
 
         const thicknessTexture = volumeExtension.thicknessTexture
         if (thicknessTexture) {
+          material.thicknessTextureUVChannel = getUVChannel(thicknessTexture)
           const texture = textures[thicknessTexture.index]
 
           if (texture) {
@@ -786,6 +797,18 @@ function createGLTFSampler(gltfSampler) {
   }
 
   return sampler
+}
+
+/**
+ * @param {{ texCoord?: number, extensions?: Record<string, any> }} textureInfo
+ */
+function getUVChannel(textureInfo) {
+  const texCoord = textureInfo.extensions?.["KHR_texture_transform"]?.texCoord ?? textureInfo.texCoord ?? 0
+  if (texCoord === 1) return UVChannel.UVB
+  if (texCoord !== 0) {
+    console.warn(`gltf: unsupported texture coordinate set ${texCoord}; using TEXCOORD_0`)
+  }
+  return UVChannel.UVA
 }
 
 /**
