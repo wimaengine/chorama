@@ -214,6 +214,49 @@ export class GLTFLoader extends Loader {
         }
       }
 
+      const clearcoatExtension = extensions["KHR_materials_clearcoat"]
+      if (clearcoatExtension) {
+        material.clearcoat = clearcoatExtension.clearcoatFactor ?? material.clearcoat
+        material.clearcoatRoughness = clearcoatExtension.clearcoatRoughnessFactor ?? material.clearcoatRoughness
+
+        const clearcoatTexture = clearcoatExtension.clearcoatTexture
+        if (clearcoatTexture) {
+          const texture = textures[clearcoatTexture.index]
+
+          if (texture) {
+            material.clearcoatTexture = texture[0]
+            material.clearcoatSampler = texture[1]
+          } else {
+            console.warn("gltf: invalid clearcoat texture on material")
+          }
+        }
+
+        const clearcoatRoughnessTexture = clearcoatExtension.clearcoatRoughnessTexture
+        if (clearcoatRoughnessTexture) {
+          const texture = textures[clearcoatRoughnessTexture.index]
+
+          if (texture) {
+            material.clearcoatRoughnessTexture = texture[0]
+            material.clearcoatRoughnessSampler = texture[1]
+          } else {
+            console.warn("gltf: invalid clearcoat roughness texture on material")
+          }
+        }
+
+        const clearcoatNormalTexture = clearcoatExtension.clearcoatNormalTexture
+        if (clearcoatNormalTexture) {
+          const texture = textures[clearcoatNormalTexture.index]
+
+          if (texture) {
+            material.clearcoatNormalTexture = texture[0]
+            material.clearcoatNormalSampler = texture[1]
+            material.clearcoatNormalScale = clearcoatNormalTexture.scale ?? material.clearcoatNormalScale
+          } else {
+            console.warn("gltf: invalid clearcoat normal texture on material")
+          }
+        }
+      }
+
       const transmissionExtension = extensions["KHR_materials_transmission"]
       if (transmissionExtension) {
         material.transmission = transmissionExtension.transmissionFactor ?? material.transmission
