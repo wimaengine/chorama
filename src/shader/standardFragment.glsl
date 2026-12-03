@@ -468,7 +468,7 @@ vec4 calculate_lit_color(PBRProperties pbr_properties) {
   vec3 F0 = mix(vec3(0.04), pbr_properties.albedo, pbr_properties.metallic);
   float NdotV = max(dot(N, V), 0.0);
   vec3 fresnel = fresnel_schlick(NdotV, F0);
-  float reflection_mix = max(max(fresnel.r, fresnel.g), fresnel.b) * pbr_properties.reflection_strength;
+  vec3 reflection_mix = fresnel * pbr_properties.reflection_strength;
   float transmission_mix = pbr_properties.transmission * exp(-pbr_properties.thickness) * (1.0 - max(max(fresnel.r, fresnel.g), fresnel.b));
 #ifdef CLEARCOAT
   vec3 clearcoat_reflection = sample_environment_reflection(
