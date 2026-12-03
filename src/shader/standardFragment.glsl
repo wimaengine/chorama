@@ -109,7 +109,8 @@ uniform sampler2D thickness_texture;
   uniform sampler2D clearcoat_normal_texture;
 #endif
 uniform sampler2D emissive_texture;
-uniform samplerCube environment_map;
+uniform samplerCube diffuse_environment;
+uniform samplerCube specular_environment;
 
 vec3 calculate_geometric_normal(vec3 position) {
   return normalize(cross(dFdx(position), dFdy(position)));
@@ -163,14 +164,14 @@ vec3 fresnel_schlick(float HdotV, vec3 F0){
 }
 
 float environment_lod(float roughness) {
-  ivec2 env_size = textureSize(environment_map, 0);
+  ivec2 env_size = textureSize(specular_environment, 0);
   float levels = max(log2(float(max(env_size.x, env_size.y))), 0.0);
-  return roughness * roughness * levels;
+  return roughness * levels;
 }
 
 vec3 sample_environment_reflection(vec3 N, vec3 V, float roughness) {
   vec3 reflection_direction = reflect(-V, N);
-  return textureLod(environment_map, reflection_direction, environment_lod(roughness)).rgb;
+  return textureLod(specular_environment, reflection_direction, environment_lod(roughness)).rgb;
 }
 
 vec3 sample_environment_refraction(vec3 N, vec3 V, float roughness, float ior) {
@@ -180,7 +181,7 @@ vec3 sample_environment_refraction(vec3 N, vec3 V, float roughness, float ior) {
     return vec3(0.0);
   }
 
-  return textureLod(environment_map, refraction_direction, environment_lod(roughness)).rgb;
+  return textureLod(specular_environment, refraction_direction, environment_lod(roughness)).rgb;
 }
 
 // Also the Trowbridge-Rietz normal distribution function
@@ -454,7 +455,9 @@ vec4 calculate_lit_color(PBRProperties pbr_properties) {
   }
 
   vec3 emissive_exitance = pbr_properties.emissive * material.emissive_intensity;
+  vec3 diffuse_irradiance = texture(diffuse_environment, N).rgb;
   vec3 ambient_exitance = pbr_properties.albedo * ambient_light.color.rgb * ambient_light.intensity * pbr_properties.ambient_occlusion;
+  ambient_exitance += diffuse_irradiance * pbr_properties.albedo * (1.0 - pbr_properties.metallic) * pbr_properties.ambient_occlusion;
 #ifdef CLEARCOAT
   emissive_exitance *= 1.0 - coat_weight;
   ambient_exitance *= 1.0 - coat_weight;

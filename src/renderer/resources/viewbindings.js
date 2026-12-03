@@ -4,8 +4,10 @@ import { ViewBindGroup } from "./viewbindgroup.js"
 export const ViewBindings = {
   camera: ViewBindGroup.uniform(0, "CameraBlock", View.BlockSize, true),
   environmentMap: {
-    texture: ViewBindGroup.texture(1, "environment_map", "cube"),
-    sampler: ViewBindGroup.sampler(2, "environment_map")
+    diffuseTexture: ViewBindGroup.texture(1, "diffuse_environment", "cube"),
+    diffuseSampler: ViewBindGroup.sampler(2, "diffuse_environment"),
+    specularTexture: ViewBindGroup.texture(3, "specular_environment", "cube"),
+    specularSampler: ViewBindGroup.sampler(4, "specular_environment")
   },
   boneTransforms: {
     texture: ViewBindGroup.texture(5, "bone_transforms", "2d-array"),

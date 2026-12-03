@@ -77,8 +77,10 @@ function populateCameraViewBindGroup(viewBindGroup, renderer, camera) {
   }
 
   if (environmentMap) {
-    viewBindGroup.setOrReplace(ViewBindings.environmentMap.texture, environmentMap.texture ?? defaults.textureCube)
-    viewBindGroup.setOrReplace(ViewBindings.environmentMap.sampler, environmentMap.sampler ?? defaults.textureSampler)
+    viewBindGroup.setOrReplace(ViewBindings.environmentMap.diffuseTexture, environmentMap.diffuseMap ?? defaults.textureCube)
+    viewBindGroup.setOrReplace(ViewBindings.environmentMap.diffuseSampler, environmentMap.sampler ?? defaults.textureSampler)
+    viewBindGroup.setOrReplace(ViewBindings.environmentMap.specularTexture, environmentMap.specularMap ?? defaults.textureCube)
+    viewBindGroup.setOrReplace(ViewBindings.environmentMap.specularSampler, environmentMap.sampler ?? defaults.textureSampler)
   }
 
   if (shadowMap) {

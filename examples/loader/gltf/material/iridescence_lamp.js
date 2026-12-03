@@ -34,8 +34,6 @@ const renderer = new WebGLRenderer({
   ]
 })
 
-const environmentMap = renderer.getResource(EnvironmentMap)
-
 // lighting
 const ambientLight = new AmbientLight()
 const directionalLight = new DirectionalLight()
@@ -55,7 +53,7 @@ updateView()
 const textureLoader = new TextureLoader()
 const gltfLoader = new GLTFLoader()
 
-const day = textureLoader.load({
+const day = await textureLoader.asyncLoad({
   paths: [
     "/images/skybox/miramar_right.png",
     "/images/skybox/miramar_left.png",
@@ -65,15 +63,13 @@ const day = textureLoader.load({
     "/images/skybox/miramar_front.png",
   ],
   type: TextureType.TextureCubeMap,
-  generateMipmaps: true,
 })
-
-environmentMap?.set(day)
 
 const skyBox = new SkyBox({
   day
 })
 skyBox.transform.orientation.rotateY(Math.PI)
+renderer.setResource(EnvironmentMap.fromTexture(day))
 
 // The glTF model
 const model = gltfLoader.load({

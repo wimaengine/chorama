@@ -2,7 +2,7 @@ import { WebGLRenderDevice } from "../../core/index.js";
 import { Plugin, SortViewsNode, WebGLRenderer } from "../../renderer/index.js";
 import { CameraViewNode, PrepareCameraViewBindGroupsNode } from '../camera/index.js';
 import { MeshMaterial2DNode, MeshMaterial3DNode, PrepareMaterialBindGroupsNode } from './nodes/index.js';
-import { BoneTextureResource, EnvironmentMap, MaterialUniforms, MeshMaterialBindGroups, MeshMaterialPipelines, MeshMaterials, MorphTargetTextures } from './resources/index.js';
+import { BoneTextureResource, MaterialUniforms, MeshMaterialBindGroups, MeshMaterialPipelines, MeshMaterials, MorphTargetTextures } from './resources/index.js';
 
 export class MeshMaterialPlugin extends Plugin {
   /**
@@ -15,7 +15,6 @@ export class MeshMaterialPlugin extends Plugin {
     renderer.setResource(new MaterialUniforms())
     renderer.setResource(new MeshMaterials())
     renderer.setResource(new MeshMaterialBindGroups())
-    renderer.setResource(new EnvironmentMap())
     if (!renderer.getResource(BoneTextureResource)) {
       renderer.setResource(new BoneTextureResource(renderDevice.limits))
     }
