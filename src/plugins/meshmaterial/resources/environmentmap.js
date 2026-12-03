@@ -1,4 +1,4 @@
-import { TextureFilter, TextureFormat, TextureType } from "../../../constants/index.js"
+import { getTextureFormatSize, TextureFilter, TextureFormat, TextureType } from "../../../constants/index.js"
 import { Sampler, Texture } from "../../../texture/index.js"
 
 const DIFFUSE_MAP_SIZE = 16
@@ -57,22 +57,31 @@ export class EnvironmentMap {
       throw new Error("EnvironmentMap.fromTexture requires a loaded cubemap texture")
     }
     const sourceLevel = texture.data[0]
-    if (!sourceLevel || sourceLevel.byteLength < texture.width * texture.height * 6 * 4) {
+    if (texture.format !== TextureFormat.RGBA8Unorm && texture.format !== TextureFormat.RGBA32Float) {
+      throw new Error("EnvironmentMap.fromTexture requires an RGBA8Unorm or RGBA32Float cubemap")
+    }
+    const sourcePixelSize = getTextureFormatSize(texture.format)
+    if (!sourceLevel || sourceLevel.byteLength < texture.width * texture.height * 6 * sourcePixelSize) {
       throw new Error("EnvironmentMap.fromTexture requires loaded cubemap pixel data")
     }
 
     const sourceWidth = texture.width
     const sourceHeight = texture.height
-    const sourcePixels = new Uint8Array(sourceLevel)
-    const sourceRadiance = new Float32Array(sourcePixels.length)
-    for (let offset = 0; offset < sourcePixels.length; offset += 4) {
-      const red = (sourcePixels[offset] ?? 0) / 255
-      const green = (sourcePixels[offset + 1] ?? 0) / 255
-      const blue = (sourcePixels[offset + 2] ?? 0) / 255
-      sourceRadiance[offset] = red <= 0.04045 ? red / 12.92 : ((red + 0.055) / 1.055) ** 2.4
-      sourceRadiance[offset + 1] = green <= 0.04045 ? green / 12.92 : ((green + 0.055) / 1.055) ** 2.4
-      sourceRadiance[offset + 2] = blue <= 0.04045 ? blue / 12.92 : ((blue + 0.055) / 1.055) ** 2.4
-      sourceRadiance[offset + 3] = 1
+    let sourceRadiance
+    if (texture.format === TextureFormat.RGBA32Float) {
+      sourceRadiance = new Float32Array(sourceLevel)
+    } else {
+      const sourcePixels = new Uint8Array(sourceLevel)
+      sourceRadiance = new Float32Array(sourcePixels.length)
+      for (let offset = 0; offset < sourcePixels.length; offset += 4) {
+        const red = (sourcePixels[offset] ?? 0) / 255
+        const green = (sourcePixels[offset + 1] ?? 0) / 255
+        const blue = (sourcePixels[offset + 2] ?? 0) / 255
+        sourceRadiance[offset] = red <= 0.04045 ? red / 12.92 : ((red + 0.055) / 1.055) ** 2.4
+        sourceRadiance[offset + 1] = green <= 0.04045 ? green / 12.92 : ((green + 0.055) / 1.055) ** 2.4
+        sourceRadiance[offset + 2] = blue <= 0.04045 ? blue / 12.92 : ((blue + 0.055) / 1.055) ** 2.4
+        sourceRadiance[offset + 3] = 1
+      }
     }
 
     /** @type {number[]} */
@@ -88,14 +97,13 @@ export class EnvironmentMap {
     }
 
     const diffuseData = createDiffuseIrradianceMap(
-      sourceLevel,
+      sourceRadiance,
       sourceWidth,
       sourceHeight,
       sampleSequence
     )
 
     const specularMipData = createSpecularPrefilterMap(
-      sourceLevel,
       sourceRadiance,
       sourceWidth,
       sourceHeight,
@@ -107,7 +115,7 @@ export class EnvironmentMap {
       depth: 6,
       data: [diffuseData],
       type: TextureType.TextureCubeMap,
-      format: TextureFormat.RGBA8Unorm
+      format: TextureFormat.RGBA32Float
     })
     const specularMap = new Texture({
       width: Math.min(sourceWidth, 128),
@@ -115,7 +123,7 @@ export class EnvironmentMap {
       depth: 6,
       data: specularMipData,
       type: TextureType.TextureCubeMap,
-      format: TextureFormat.RGBA8Unorm
+      format: TextureFormat.RGBA32Float
     })
     return new EnvironmentMap({ diffuseMap, specularMap })
   }
@@ -129,16 +137,15 @@ export class EnvironmentMap {
  */
 
 /**
- * @param {ArrayBuffer} sourceLevel
+ * @param {Float32Array} sourceRadiance
  * @param {number} sourceWidth
  * @param {number} sourceHeight
  * @param {number[]} sampleSequence
  * @returns {ArrayBuffer}
  */
-function createDiffuseIrradianceMap(sourceLevel, sourceWidth, sourceHeight, sampleSequence) {
+function createDiffuseIrradianceMap(sourceRadiance, sourceWidth, sourceHeight, sampleSequence) {
   const diffuseSize = Math.max(1, Math.min(DIFFUSE_MAP_SIZE, sourceWidth))
-  const diffusePixels = new Uint8Array(diffuseSize * diffuseSize * 6 * 4)
-  const sourcePixels = new Uint8Array(sourceLevel)
+  const diffusePixels = new Float32Array(diffuseSize * diffuseSize * 6 * 4)
 
   for (let face = 0; face < 6; face++) {
     for (let y = 0; y < diffuseSize; y++) {
@@ -223,18 +230,15 @@ function createDiffuseIrradianceMap(sourceLevel, sourceWidth, sourceHeight, samp
           const sourceX = Math.min(sourceWidth - 1, Math.max(0, Math.floor(sourceU * sourceWidth)))
           const sourceY = Math.min(sourceHeight - 1, Math.max(0, Math.floor(sourceV * sourceHeight)))
           const sourceOffset = (sourceFace * sourceWidth * sourceHeight + sourceY * sourceWidth + sourceX) * 4
-          const sourceRed = (sourcePixels[sourceOffset] ?? 0) / 255
-          const sourceGreen = (sourcePixels[sourceOffset + 1] ?? 0) / 255
-          const sourceBlue = (sourcePixels[sourceOffset + 2] ?? 0) / 255
-          red += sourceRed <= 0.04045 ? sourceRed / 12.92 : ((sourceRed + 0.055) / 1.055) ** 2.4
-          green += sourceGreen <= 0.04045 ? sourceGreen / 12.92 : ((sourceGreen + 0.055) / 1.055) ** 2.4
-          blue += sourceBlue <= 0.04045 ? sourceBlue / 12.92 : ((sourceBlue + 0.055) / 1.055) ** 2.4
+          red += sourceRadiance[sourceOffset] ?? 0
+          green += sourceRadiance[sourceOffset + 1] ?? 0
+          blue += sourceRadiance[sourceOffset + 2] ?? 0
         }
         const outputOffset = (face * diffuseSize * diffuseSize + y * diffuseSize + x) * 4
-        diffusePixels[outputOffset] = Math.round(Math.min(1, red / DIFFUSE_SAMPLE_COUNT) * 255)
-        diffusePixels[outputOffset + 1] = Math.round(Math.min(1, green / DIFFUSE_SAMPLE_COUNT) * 255)
-        diffusePixels[outputOffset + 2] = Math.round(Math.min(1, blue / DIFFUSE_SAMPLE_COUNT) * 255)
-        diffusePixels[outputOffset + 3] = 255
+        diffusePixels[outputOffset] = red / DIFFUSE_SAMPLE_COUNT
+        diffusePixels[outputOffset + 1] = green / DIFFUSE_SAMPLE_COUNT
+        diffusePixels[outputOffset + 2] = blue / DIFFUSE_SAMPLE_COUNT
+        diffusePixels[outputOffset + 3] = 1
       }
     }
   }
@@ -243,17 +247,13 @@ function createDiffuseIrradianceMap(sourceLevel, sourceWidth, sourceHeight, samp
 }
 
 /**
- * @param {ArrayBuffer} sourceLevel
  * @param {Float32Array} sourceRadiance
  * @param {number} sourceWidth
  * @param {number} sourceHeight
  * @param {number[]} sampleSequence
  * @returns {ArrayBuffer[]}
  */
-function createSpecularPrefilterMap(sourceLevel, sourceRadiance, sourceWidth, sourceHeight, sampleSequence) {
-  if (sourceLevel.byteLength < sourceWidth * sourceHeight * 6 * 4) {
-    throw new Error("EnvironmentMap specular prefilter requires source cubemap pixel data")
-  }
+function createSpecularPrefilterMap(sourceRadiance, sourceWidth, sourceHeight, sampleSequence) {
   const specularWidth = Math.min(sourceWidth, 128)
   const specularHeight = Math.min(sourceHeight, 128)
   const mipCount = Texture.getMipmapCount(TextureType.TextureCubeMap, specularWidth, specularHeight, 6)
@@ -261,7 +261,7 @@ function createSpecularPrefilterMap(sourceLevel, sourceRadiance, sourceWidth, so
 
   for (let level = 0; level < mipCount; level++) {
     const mipSize = Texture.getMipLevelSize(TextureType.TextureCubeMap, specularWidth, specularHeight, 6, level)
-    const mipPixels = new Uint8Array(mipSize.width * mipSize.height * 6 * 4)
+    const mipPixels = new Float32Array(mipSize.width * mipSize.height * 6 * 4)
     const roughness = mipCount > 1 ? level / (mipCount - 1) : 0
     const alpha = Math.max(roughness * roughness, 0.001)
     const alphaSquared = alpha * alpha
@@ -368,10 +368,10 @@ function createSpecularPrefilterMap(sourceLevel, sourceRadiance, sourceWidth, so
           }
           const outputOffset = (face * mipSize.width * mipSize.height + y * mipSize.width + x) * 4
           const weight = totalWeight > 0 ? 1 / totalWeight : 0
-          mipPixels[outputOffset] = Math.round(Math.min(1, red * weight) * 255)
-          mipPixels[outputOffset + 1] = Math.round(Math.min(1, green * weight) * 255)
-          mipPixels[outputOffset + 2] = Math.round(Math.min(1, blue * weight) * 255)
-          mipPixels[outputOffset + 3] = 255
+          mipPixels[outputOffset] = red * weight
+          mipPixels[outputOffset + 1] = green * weight
+          mipPixels[outputOffset + 2] = blue * weight
+          mipPixels[outputOffset + 3] = 1
         }
       }
     }
