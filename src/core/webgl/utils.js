@@ -359,6 +359,7 @@ export function updateCubeMap(gl, descriptor) {
   const { pixelSize } = texture
   const sliceSize = pixelSize * size.x * size.y
   const src = convertBufferToTypedArray(data, dataType)
+  const sliceElementCount = sliceSize / src.BYTES_PER_ELEMENT
 
   for (let i = 0; i < 6; i++) {
     gl.texSubImage2D(
@@ -371,7 +372,7 @@ export function updateCubeMap(gl, descriptor) {
       format,
       dataType,
       src,
-      sliceSize * i
+      sliceElementCount * i
     )
   }
 }
