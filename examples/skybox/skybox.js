@@ -31,23 +31,23 @@ const camera = new Camera(renderTarget)
 const textureLoader = new TextureLoader()
 const day = textureLoader.load({
   paths: [
-    "/images/skybox/miramar_right.png",
-    "/images/skybox/miramar_left.png",
-    "/images/skybox/miramar_top.png",
-    "/images/skybox/miramar_bottom.png",
-    "/images/skybox/miramar_back.png",
-    "/images/skybox/miramar_front.png",
+    "/images/skybox/miramar/right.png",
+    "/images/skybox/miramar/left.png",
+    "/images/skybox/miramar/top.png",
+    "/images/skybox/miramar/bottom.png",
+    "/images/skybox/miramar/back.png",
+    "/images/skybox/miramar/front.png",
   ],
   type: TextureType.TextureCubeMap,
 })
 const night = textureLoader.load({
   paths: [
-    "/images/skybox/grimmnight_right.png",
-    "/images/skybox/grimmnight_left.png",
-    "/images/skybox/grimmnight_top.png",
-    "/images/skybox/grimmnight_bottom.png",
-    "/images/skybox/grimmnight_back.png",
-    "/images/skybox/grimmnight_front.png",
+    "/images/skybox/grimdark/right.png",
+    "/images/skybox/grimdark/left.png",
+    "/images/skybox/grimdark/top.png",
+    "/images/skybox/grimdark/bottom.png",
+    "/images/skybox/grimdark/back.png",
+    "/images/skybox/grimdark/front.png",
   ],
   type: TextureType.TextureCubeMap
 })

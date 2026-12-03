@@ -56,12 +56,12 @@ const gltfLoader = new GLTFLoader()
 
 const day = await textureLoader.asyncLoad({
   paths: [
-    "/images/skybox/miramar_right.png",
-    "/images/skybox/miramar_left.png",
-    "/images/skybox/miramar_top.png",
-    "/images/skybox/miramar_bottom.png",
-    "/images/skybox/miramar_back.png",
-    "/images/skybox/miramar_front.png",
+    "/images/skybox/miramar/right.png",
+    "/images/skybox/miramar/left.png",
+    "/images/skybox/miramar/top.png",
+    "/images/skybox/miramar/bottom.png",
+    "/images/skybox/miramar/back.png",
+    "/images/skybox/miramar/front.png",
   ],
   type: TextureType.TextureCubeMap,
 })
