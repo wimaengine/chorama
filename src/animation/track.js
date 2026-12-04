@@ -130,7 +130,7 @@ export class AnimationTrack {
     while (upperIndex < this.times.length) {
       const upperTime = /** @type {number} */ (this.times[upperIndex])
 
-      if (upperTime >= delta) {
+      if (upperTime > delta) {
         break
       }
 
