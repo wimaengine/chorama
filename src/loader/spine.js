@@ -640,19 +640,17 @@ function createTimelineTrack(kind, frames, baseA, baseB, label) {
 
   const expanded = expandSpineSamples(samples, segments, mode)
   track.times = expanded.samples.map((sample) => sample.time)
-  track.keyframes = []
-  for (const sample of expanded.samples) {
-    track.keyframes.push(...sample.values)
-  }
 
   if (mode === AnimationMode.Cubic) {
-    setSpineCubicTangents(
+    setSpineCubicKeyframes(
       track,
       expanded.samples,
       expanded.segments,
       baseValues,
       curveValueScales
     )
+  } else {
+    track.keyframes = expanded.samples.flatMap((sample) => sample.values)
   }
 
   return track.validate() ? track : undefined
@@ -776,11 +774,22 @@ function getSpineStepHoldTime(start, end) {
  * @param {number[]} baseValues
  * @param {number[]} curveValueScales
  */
-function setSpineCubicTangents(track, samples, segments, baseValues, curveValueScales) {
+function setSpineCubicKeyframes(track, samples, segments, baseValues, curveValueScales) {
   const componentCount = track.elementSize()
-  const tangentCount = samples.length * componentCount
-  track.inTangents = new Array(tangentCount).fill(0)
-  track.outTangents = new Array(tangentCount).fill(0)
+  const frameStride = componentCount * 3
+  track.keyframes = new Array(samples.length * frameStride).fill(0)
+
+  for (let sampleIndex = 0; sampleIndex < samples.length; sampleIndex++) {
+    const sample = samples[sampleIndex]
+    if (!sample) {
+      continue
+    }
+
+    const valueOffset = sampleIndex * frameStride + componentCount
+    for (let component = 0; component < componentCount; component++) {
+      track.keyframes[valueOffset + component] = sample.values[component] ?? 0
+    }
+  }
 
   for (let segmentIndex = 0; segmentIndex < segments.length; segmentIndex++) {
     const start = samples[segmentIndex]
@@ -792,8 +801,8 @@ function setSpineCubicTangents(track, samples, segments, baseValues, curveValueS
     }
 
     const duration = end.time - start.time
-    const startOffset = segmentIndex * componentCount
-    const endOffset = (segmentIndex + 1) * componentCount
+    const startOffset = segmentIndex * frameStride
+    const endOffset = (segmentIndex + 1) * frameStride
 
     for (let component = 0; component < componentCount; component++) {
       const startValue = start.values[component] ?? 0
@@ -833,8 +842,8 @@ function setSpineCubicTangents(track, samples, segments, baseValues, curveValueS
         }
       }
 
-      track.outTangents[startOffset + component] = outTangent
-      track.inTangents[endOffset + component] = inTangent
+      track.keyframes[startOffset + componentCount * 2 + component] = outTangent
+      track.keyframes[endOffset + component] = inTangent
     }
   }
 }

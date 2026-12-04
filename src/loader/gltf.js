@@ -559,27 +559,12 @@ function parseAnimationChannel(channel, samplers, gltf, entityMap) {
 
   track.times = times
 
-  if (interpolation === "CUBICSPLINE") {
-    const valueSize = track.elementSize()
-    const keyframeCount = times.length
-    const blockLength = keyframeCount * valueSize
-
-    if (outputValues.length !== blockLength * 3) {
-      return undefined
-    }
-
-    track.inTangents = outputValues.slice(0, blockLength)
-    track.keyframes = outputValues.slice(blockLength, blockLength * 2)
-    track.outTangents = outputValues.slice(blockLength * 2)
-  } else {
-    const expectedLength = times.length * track.elementSize()
-    if (outputValues.length !== expectedLength) {
-      return undefined
-    }
-
-    track.keyframes = outputValues
+  const expectedLength = times.length * track.elementSize() * (interpolation === "CUBICSPLINE" ? 3 : 1)
+  if (outputValues.length !== expectedLength) {
+    return undefined
   }
 
+  track.keyframes = outputValues
   return track.validate() ? track : undefined
 }
 

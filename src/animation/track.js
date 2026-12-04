@@ -24,16 +24,6 @@ export class AnimationTrack {
   /**
    * @type {number[]}
    */
-  inTangents = []
-
-  /**
-   * @type {number[]}
-   */
-  outTangents = []
-
-  /**
-   * @type {number[]}
-   */
   times = []
 
   /**
@@ -64,8 +54,6 @@ export class AnimationTrack {
     this.mode = track.mode
     this.times = track.times.slice()
     this.keyframes = track.keyframes.slice()
-    this.inTangents = track.inTangents.slice()
-    this.outTangents = track.outTangents.slice()
 
     return this
   }
@@ -102,16 +90,13 @@ export class AnimationTrack {
     }
 
     const expectedLength = this.times.length * size
-    if (this.keyframes.length !== expectedLength) {
+    const expectedKeyframeLength = expectedLength * (this.mode === AnimationMode.Cubic ? 3 : 1)
+    if (this.keyframes.length !== expectedKeyframeLength) {
       return false
     }
 
     if (this.mode === AnimationMode.Cubic) {
-      return (
-        this.times.length >= 2 &&
-        this.inTangents.length === expectedLength &&
-        this.outTangents.length === expectedLength
-      )
+      return this.times.length >= 2
     }
 
     return true
@@ -167,7 +152,8 @@ export class AnimationTrack {
    */
   readFrame(index) {
     const size = this.elementSize()
-    const offset = index * size
+    const stride = size * (this.mode === AnimationMode.Cubic ? 3 : 1)
+    const offset = index * stride + (this.mode === AnimationMode.Cubic ? size : 0)
 
     return this.keyframes.slice(offset, offset + size)
   }
@@ -221,17 +207,18 @@ export class AnimationTrack {
   interpolateCubicFrame(indexA, indexB, t) {
     const size = this.elementSize()
     const values = new Array(size)
-    const offsetA = indexA * size
-    const offsetB = indexB * size
+    const stride = size * 3
+    const offsetA = indexA * stride
+    const offsetB = indexB * stride
     const duration = /** @type {number} */ (this.times[indexB]) - /** @type {number} */ (this.times[indexA])
     const t2 = t * t
     const t3 = t2 * t
 
     for (let i = 0; i < size; i++) {
-      const start = /** @type {number} */ (this.keyframes[offsetA + i])
-      const end = /** @type {number} */ (this.keyframes[offsetB + i])
-      const outTangent = /** @type {number} */ (this.outTangents[offsetA + i])
-      const inTangent = /** @type {number} */ (this.inTangents[offsetB + i])
+      const start = /** @type {number} */ (this.keyframes[offsetA + size + i])
+      const end = /** @type {number} */ (this.keyframes[offsetB + size + i])
+      const outTangent = /** @type {number} */ (this.keyframes[offsetA + size * 2 + i])
+      const inTangent = /** @type {number} */ (this.keyframes[offsetB + i])
 
       values[i] =
         (2 * t3 - 3 * t2 + 1) * start +
