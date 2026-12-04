@@ -17,6 +17,11 @@ export class Playback {
   elapsed = 0
 
   /**
+   * @type {number}
+   */
+  current = 0
+
+  /**
    * @type {PlaybackRepeat}
    */
   repeatMode = PlaybackRepeat.None
@@ -47,6 +52,7 @@ export class Playback {
     this.speed = playback.speed
     this.duration = playback.duration
     this.elapsed = playback.elapsed
+    this.current = playback.current
     this.repeatMode = playback.repeatMode
     this.paused = playback.paused
 
@@ -62,6 +68,7 @@ export class Playback {
 
   start() {
     this.elapsed = 0
+    this.current = 0
     this.play()
 
     return this
@@ -69,6 +76,7 @@ export class Playback {
 
   stop() {
     this.elapsed = 0
+    this.current = 0
     this.pause()
 
     return this
@@ -92,25 +100,31 @@ export class Playback {
       return this
     }
 
-    if (this.duration <= 0) {
-      this.elapsed = 0
-      return this
-    }
-
-    const seekTime = this.elapsed + delta * this.speed
+    this.elapsed += delta * this.speed
 
     switch (this.repeatMode) {
       case PlaybackRepeat.None:
-        this.elapsed = Math.max(0, Math.min(this.duration, seekTime))
+        this.elapsed = Math.max(0, Math.min(this.duration, this.elapsed))
+        this.current = this.elapsed
         break
 
       case PlaybackRepeat.Forever:
-        this.elapsed = positiveModulo(seekTime, this.duration)
+        this.current = positiveModulo(this.elapsed, this.duration)
         break
 
-      default:
-        this.elapsed = seekTime
+      case PlaybackRepeat.Mirror: {
+        const phase = positiveModulo(this.elapsed, this.duration * 2)
+        this.current = phase <= this.duration ? phase : this.duration * 2 - phase
         break
+      }
+
+      default:
+        this.current = this.elapsed
+        break
+    }
+
+    if (Number.isNaN(this.current)) {
+      this.current = 0
     }
 
     return this

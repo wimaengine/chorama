@@ -249,7 +249,7 @@ export class AnimationPlayer extends ObjectBase {
 
         for (let j = 0; j < tracks.length; j++) {
           const track = /** @type {import("./track.js").AnimationTrack} */ (tracks[j])
-          const values = track.getCurrent(playback.elapsed)
+          const values = track.getCurrent(playback.current)
 
           if (!values) {
             continue
