@@ -1,4 +1,5 @@
 import Stats from "stats.js"
+import { GUI } from "dat.gui"
 import {
   AmbientLight,
   Camera,
@@ -40,20 +41,50 @@ const ambientLight = new AmbientLight()
 const directionalLight = new DirectionalLight()
 const textureLoader = new TextureLoader()
 
-const environmentTexture = await textureLoader.asyncLoad({
-  paths: [
-    "/images/skybox/miramar/right.png",
-    "/images/skybox/miramar/left.png",
-    "/images/skybox/miramar/top.png",
-    "/images/skybox/miramar/bottom.png",
-    "/images/skybox/miramar/back.png",
-    "/images/skybox/miramar/front.png"
-  ],
-  type: TextureType.TextureCubeMap
-})
+/** @typedef {{ texture: import("chorama").Texture, environmentMap?: EnvironmentMap }} EnvironmentOption */
+/** @type {Record<string, EnvironmentOption>} */
+const environmentPaths = {
+  Miramar: {
+    texture: textureLoader.load({
+      paths: [
+        "/images/skybox/miramar/right.png",
+        "/images/skybox/miramar/left.png",
+        "/images/skybox/miramar/top.png",
+        "/images/skybox/miramar/bottom.png",
+        "/images/skybox/miramar/back.png",
+        "/images/skybox/miramar/front.png"
+      ],
+      type: TextureType.TextureCubeMap
+    })
+  },
+  Grimdark: {
+    texture: textureLoader.load({
+      paths: [
+        "/images/skybox/grimdark/right.png",
+        "/images/skybox/grimdark/left.png",
+        "/images/skybox/grimdark/top.png",
+        "/images/skybox/grimdark/bottom.png",
+        "/images/skybox/grimdark/back.png",
+        "/images/skybox/grimdark/front.png"
+      ],
+      type: TextureType.TextureCubeMap
+    })
+  },
+  "Venice Sunset": {
+    texture: textureLoader.load({
+      paths: ["/images/skybox/venice_sunset.hdr"],
+      type: TextureType.TextureCubeMap
+    })
+  },
+  "Royal Esplanade": {
+    texture: textureLoader.load({
+      paths: ["/images/skybox/royal_esplanade.exr"],
+      type: TextureType.TextureCubeMap
+    })
+  }
+}
 
-const skyBox = new SkyBox({ day: environmentTexture })
-renderer.setResource(EnvironmentMap.fromTexture(environmentTexture))
+const skyBox = new SkyBox()
 const model = new GLTFLoader().load({
   paths: ["/models/glb/test/MetalRoughSpheres.glb"]
 })
@@ -92,6 +123,43 @@ function updateView() {
     camera.projection.aspect = innerWidth / innerHeight
   }
 }
+
+// GUI
+const environmentSettings = {
+  map: "Miramar"
+}
+
+new GUI()
+  .add(environmentSettings, "map", Object.keys(environmentPaths))
+  .name("Environment map")
+  .onChange((name) => {
+    const environment = environmentPaths[name]
+    if (!environment?.environmentMap) return
+
+    skyBox.day = environment.texture
+    renderer.setResource(environment.environmentMap)
+  })
+
+
+const environmentInterval = setInterval(() => {
+  for (const environment of Object.values(environmentPaths)) {
+    if (!environment.environmentMap && environment.texture.width > 1 && environment.texture.height > 1) {
+      environment.environmentMap = EnvironmentMap.fromTexture(environment.texture)
+    }
+  }
+
+  const environment = environmentPaths[environmentSettings.map]
+  if (environment?.environmentMap) {
+    skyBox.day = environment.texture
+    if (renderer.getResource(EnvironmentMap) !== environment.environmentMap) {
+      renderer.setResource(environment.environmentMap)
+    }
+  }
+
+  if (Object.values(environmentPaths).every((environment) => environment.environmentMap)) {
+    clearInterval(environmentInterval)
+  }
+}, 100)
 
 const stats = new Stats()
 stats.showPanel(1)
