@@ -6,6 +6,7 @@ import { assert } from '../utils/index.js';
 import { Loader, OnAssetLoadedStrategy } from './loader.js';
 import { flipImageData } from './utils.js';
 import { decodeRadianceHdr, equirectangularToCubemap } from './radiancehdr.js';
+import { readExr } from 'hdrify';
 
 /**
  * @extends {Loader<Texture,TextureLoadSettings>}
@@ -31,6 +32,11 @@ export class TextureLoader extends Loader {
     }
     if (buffers[0] && isHdr(settings.paths?.[0], mimeTypes[0])) {
       parseRadianceHdrTexture(buffers[0], destination, settings)
+      return
+    }
+    if (buffers[0] && isExr(settings.paths?.[0], mimeTypes[0])) {
+      const { width, height, data } = readExr(new Uint8Array(buffers[0]))
+      parseHdrTexture({ width, height, pixels: data }, destination, settings)
       return
     }
 
@@ -142,13 +148,31 @@ function isHdr(path, mimeType) {
 }
 
 /**
+ * @param {string | undefined} path
+ * @param {string | undefined} mimeType
+ * @returns {boolean}
+ */
+function isExr(path, mimeType) {
+  return /\.exr(?:$|[?#])/i.test(path ?? "") ||
+    /(?:(?:image|application)\/(?:x-)?exr|application\/vnd\.openexr)/i.test(mimeType ?? "")
+}
+
+/**
  * @param {ArrayBuffer} buffer
  * @param {Texture} destination
  * @param {TextureParseSettings} settings
  */
 function parseRadianceHdrTexture(buffer, destination, settings) {
+  parseHdrTexture(decodeRadianceHdr(buffer), destination, settings)
+}
+
+/**
+ * @param {{ width: number, height: number, pixels: Float32Array }} image
+ * @param {Texture} destination
+ * @param {TextureParseSettings} settings
+ */
+function parseHdrTexture(image, destination, settings) {
   const { flipX = false, flipY = false, type = destination.type ?? TextureType.Texture2D } = settings
-  const image = decodeRadianceHdr(buffer)
   image.pixels = new Float32Array(flipImageData(
     /** @type {ArrayBuffer} */ (image.pixels.buffer),
     image.width,
@@ -293,7 +317,7 @@ function toByte(value) {
 /**
  * @typedef TextureLoadSettings
  * @property {string[]} paths
- * @property {TextureType} [type] With a Radiance HDR first buffer and TextureCubeMap, it is treated as an equirectangular panorama.
+ * @property {TextureType} [type] With a Radiance HDR or OpenEXR first buffer and TextureCubeMap, it is treated as an equirectangular panorama.
  * @property {boolean} [flipX]
  * @property {boolean} [flipY]
  * @property {boolean} [generateMipmaps]
@@ -303,7 +327,7 @@ function toByte(value) {
 /**
  * @typedef TextureParseSettings
  * @property {string[]} [paths]
- * @property {TextureType} [type] With a Radiance HDR first buffer and TextureCubeMap, it is treated as an equirectangular panorama.
+ * @property {TextureType} [type] With a Radiance HDR or OpenEXR first buffer and TextureCubeMap, it is treated as an equirectangular panorama.
  * @property {boolean} [flipX]
  * @property {boolean} [flipY]
  * @property {boolean} [generateMipmaps]

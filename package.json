@@ -57,6 +57,7 @@
   },
   "dependencies": {
     "hash-it": "^7.0.2",
+    "hdrify": "^2.2.0",
     "hisabati": "^0.1.0",
     "marangi": "^0.1.0",
     "maumbo": "^0.2.0",
