@@ -67,6 +67,7 @@ export class AnimationPlayer extends ObjectBase {
     const duration = Math.min(settings.duration ?? Number.MAX_SAFE_INTEGER, clip.duration)
     const playback = new Playback({
       duration,
+      offset: settings.offset,
       speed: settings.speed,
       repeatMode: settings.repeatMode ?? PlaybackRepeat.None
     })

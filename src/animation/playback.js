@@ -14,6 +14,11 @@ export class Playback {
   /**
    * @type {number}
    */
+  offset = 0
+
+  /**
+   * @type {number}
+   */
   elapsed = 0
 
   /**
@@ -36,10 +41,12 @@ export class Playback {
    */
   constructor({
     duration = 1,
+    offset = 0,
     speed = 1,
     repeatMode = PlaybackRepeat.None
   } = {}) {
     this.duration = duration
+    this.offset = offset
     this.speed = speed
     this.repeatMode = repeatMode
   }
@@ -51,6 +58,7 @@ export class Playback {
   copy(playback) {
     this.speed = playback.speed
     this.duration = playback.duration
+    this.offset = playback.offset
     this.elapsed = playback.elapsed
     this.current = playback.current
     this.repeatMode = playback.repeatMode
@@ -68,7 +76,7 @@ export class Playback {
 
   start() {
     this.elapsed = 0
-    this.current = 0
+    this.current = this.offset
     this.play()
 
     return this
@@ -76,7 +84,7 @@ export class Playback {
 
   stop() {
     this.elapsed = 0
-    this.current = 0
+    this.current = this.offset
     this.pause()
 
     return this
@@ -104,27 +112,27 @@ export class Playback {
 
     switch (this.repeatMode) {
       case PlaybackRepeat.None:
-        this.elapsed = Math.max(0, Math.min(this.duration, this.elapsed))
-        this.current = this.elapsed
+        this.elapsed = Math.max(0, Math.min(this.duration - this.offset, this.elapsed))
+        this.current = this.offset + this.elapsed
         break
 
-      case PlaybackRepeat.Forever:
-        this.current = positiveModulo(this.elapsed, this.duration)
-        break
-
-      case PlaybackRepeat.Mirror: {
-        const phase = positiveModulo(this.elapsed, this.duration * 2)
-        this.current = phase <= this.duration ? phase : this.duration * 2 - phase
+      case PlaybackRepeat.Forever: {
+        const range = this.duration - this.offset
+        this.current = this.offset + (((this.elapsed % range) + range) % range)
         break
       }
 
-      default:
-        this.current = this.elapsed
+      case PlaybackRepeat.Mirror: {
+        const range = this.duration - this.offset
+        const cycle = range * 2
+        const phase = (((this.elapsed % cycle) + cycle) % cycle)
+        this.current = this.offset + (phase <= range ? phase : cycle - phase)
         break
+      }
     }
 
     if (Number.isNaN(this.current)) {
-      this.current = 0
+      this.current = this.offset
     }
 
     return this
@@ -137,6 +145,7 @@ export class Playback {
  * @typedef PlaybackSerial
  * @property {number} speed
  * @property {number} duration
+ * @property {number} offset
  * @property {number} elapsed
  * @property {number} repeatMode
  * @property {boolean} paused
@@ -145,15 +154,8 @@ export class Playback {
 /**
  * @typedef PlaybackSettings
  * @property {number} [duration]
+ * @property {number} [offset]
  * @property {number} [speed]
  * @property {PlaybackRepeat} [repeatMode]
  */
-
-/**
- * @param {number} value
- * @param {number} divisor
- */
-function positiveModulo(value, divisor) {
-  return ((value % divisor) + divisor) % divisor
-}
 
