@@ -68,11 +68,10 @@ export class WebGLRenderDevice {
 
   /**
    * @param {HTMLCanvasElement} [canvas]
-   * @param {WebGLContextAttributes} [options]
    */
-  constructor(canvas, options) {
+  constructor(canvas) {
     this.canvas = canvas || document.createElement('canvas')
-    const context = this.canvas.getContext('webgl2', options)
+    const context = this.canvas.getContext('webgl2')
 
     assert(context, "Webgl context creation failed")
 
