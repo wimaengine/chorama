@@ -9,7 +9,7 @@ import { WebGLCommandEncoder } from "./commandencoder.js"
 import { WebGLBindGroupLayout, WebGLPipelineLayout } from "../layouts/index.js"
 import { WebGLBindGroup } from "./bindgroup.js"
 import { WebGLGPUQueue } from "./gpuqueue.js"
-import { createGlslReflection, WebGLRenderPipeline } from "./renderpipeline.js"
+import { createGlslReflection, createTextureUnits, WebGLRenderPipeline } from "./renderpipeline.js"
 import { GPUBuffer, GPUSampler, GPUTexture, WebGLShaderModule } from "../resources/index.js"
 import { allocateTexture2D, allocateCubemap, allocateTexture2DArray, allocateTexture3D, createProgramFromShaders, createShaderFromSrc, configureSampler } from "./utils.js"
 import { CompareFunction } from "../constants.js"
@@ -112,13 +112,16 @@ export class WebGLRenderDevice {
       descriptor.fragment?.source.reflection,
       layout
     )
+    const textureUnits = createTextureUnits(reflection)
+
     const program = createProgramFromShaders(
       this.context,
       descriptor.vertex.inner,
       fragmentShaderModule.inner,
       descriptor.vertexLayout,
       reflection,
-      layout
+      layout,
+      textureUnits
     )
 
     assert(program, 'Cannot create webgl render pipeline')
@@ -126,6 +129,7 @@ export class WebGLRenderDevice {
     return new WebGLRenderPipeline({
       program,
       glslReflection: reflection,
+      textureUnits,
       layout,
       vertexLayout: descriptor.vertexLayout,
       topology: descriptor.topology,
@@ -153,6 +157,7 @@ export class WebGLRenderDevice {
           version: "300 es",
           stage: descriptor.stage,
           entryPoint: "main",
+          flags: { adjustCoordinateSpace: false },
           reflect: true
         })
 
@@ -176,8 +181,8 @@ export class WebGLRenderDevice {
    */
   createShaderModuleRaw(descriptor, reflection) {
     const type = descriptor.stage === "fragment"
-      ? this.context.FRAGMENT_SHADER
-      : this.context.VERTEX_SHADER
+      ? WebGL2RenderingContext.FRAGMENT_SHADER
+      : WebGL2RenderingContext.VERTEX_SHADER
     const inner = createShaderFromSrc(this.context, descriptor.code, type)
 
     assert(inner, "Cannot create webgl shader module")

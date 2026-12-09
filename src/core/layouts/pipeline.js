@@ -1,6 +1,7 @@
 /** @import { WebGLBindGroup } from "../webgl/bindgroup.js" */
 /** @import { WebGLBindGroupLayout } from "./bindgroup.js" */
 import { assert } from "../../utils/index.js";
+import { bindingKey } from "../webgl/utils.js";
 
 export class WebGLPipelineLayout {
   /**
@@ -24,33 +25,15 @@ export class WebGLPipelineLayout {
 
   /**
    * @private
-   * @type {number}
-   */
-  textureUnit = 0
-
-  /**
-   * @private
    * @type {Map<number, number>}
    */
   bindGroupBufferPoints = new Map()
 
   /**
    * @private
-   * @type {Map<number, number>}
-   */
-  bindGroupTextureUnits = new Map()
-
-  /**
-   * @private
    * @type {Map<string, number>}
    */
   bindingPointsByName = new Map()
-
-  /**
-   * @private
-   * @type {Map<string, number>}
-   */
-  textureUnitsByName = new Map()
 
   /**
    * @param {WebGLPipelineLayoutDescriptor} descriptor
@@ -84,16 +67,6 @@ export class WebGLPipelineLayout {
   }
 
   /**
-   * @package
-   * @param {number} bindGroupIndex
-   * @param {number} binding
-   * @returns {number | undefined}
-   */
-  getBindGroupTextureUnit(bindGroupIndex, binding) {
-    return this.bindGroupTextureUnits.get(bindingKey(bindGroupIndex, binding))
-  }
-
-  /**
    * @private
    * @param {number} bindGroupIndex
    * @param {WebGLBindGroupLayout} layout
@@ -106,13 +79,6 @@ export class WebGLPipelineLayout {
 
       if (entry.buffer !== undefined && !this.bindGroupBufferPoints.has(key)) {
         this.bindGroupBufferPoints.set(key, this.reserveBindingPoint(entry.name))
-      }
-
-      if (
-        (entry.texture !== undefined || entry.sampler !== undefined) &&
-        !this.bindGroupTextureUnits.has(key)
-      ) {
-        this.bindGroupTextureUnits.set(key, this.reserveTextureUnit(entry.name))
       }
     }
   }
@@ -141,21 +107,6 @@ export class WebGLPipelineLayout {
   }
 
   /**
-   * @param {string | undefined} [name]
-   * @returns {number}
-   */
-  reserveTextureUnit(name) {
-    if (name !== undefined) {
-      const existing = this.textureUnitsByName.get(name)
-      if (existing !== undefined) return existing
-    }
-
-    const unit = this.textureUnit++
-    if (name !== undefined) this.textureUnitsByName.set(name, unit)
-    return unit
-  }
-
-  /**
    * @param {number} index
    * @param {WebGLBindGroup} bindGroup
    */
@@ -164,15 +115,6 @@ export class WebGLPipelineLayout {
 
     return layout ? layout.compatibleWith(bindGroup.layout) : false
   }
-}
-
-/**
- * Bind groups occupy the low 31 bits and bindings occupy the remaining bits.
- * @param {number} group
- * @param {number} binding
- */
-function bindingKey(group, binding) {
-  return group + binding * 0x80000000
 }
 
 /**

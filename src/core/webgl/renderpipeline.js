@@ -2,6 +2,7 @@
 import { CullFace, FrontFaceDirection, PrimitiveTopology } from "../../constants/index.js";
 import { CompareFunction } from "../constants.js";
 import { MeshVertexLayout, WebGLPipelineLayout } from "../layouts/index.js";
+import { bindingKey } from "./utils.js";
 
 export class WebGLRenderPipeline {
   /**
@@ -10,6 +11,12 @@ export class WebGLRenderPipeline {
    * @type {import("naga-wasm").GlslReflection}
    */
   glslReflection
+
+  /**
+   * @readonly
+   * @type {Map<number, number>}
+   */
+  textureUnits
 
   /**
    * @readonly
@@ -23,6 +30,7 @@ export class WebGLRenderPipeline {
   constructor({
     program,
     glslReflection,
+    textureUnits,
     targets,
     layout,
     topology,
@@ -34,6 +42,7 @@ export class WebGLRenderPipeline {
   }) {
     this.program = program
     this.glslReflection = glslReflection
+    this.textureUnits = textureUnits
     this.vertexLayout = vertexLayout
     this.topology = topology
     this.cullMode = cullFace
@@ -56,6 +65,7 @@ export class WebGLRenderPipeline {
  * @typedef WebGLRenderPipelineOptions
  * @property {WebGLProgram} program
  * @property {import("naga-wasm").GlslReflection} glslReflection
+ * @property {Map<number, number>} textureUnits
  * @property {WebGLPipelineLayout} layout
  * @property {RenderTargetDescriptor[]} targets
  * @property {MeshVertexLayout} vertexLayout
@@ -107,4 +117,34 @@ export function createGlslReflection(vertex, fragment, layout) {
   }
 
   return reflection
+}
+
+/**
+ * Allocate one WebGL texture unit for each reflected texture and map both its
+ * texture and sampler bindings to that unit.
+ * @param {import("naga-wasm").GlslReflection} reflection
+ * @returns {Map<number, number>}
+ */
+export function createTextureUnits(reflection) {
+  const textureUnits = new Map()
+  let nextUnit = 0
+
+  for (const resources of Object.values(reflection.textures)) {
+    const texture = resources.texture
+    if (!texture) continue
+
+    const textureKey = bindingKey(texture.group, texture.binding)
+    let unit = textureUnits.get(textureKey)
+    if (unit === undefined) {
+      unit = nextUnit++
+      textureUnits.set(textureKey, unit)
+    }
+
+    const sampler = resources.sampler
+    if (sampler) {
+      textureUnits.set(bindingKey(sampler.group, sampler.binding), unit)
+    }
+  }
+
+  return textureUnits
 }

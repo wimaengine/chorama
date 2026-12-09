@@ -4,7 +4,16 @@ import { TextureFilter, TextureType } from "../../constants/index.js"
 import { WebGLTextureFormat, convertBufferToTypedArray } from "../../function.js"
 import { Vector3 } from "../../math/index.js"
 import { assert } from "../../utils/index.js"
-import { MeshVertexLayout } from "../layouts/index.js"
+import { MeshVertexLayout } from "../layouts/meshvertex.js"
+
+/**
+ * Bind groups occupy the low 31 bits and bindings occupy the remaining bits.
+ * @param {number} group
+ * @param {number} binding
+ */
+export function bindingKey(group, binding) {
+  return group + binding * 0x80000000
+}
 
 /**
  * Returns the number of mip levels for the given base texture size.
@@ -385,9 +394,10 @@ export function updateCubeMap(gl, descriptor) {
  * @param {MeshVertexLayout} vertexLayout
  * @param {import("naga-wasm").GlslReflection} reflection
  * @param {WebGLPipelineLayout} layout
+ * @param {Map<number, number>} textureUnits
  */
-export function createProgramFromShaders(gl, vshader, fshader, vertexLayout, reflection, layout) {
-  return createProgram(gl, vshader, fshader, vertexLayout, reflection, layout, false)
+export function createProgramFromShaders(gl, vshader, fshader, vertexLayout, reflection, layout, textureUnits) {
+  return createProgram(gl, vshader, fshader, vertexLayout, reflection, layout, textureUnits, false)
 }
 
 /**
@@ -397,9 +407,10 @@ export function createProgramFromShaders(gl, vshader, fshader, vertexLayout, ref
  * @param {MeshVertexLayout} vertexLayout
  * @param {import("naga-wasm").GlslReflection} reflection
  * @param {WebGLPipelineLayout} layout
+ * @param {Map<number, number>} textureUnits
  * @param {boolean} deleteShaders
  */
-function createProgram(gl, vshader, fshader, vertexLayout, reflection, layout, deleteShaders) {
+function createProgram(gl, vshader, fshader, vertexLayout, reflection, layout, textureUnits, deleteShaders) {
   let program = gl.createProgram()
   gl.attachShader(program, vshader)
   gl.attachShader(program, fshader)
@@ -422,7 +433,7 @@ function createProgram(gl, vshader, fshader, vertexLayout, reflection, layout, d
   for (const [name, resources] of Object.entries(reflection.textures)) {
     const binding = resources.texture ?? resources.sampler
     if (!binding) continue
-    const textureUnit = layout.getBindGroupTextureUnit(binding.group, binding.binding)
+    const textureUnit = textureUnits.get(bindingKey(binding.group, binding.binding))
     if (textureUnit === undefined) continue
     const location = gl.getUniformLocation(program, name)
     if (location !== null) {

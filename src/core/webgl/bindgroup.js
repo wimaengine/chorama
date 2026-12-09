@@ -5,6 +5,7 @@
 import { BufferType, TextureType } from "../../constants/index.js"
 import { assert } from "../../utils/index.js"
 import { assertTrue } from "../../utils/index.js"
+import { bindingKey } from "./utils.js"
 
 export class WebGLBindGroup {
   /**
@@ -220,7 +221,7 @@ function applyTextureBinding(context, pipeline, bindGroupIndex, resource, layout
 
   assertTrue(texture.inner !== null, "The default framebuffer texture cannot be sampled")
 
-  const textureUnit = pipeline.layout.getBindGroupTextureUnit(bindGroupIndex, layoutEntry.binding)
+  const textureUnit = pipeline.textureUnits.get(bindingKey(bindGroupIndex, layoutEntry.binding))
   if (textureUnit === undefined) return
 
   context.activeTexture(WebGL2RenderingContext.TEXTURE0 + textureUnit)
@@ -235,7 +236,7 @@ function applyTextureBinding(context, pipeline, bindGroupIndex, resource, layout
  * @param {WebGLBindGroupLayoutEntry} layoutEntry
  */
 function applySamplerBinding(context, pipeline, bindGroupIndex, resource, layoutEntry) {
-  const textureUnit = pipeline.layout.getBindGroupTextureUnit(bindGroupIndex, layoutEntry.binding)
+  const textureUnit = pipeline.textureUnits.get(bindingKey(bindGroupIndex, layoutEntry.binding))
   if (textureUnit === undefined) return
 
   context.bindSampler(textureUnit, resource.sampler.inner)
