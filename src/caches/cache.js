@@ -1,4 +1,5 @@
 /**@import { WebGLRenderPipelineDescriptor } from '../core/index.js' */
+/**@import { Shader } from '../core/index.js' */
 /** @import { UniformBuffer } from "../core/resources/index.js" */
 /** @import { Sampler } from "../texture/index.js" */
 /** @import { WebGLSamplerDescriptor } from "../core/webgl/descriptors.js" */
@@ -8,7 +9,7 @@ import { Attribute, Mesh } from "../mesh/index.js"
 import { GPUMesh, GPUTexture, GPUBuffer, MeshVertexLayout, WebGLGPUTextureView, WebGLRenderDevice, WebGLRenderPipeline } from "../core/index.js"
 import { BufferType, BufferUsage } from "../constants/others.js"
 import { mapToIndexFormat } from "../function.js"
-import { assert } from "../utils/index.js"
+import { assert, Task, TaskStatus } from "../utils/index.js"
 import { getVertexFormatComponentNumber, getVertexFormatComponentSize } from "../constants/mesh.js"
 
 /**
@@ -43,7 +44,7 @@ export class Caches {
   uniformBuffers = new Map()
 
   /**
-   * @type {WebGLRenderPipeline[]}
+   * @type {(WebGLRenderPipeline | Task<WebGLRenderPipeline> | undefined)[]}
    */
   renderpipelines = []
 
@@ -239,11 +240,64 @@ export class Caches {
   }
 
   /**
+   * Compile shader sources and reserve a pipeline ID for their pipeline.
+   *
+   * @param {WebGLRenderDevice} device
+   * @param {ShaderRenderPipelineDescriptor} descriptor
+   * @returns {number}
+   */
+  createRenderPipelineTask(device, descriptor) {
+    const id = this.renderpipelines.length
+    const promise = Promise.all([
+      descriptor.vertex.compile(),
+      descriptor.fragment?.source?.compile()
+    ]).then(([vertexCode, fragmentCode]) => {
+      const vertex = device.createShaderModule({ code: vertexCode, stage: "vertex" })
+      const fragment = !fragmentCode
+        ? undefined
+        : device.createShaderModule({ code: fragmentCode, stage: "fragment" })
+
+      const pipeline = device.createRenderPipeline({
+        ...descriptor,
+        vertex,
+        fragment: fragment === undefined || descriptor.fragment === undefined
+          ? undefined
+          : { ...descriptor.fragment, source: fragment }
+      })
+
+      vertex.destroy()
+      fragment?.destroy()
+      return pipeline
+    })
+
+    this.renderpipelines[id] = new Task(promise)
+    return id
+  }
+
+  /**
    * @param {number} id
    * @returns {WebGLRenderPipeline | undefined}
    */
   getRenderPipeline(id) {
-    return this.renderpipelines[id]
+    const cachedPipeline = this.renderpipelines[id]
+
+    if (!(cachedPipeline instanceof Task)) {
+      return cachedPipeline
+    }
+
+    const result = cachedPipeline.poll()
+
+    if (result.status === TaskStatus.Pending) {
+      return undefined
+    }
+
+    if (result.status === TaskStatus.Rejected) {
+      console.error(`Render pipeline task ${id} failed`, result.error)
+      return undefined
+    }
+
+    this.renderpipelines[id] = result.value
+    return result.value
   }
 
   /**
@@ -253,6 +307,13 @@ export class Caches {
     return this.meshLayouts[id]
   }
 }
+
+/**
+ * @typedef {Omit<WebGLRenderPipelineDescriptor, "vertex" | "fragment"> & {
+ *   vertex: Shader,
+ *   fragment?: Omit<NonNullable<WebGLRenderPipelineDescriptor["fragment"]>, "source"> & { source?: Shader }
+ * }} ShaderRenderPipelineDescriptor
+ */
 
 /**
  * @param {Sampler} sampler
