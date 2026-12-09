@@ -5,13 +5,11 @@ import {
   GLTFLoader,
   Camera,
   Quaternion,
-  SkeletonHelper,
   MeshMaterial3D,
   WebGLRenderDevice,
   Bone3D,
   Object3D,
   MeshMaterialPlugin,
-  SkeletonHelperPlugin,
   BasicMaterial,
   CanvasTarget,
   CameraPlugin
@@ -28,8 +26,7 @@ const renderer = new WebGLRenderer({
   renderDevice,
   plugins:[
     new CameraPlugin(),
-    new MeshMaterialPlugin(),
-    new SkeletonHelperPlugin()
+    new MeshMaterialPlugin()
   ]
 })
 const camera = new Camera(renderTarget)
@@ -53,18 +50,6 @@ loader.asyncLoad({
     return true
   })
   objects.push(clone)
-  clone.traverseDFS((item) => {
-    if (item instanceof MeshMaterial3D && item.skin) {
-      const root = item.skin.bones[0]
-      if (root instanceof Bone3D) {
-        const helper = new SkeletonHelper(root, item)
-
-        objects.push(helper)
-        return false
-      }
-    }
-    return true
-  })
 })
 
 camera.transform.position.z = 5
