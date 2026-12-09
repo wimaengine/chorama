@@ -13,8 +13,12 @@ import { WebGLRenderPipeline } from "./renderpipeline.js"
 import { GPUBuffer, GPUSampler, GPUTexture, WebGLShaderModule } from "../resources/index.js"
 import { allocateTexture2D, allocateCubemap, allocateTexture2DArray, allocateTexture3D, createProgramFromShaders, createShaderFromSrc, configureSampler } from "./utils.js"
 import { CompareFunction } from "../constants.js"
+import { init as initNaga, parseWgsl, validate, writeGlsl } from "naga-wasm"
 
 export class WebGLRenderDevice {
+  /** @type {ReturnType<typeof initNaga>} */
+  nagaInit = initNaga()
+
   /**
    * @private
    * @type {WebGLFramebuffer}
@@ -80,11 +84,20 @@ export class WebGLRenderDevice {
     this.extensions = new WebGLExtensions(this.context)
     this.extensions.get("OES_texture_float_linear")
     this.extensions.get("EXT_color_buffer_float")
-    this.noopFragmentShaderModule = this.createShaderModule({
+    this.noopFragmentShaderModule = this.createShaderModuleRaw({
       code: noopFragment,
       stage: "fragment",
       label: "noopFragment"
     })
+  }
+
+  /**
+   * Initialize the WebGL device's shader translation support.
+   * Clients should await this before creating WGSL or WESL shader modules.
+   * @returns {Promise<void>}
+   */
+  async init() {
+    await this.nagaInit
   }
 
   /**
@@ -104,6 +117,10 @@ export class WebGLRenderDevice {
 
     return new WebGLRenderPipeline({
       program: programInfo.program,
+      shaderReflection: {
+        vertex: descriptor.vertex.reflection,
+        fragment: descriptor.fragment?.source.reflection
+      },
       layout: descriptor.layout ?? new WebGLPipelineLayout({ bindGroupLayouts: [] }),
       uniforms: programInfo.uniforms,
       uniformBlocks: programInfo.uniformBlocks,
@@ -118,10 +135,43 @@ export class WebGLRenderDevice {
   }
 
   /**
+   * Create a shader module from WGSL by translating it to GLSL.
    * @param {WebGLShaderModuleDescriptor} descriptor
    * @returns {WebGLShaderModule}
    */
   createShaderModule(descriptor) {
+    const module = parseWgsl(descriptor.code)
+
+    try {
+      const info = validate(module)
+
+      try {
+        const translated = writeGlsl(module, info, {
+          version: "300 es",
+          stage: descriptor.stage,
+          entryPoint: "main",
+          reflect: true
+        })
+
+        return this.createShaderModuleRaw({
+          ...descriptor,
+          code: translated.code
+        }, translated.reflection)
+      } finally {
+        info.free()
+      }
+    } finally {
+      module.free()
+    }
+  }
+
+  /**
+   * Create a WebGL shader module directly from GLSL.
+   * @param {WebGLShaderModuleDescriptor} descriptor
+   * @param {import("naga-wasm").GlslReflection} [reflection]
+   * @returns {WebGLShaderModule}
+   */
+  createShaderModuleRaw(descriptor, reflection) {
     const type = descriptor.stage === "fragment"
       ? this.context.FRAGMENT_SHADER
       : this.context.VERTEX_SHADER
@@ -129,7 +179,13 @@ export class WebGLRenderDevice {
 
     assert(inner, "Cannot create webgl shader module")
 
-    return new WebGLShaderModule(this.context, inner, descriptor.stage, descriptor.label)
+    return new WebGLShaderModule(
+      this.context,
+      inner,
+      descriptor.stage,
+      reflection,
+      descriptor.label
+    )
   }
 
   /**

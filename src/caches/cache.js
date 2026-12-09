@@ -11,8 +11,7 @@ import { BufferType, BufferUsage } from "../constants/others.js"
 import { mapToIndexFormat } from "../function.js"
 import { assert, Task, TaskStatus } from "../utils/index.js"
 import { getVertexFormatComponentNumber, getVertexFormatComponentSize } from "../constants/mesh.js"
-import { ShaderOutputType } from "../core/shader.js"
-import { NagaAdapter } from "../core/naga.js"
+import { ShaderSourceType } from "../core/shader.js"
 
 /**
  * GPU resources associated with one logical texture.
@@ -54,9 +53,6 @@ export class Caches {
    * @type {MeshVertexLayout[]}
    */
   meshLayouts = []
-
-  /** @type {import("../core/shader.js").ShaderCompilerAdapter} */
-  nagaAdapter = new NagaAdapter()
 
   /**
    * @param {WebGLRenderDevice} device
@@ -255,13 +251,26 @@ export class Caches {
     const id = this.renderpipelines.length
     const pipelineDescriptor = descriptor
     const promise = Promise.all([
-      descriptor.vertex.compile(this.nagaAdapter, ShaderOutputType.GLSL, "vertex"),
-      descriptor.fragment?.source?.compile(this.nagaAdapter, ShaderOutputType.GLSL, "fragment")
+      descriptor.vertex.compile(),
+      descriptor.fragment?.source?.compile()
     ]).then(([vertexCode, fragmentCode]) => {
-      const vertex = device.createShaderModule({ code: vertexCode, stage: "vertex" })
-      const fragment = !fragmentCode
-        ? undefined
-        : device.createShaderModule({ code: fragmentCode, stage: "fragment" })
+      const vertexDescriptor = /** @type {const} */ ({
+        code: vertexCode,
+        stage: "vertex"
+      })
+      const vertex = descriptor.vertex.sourceType === ShaderSourceType.GLSL
+        ? device.createShaderModuleRaw(vertexDescriptor)
+        : device.createShaderModule(vertexDescriptor)
+      let fragment
+      if (fragmentCode) {
+        const fragmentDescriptor = /** @type {const} */ ({
+          code: fragmentCode,
+          stage: "fragment"
+        })
+        fragment = descriptor.fragment?.source?.sourceType === ShaderSourceType.GLSL
+          ? device.createShaderModuleRaw(fragmentDescriptor)
+          : device.createShaderModule(fragmentDescriptor)
+      }
 
       const pipeline = device.createRenderPipeline({
         ...pipelineDescriptor,

@@ -29,6 +29,12 @@ export class WebGLShaderModule {
 
   /**
    * @readonly
+   * @type {import("naga-wasm").GlslReflection | undefined}
+   */
+  reflection
+
+  /**
+   * @readonly
    * @type {string | undefined}
    */
   label
@@ -37,12 +43,14 @@ export class WebGLShaderModule {
    * @param {WebGL2RenderingContext} context
    * @param {WebGLShader} inner
    * @param {"vertex" | "fragment"} stage
+   * @param {import("naga-wasm").GlslReflection | undefined} reflection
    * @param {string} [label]
    */
-  constructor(context, inner, stage, label) {
+  constructor(context, inner, stage, reflection, label) {
     this.#context = context
     this.inner = inner
     this.stage = stage
+    this.reflection = reflection
     this.label = label
   }
 

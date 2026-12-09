@@ -20,8 +20,8 @@ import { BlendParams, WebGLGPUTextureView } from "../resources/index.js";
  */
 
 /**
- * WebGL shader module descriptor.
- * The `code` field must contain preprocessed GLSL source.
+ * WebGL shader module descriptor. `code` contains WGSL for
+ * `createShaderModule` and preprocessed GLSL for `createShaderModuleRaw`.
  * @typedef WebGLShaderModuleDescriptor
  * @property {string} code
  * @property {"vertex" | "fragment"} stage

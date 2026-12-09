@@ -5,6 +5,13 @@ import { MeshVertexLayout, UniformBufferLayout, Uniform, WebGLPipelineLayout } f
 
 export class WebGLRenderPipeline {
   /**
+   * Naga reflection for shader resources, retained for pipeline binding setup.
+   * @readonly
+   * @type {{vertex: import("naga-wasm").GlslReflection | undefined, fragment: import("naga-wasm").GlslReflection | undefined}}
+   */
+  shaderReflection
+
+  /**
    * @readonly
    * @type {WebGLPipelineLayout}
    */
@@ -15,6 +22,7 @@ export class WebGLRenderPipeline {
    */
   constructor({
     program,
+    shaderReflection,
     targets,
     uniforms,
     uniformBlocks,
@@ -27,6 +35,7 @@ export class WebGLRenderPipeline {
     frontFace
   }) {
     this.program = program
+    this.shaderReflection = shaderReflection
     this.uniforms = uniforms
     this.uniformBlocks = uniformBlocks
     this.vertexLayout = vertexLayout
@@ -50,6 +59,7 @@ export class WebGLRenderPipeline {
 /**
  * @typedef WebGLRenderPipelineOptions
  * @property {WebGLProgram} program
+ * @property {{vertex: import("naga-wasm").GlslReflection | undefined, fragment: import("naga-wasm").GlslReflection | undefined}} shaderReflection
  * @property {WebGLPipelineLayout} layout
  * @property {Map<string, Uniform>} uniforms
  * @property {Map<string, UniformBufferLayout>} uniformBlocks

@@ -7,12 +7,6 @@ export const ShaderSourceType = /** @type {const} */ ({
   WESL: 2
 })
 
-/** @enum {number} */
-export const ShaderOutputType = /** @type {const} */ ({
-  GLSL: 0,
-  WGSL: 1
-})
-
 export class Shader {
 
   /**
@@ -47,20 +41,14 @@ export class Shader {
    * Compile this shader for the requested output language.
    *
    * GLSL source is preprocessed directly. WESL is linked to WGSL here; the
-   * adapter handles WGSL-to-GLSL translation when GLSL output is requested.
+   * render device translates WGSL to GLSL when it creates a shader module.
    *
-   * @param {ShaderCompilerAdapter} adapter
-   * @param {ShaderOutputTypeValue} output
-   * @param {"vertex" | "fragment"} stage
    * @returns {Promise<string>}
    */
-  async compile(adapter, output, stage) {
+  async compile() {
     const { source, defines, includes } = this
 
     if (this.sourceType === ShaderSourceType.GLSL) {
-      if (output !== ShaderOutputType.GLSL) {
-        throw new Error("GLSL source can only be compiled to GLSL")
-      }
       return await preprocessShader(source, includes, defines)
     }
 
@@ -82,26 +70,9 @@ export class Shader {
       throw new Error(`Unsupported shader source type: ${this.sourceType}`)
     }
 
-    if (output === ShaderOutputType.WGSL) {
-      return wgsl
-    }
-
-    return await adapter.compile({
-      source: wgsl,
-      stage
-    })
+    return wgsl
   }
 }
-
-/**
- * @typedef {object} ShaderCompilerAdapter
- * @property {(options: {
- *   source: string,
- *   stage: "vertex" | "fragment"
- * }) => Promise<string> | string} compile
- */
-
-/** @typedef {0 | 1} ShaderOutputTypeValue */
 
 const shaderPrecision = [
   "precision mediump float;",
