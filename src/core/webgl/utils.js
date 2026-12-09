@@ -1,9 +1,10 @@
 /**@import { WebGLSamplerDescriptor, WebGLTextureDescriptor, WebGLWriteTextureDescriptor } from './descriptors.js'*/
-import { TextureFilter, TextureType, UniformType } from "../../constants/index.js"
+/** @import { WebGLPipelineLayout } from "../layouts/pipeline.js" */
+import { TextureFilter, TextureType } from "../../constants/index.js"
 import { WebGLTextureFormat, convertBufferToTypedArray } from "../../function.js"
 import { Vector3 } from "../../math/index.js"
 import { assert } from "../../utils/index.js"
-import { MeshVertexLayout, Uniform, UniformBufferLayout } from "../layouts/index.js"
+import { MeshVertexLayout } from "../layouts/index.js"
 
 /**
  * Returns the number of mip levels for the given base texture size.
@@ -382,9 +383,11 @@ export function updateCubeMap(gl, descriptor) {
  * @param {WebGLShader} vshader
  * @param {WebGLShader} fshader
  * @param {MeshVertexLayout} vertexLayout
+ * @param {import("naga-wasm").GlslReflection} reflection
+ * @param {WebGLPipelineLayout} layout
  */
-export function createProgramFromShaders(gl, vshader, fshader, vertexLayout) {
-  return createProgram(gl, vshader, fshader, vertexLayout, false)
+export function createProgramFromShaders(gl, vshader, fshader, vertexLayout, reflection, layout) {
+  return createProgram(gl, vshader, fshader, vertexLayout, reflection, layout, false)
 }
 
 /**
@@ -392,9 +395,11 @@ export function createProgramFromShaders(gl, vshader, fshader, vertexLayout) {
  * @param {WebGLShader} vshader
  * @param {WebGLShader} fshader
  * @param {MeshVertexLayout} vertexLayout
+ * @param {import("naga-wasm").GlslReflection} reflection
+ * @param {WebGLPipelineLayout} layout
  * @param {boolean} deleteShaders
  */
-function createProgram(gl, vshader, fshader, vertexLayout, deleteShaders) {
+function createProgram(gl, vshader, fshader, vertexLayout, reflection, layout, deleteShaders) {
   let program = gl.createProgram()
   gl.attachShader(program, vshader)
   gl.attachShader(program, fshader)
@@ -414,7 +419,27 @@ function createProgram(gl, vshader, fshader, vertexLayout, deleteShaders) {
     return null
   }
   gl.useProgram(program)
-  const uniforms = getActiveUniforms(gl, program)
+  for (const [name, resources] of Object.entries(reflection.textures)) {
+    const binding = resources.texture ?? resources.sampler
+    if (!binding) continue
+    const textureUnit = layout.getBindGroupTextureUnit(binding.group, binding.binding)
+    if (textureUnit === undefined) continue
+    const location = gl.getUniformLocation(program, name)
+    if (location !== null) {
+      gl.uniform1i(location, textureUnit)
+    }
+  }
+
+  const invalidIndex = gl.INVALID_INDEX ?? 0xFFFFFFFF
+  for (const [name, binding] of Object.entries(reflection.uniforms)) {
+    if (!binding) continue
+    const bindingPoint = layout.getBindGroupBufferPoint(binding.group, binding.binding)
+    if (bindingPoint === undefined) continue
+    const blockIndex = gl.getUniformBlockIndex(program, name)
+    if (blockIndex !== invalidIndex) {
+      gl.uniformBlockBinding(program, blockIndex, bindingPoint)
+    }
+  }
 
   gl.validateProgram(program)
   const info = gl.getProgramInfoLog(program)?.trim()
@@ -431,116 +456,7 @@ function createProgram(gl, vshader, fshader, vertexLayout, deleteShaders) {
     gl.deleteShader(vshader)
     gl.deleteShader(fshader)
   }
-  return {
-    program,
-    uniforms,
-    uniformBlocks: getActiveUniformBlocks(gl, program)
-  }
-}
-
-/**
- * @param {WebGL2RenderingContext} gl
- * @param {WebGLProgram} program
- * @returns {Map<string,Uniform>}
- */
-function getActiveUniforms(gl, program) {
-  let textureUnit = 0
-  const numUniforms = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
-  const map = new Map()
-  for (let i = 0; i < numUniforms; i++) {
-    const info = gl.getActiveUniform(program, i)
-
-    if (!info) continue
-
-    const location = gl.getUniformLocation(program, info.name)
-    const [blockIndex] = gl.getActiveUniforms(
-      program,
-      [i],
-      gl.UNIFORM_BLOCK_INDEX
-    )
-    if (blockIndex !== -1 || !location) continue
-    const uniform = new Uniform(
-      location,
-      info.type,
-      info.size
-    )
-
-    switch (info.type) {
-      case UniformType.Sampler2D:
-      case UniformType.ISampler2D:
-      case UniformType.USampler2D:
-      case UniformType.Sampler2DShadow:
-      case UniformType.Sampler2DArray:
-      case UniformType.ISampler2DArray:
-      case UniformType.USampler2DArray:
-      case UniformType.Sampler2DArrayShadow:
-      case UniformType.SamplerCube:
-      case UniformType.ISamplerCube:
-      case UniformType.USamplerCube:
-      case UniformType.SamplerCubeShadow:
-      case UniformType.Sampler3D:
-      case UniformType.ISampler3D:
-      case UniformType.USampler3D:
-        uniform.texture_unit = textureUnit
-        textureUnit += 1
-        gl.uniform1i(location, uniform.texture_unit)
-        break
-    }
-    map.set(info.name, uniform)
-  }
-  return map
-}
-
-/**
- * @param {WebGL2RenderingContext} gl 
- * @param {WebGLProgram} program 
- * @returns {Map<string,UniformBufferLayout>}
- */
-function getActiveUniformBlocks(gl, program) {
-  const results = new Map()
-  const numBlocks = gl.getProgramParameter(program, gl.ACTIVE_UNIFORM_BLOCKS);
-
-  for (let i = 0; i < numBlocks; i++) {
-    const name = gl.getActiveUniformBlockName(program, i);
-    results.set(name, getUniformBufferLayout(gl, program, i))
-  }
-  return results
-}
-
-/**
- * @param {WebGL2RenderingContext} gl
- * @param {WebGLProgram} program
- * @param {number} index
- */
-function getUniformBufferLayout(gl, program, index) {
-  const size = gl.getActiveUniformBlockParameter(
-    program,
-    index,
-    gl.UNIFORM_BLOCK_DATA_SIZE
-  )
-  const uniformIndices = gl.getActiveUniformBlockParameter(
-    program,
-    index,
-    gl.UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES
-  )
-  const offsets = gl.getActiveUniforms(program, uniformIndices, gl.UNIFORM_OFFSET);
-  const strides = gl.getActiveUniforms(program, uniformIndices, gl.UNIFORM_ARRAY_STRIDE);
-  const fields = new Map()
-
-  uniformIndices.forEach((/** @type {number} */ index, /** @type {string | number} */ i) => {
-    const info = gl.getActiveUniform(program, index)
-
-    if (!info) {
-      return
-    }
-    return fields.set(info.name, {
-      type: info.type,
-      size: info.size,
-      offset: offsets[i],
-      stride: strides[i]
-    })
-  });
-  return new UniformBufferLayout("", size, fields)
+  return program
 }
 
 /**

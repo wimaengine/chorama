@@ -82,8 +82,6 @@ function createSkyboxRenderItem(object, device, renderer, view) {
     return undefined
   }
 
-  const skyboxBlockLayout = pipeline.uniformBlocks.get("SkyBoxBlock")
-  assert(skyboxBlockLayout, "SkyBoxBlock uniform block missing")
   assert(skyboxPipeline.bindGroupLayout, "SkyBox bind group layout missing")
   assert(skyboxPipeline.pipelineLayout, "SkyBox pipeline layout missing")
 

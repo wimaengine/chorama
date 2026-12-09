@@ -24,15 +24,33 @@ export class WebGLPipelineLayout {
 
   /**
    * @private
-   * @type {Map<number, Map<number, number>>}
+   * @type {number}
+   */
+  textureUnit = 0
+
+  /**
+   * @private
+   * @type {Map<number, number>}
    */
   bindGroupBufferPoints = new Map()
+
+  /**
+   * @private
+   * @type {Map<number, number>}
+   */
+  bindGroupTextureUnits = new Map()
 
   /**
    * @private
    * @type {Map<string, number>}
    */
   bindingPointsByName = new Map()
+
+  /**
+   * @private
+   * @type {Map<string, number>}
+   */
+  textureUnitsByName = new Map()
 
   /**
    * @param {WebGLPipelineLayoutDescriptor} descriptor
@@ -62,7 +80,17 @@ export class WebGLPipelineLayout {
    * @returns {number | undefined}
    */
   getBindGroupBufferPoint(bindGroupIndex, binding) {
-    return this.bindGroupBufferPoints.get(bindGroupIndex)?.get(binding)
+    return this.bindGroupBufferPoints.get(bindingKey(bindGroupIndex, binding))
+  }
+
+  /**
+   * @package
+   * @param {number} bindGroupIndex
+   * @param {number} binding
+   * @returns {number | undefined}
+   */
+  getBindGroupTextureUnit(bindGroupIndex, binding) {
+    return this.bindGroupTextureUnits.get(bindingKey(bindGroupIndex, binding))
   }
 
   /**
@@ -73,17 +101,20 @@ export class WebGLPipelineLayout {
   allocateBindGroupBufferPoints(bindGroupIndex, layout) {
     assert(layout, `Pipeline layout is missing bind group layout ${bindGroupIndex}`)
 
-    const points = this.bindGroupBufferPoints.get(bindGroupIndex) ?? new Map()
-
     for (const entry of layout.entries) {
-      if (entry.buffer === undefined || points.has(entry.binding)) {
-        continue
+      const key = bindingKey(bindGroupIndex, entry.binding)
+
+      if (entry.buffer !== undefined && !this.bindGroupBufferPoints.has(key)) {
+        this.bindGroupBufferPoints.set(key, this.reserveBindingPoint(entry.name))
       }
 
-      points.set(entry.binding, this.reserveBindingPoint(entry.name))
+      if (
+        (entry.texture !== undefined || entry.sampler !== undefined) &&
+        !this.bindGroupTextureUnits.has(key)
+      ) {
+        this.bindGroupTextureUnits.set(key, this.reserveTextureUnit(entry.name))
+      }
     }
-
-    this.bindGroupBufferPoints.set(bindGroupIndex, points)
   }
 
   /**
@@ -110,6 +141,21 @@ export class WebGLPipelineLayout {
   }
 
   /**
+   * @param {string | undefined} [name]
+   * @returns {number}
+   */
+  reserveTextureUnit(name) {
+    if (name !== undefined) {
+      const existing = this.textureUnitsByName.get(name)
+      if (existing !== undefined) return existing
+    }
+
+    const unit = this.textureUnit++
+    if (name !== undefined) this.textureUnitsByName.set(name, unit)
+    return unit
+  }
+
+  /**
    * @param {number} index
    * @param {WebGLBindGroup} bindGroup
    */
@@ -118,6 +164,15 @@ export class WebGLPipelineLayout {
 
     return layout ? layout.compatibleWith(bindGroup.layout) : false
   }
+}
+
+/**
+ * Bind groups occupy the low 31 bits and bindings occupy the remaining bits.
+ * @param {number} group
+ * @param {number} binding
+ */
+function bindingKey(group, binding) {
+  return group + binding * 0x80000000
 }
 
 /**

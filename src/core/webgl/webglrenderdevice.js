@@ -9,7 +9,7 @@ import { WebGLCommandEncoder } from "./commandencoder.js"
 import { WebGLBindGroupLayout, WebGLPipelineLayout } from "../layouts/index.js"
 import { WebGLBindGroup } from "./bindgroup.js"
 import { WebGLGPUQueue } from "./gpuqueue.js"
-import { WebGLRenderPipeline } from "./renderpipeline.js"
+import { createGlslReflection, WebGLRenderPipeline } from "./renderpipeline.js"
 import { GPUBuffer, GPUSampler, GPUTexture, WebGLShaderModule } from "../resources/index.js"
 import { allocateTexture2D, allocateCubemap, allocateTexture2DArray, allocateTexture3D, createProgramFromShaders, createShaderFromSrc, configureSampler } from "./utils.js"
 import { CompareFunction } from "../constants.js"
@@ -106,24 +106,27 @@ export class WebGLRenderDevice {
    */
   createRenderPipeline(descriptor) {
     const fragmentShaderModule = descriptor.fragment?.source ?? this.noopFragmentShaderModule
-    const programInfo = createProgramFromShaders(
+    const layout = descriptor.layout ?? new WebGLPipelineLayout({ bindGroupLayouts: [] })
+    const reflection = createGlslReflection(
+      descriptor.vertex.reflection,
+      descriptor.fragment?.source.reflection,
+      layout
+    )
+    const program = createProgramFromShaders(
       this.context,
       descriptor.vertex.inner,
       fragmentShaderModule.inner,
-      descriptor.vertexLayout
+      descriptor.vertexLayout,
+      reflection,
+      layout
     )
 
-    assert(programInfo, 'Cannot create webgl render pipeline')
+    assert(program, 'Cannot create webgl render pipeline')
 
     return new WebGLRenderPipeline({
-      program: programInfo.program,
-      shaderReflection: {
-        vertex: descriptor.vertex.reflection,
-        fragment: descriptor.fragment?.source.reflection
-      },
-      layout: descriptor.layout ?? new WebGLPipelineLayout({ bindGroupLayouts: [] }),
-      uniforms: programInfo.uniforms,
-      uniformBlocks: programInfo.uniformBlocks,
+      program,
+      glslReflection: reflection,
+      layout,
       vertexLayout: descriptor.vertexLayout,
       topology: descriptor.topology,
       targets: descriptor.fragment?.targets || [],

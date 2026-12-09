@@ -1,15 +1,15 @@
 /**@import { RenderTargetDescriptor } from './descriptors.js' */
 import { CullFace, FrontFaceDirection, PrimitiveTopology } from "../../constants/index.js";
 import { CompareFunction } from "../constants.js";
-import { MeshVertexLayout, UniformBufferLayout, Uniform, WebGLPipelineLayout } from "../layouts/index.js";
+import { MeshVertexLayout, WebGLPipelineLayout } from "../layouts/index.js";
 
 export class WebGLRenderPipeline {
   /**
-   * Naga reflection for shader resources, retained for pipeline binding setup.
+   * Naga GLSL reflection for shader resources, retained for pipeline binding setup.
    * @readonly
-   * @type {{vertex: import("naga-wasm").GlslReflection | undefined, fragment: import("naga-wasm").GlslReflection | undefined}}
+   * @type {import("naga-wasm").GlslReflection}
    */
-  shaderReflection
+  glslReflection
 
   /**
    * @readonly
@@ -22,10 +22,8 @@ export class WebGLRenderPipeline {
    */
   constructor({
     program,
-    shaderReflection,
+    glslReflection,
     targets,
-    uniforms,
-    uniformBlocks,
     layout,
     topology,
     vertexLayout,
@@ -35,9 +33,7 @@ export class WebGLRenderPipeline {
     frontFace
   }) {
     this.program = program
-    this.shaderReflection = shaderReflection
-    this.uniforms = uniforms
-    this.uniformBlocks = uniformBlocks
+    this.glslReflection = glslReflection
     this.vertexLayout = vertexLayout
     this.topology = topology
     this.cullMode = cullFace
@@ -59,10 +55,8 @@ export class WebGLRenderPipeline {
 /**
  * @typedef WebGLRenderPipelineOptions
  * @property {WebGLProgram} program
- * @property {{vertex: import("naga-wasm").GlslReflection | undefined, fragment: import("naga-wasm").GlslReflection | undefined}} shaderReflection
+ * @property {import("naga-wasm").GlslReflection} glslReflection
  * @property {WebGLPipelineLayout} layout
- * @property {Map<string, Uniform>} uniforms
- * @property {Map<string, UniformBufferLayout>} uniformBlocks
  * @property {RenderTargetDescriptor[]} targets
  * @property {MeshVertexLayout} vertexLayout
  * @property {PrimitiveTopology} topology
@@ -71,3 +65,46 @@ export class WebGLRenderPipeline {
  * @property {CompareFunction} depthCompare
  * @property {FrontFaceDirection} frontFace
  */
+
+/**
+ * Merge shader reflection and fill resource entries for raw GLSL modules from
+ * the pipeline layout.
+ * @param {import("naga-wasm").GlslReflection | undefined} vertex
+ * @param {import("naga-wasm").GlslReflection | undefined} fragment
+ * @param {WebGLPipelineLayout} layout
+ * @returns {import("naga-wasm").GlslReflection}
+ */
+export function createGlslReflection(vertex, fragment, layout) {
+  const reflection = {
+    textures: { ...vertex?.textures, ...fragment?.textures },
+    uniforms: { ...vertex?.uniforms, ...fragment?.uniforms },
+    varyings: { ...vertex?.varyings, ...fragment?.varyings },
+    clipDistanceCount: Math.max(vertex?.clipDistanceCount ?? 0, fragment?.clipDistanceCount ?? 0)
+  }
+
+  for (let group = 0; group < layout.bindGroupLayouts.length; group++) {
+    const bindGroupLayout = layout.getBindGroupLayout(group)
+    if (!bindGroupLayout) continue
+
+    for (const entry of bindGroupLayout.entries) {
+      if (!entry.name) continue
+      const binding = { group, binding: entry.binding }
+
+      if (entry.buffer) {
+        reflection.uniforms[entry.name] = binding
+        continue
+      }
+
+      if (entry.texture || entry.sampler) {
+        const resources = reflection.textures[entry.name] ?? {}
+        reflection.textures[entry.name] = {
+          ...resources,
+          ...(entry.texture ? { texture: binding } : {}),
+          ...(entry.sampler ? { sampler: binding } : {})
+        }
+      }
+    }
+  }
+
+  return reflection
+}
