@@ -129,3 +129,4 @@ export function abstractClass(item, baseConstructor) {
 }
 
 export * from "./rendergraph_gui.js"
+export * from "./task.js"
