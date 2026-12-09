@@ -25,9 +25,8 @@ import {
 
 const canvas = document.createElement('canvas')
 const canvasTarget = new CanvasTarget(canvas)
-const renderDevice = new WebGLRenderDevice(canvas,{
-  depth:true
-})
+const renderDevice = new WebGLRenderDevice(canvas)
+await renderDevice.init()
 const renderer = new WebGLRenderer({
   renderDevice,
   plugins: [

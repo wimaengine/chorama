@@ -18,9 +18,8 @@ import {
 } from 'chorama';
 
 const canvas = document.createElement('canvas')
-const renderDevice = new WebGLRenderDevice(canvas, {
-  depth: true
-})
+const renderDevice = new WebGLRenderDevice(canvas)
+await renderDevice.init()
 const renderTarget = new CanvasTarget(canvas)
 const renderer = new WebGLRenderer({
   renderDevice,
