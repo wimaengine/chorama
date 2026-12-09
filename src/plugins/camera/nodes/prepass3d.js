@@ -285,7 +285,7 @@ function createPrePassPipeline(
     vertexShader.defines.set("VERTEX_TANGENTS", "")
   }
 
-  /** @type {import("../../../core/index.js").WebGLRenderPipelineDescriptor["fragment"]} */
+  /** @type {import("../../../caches/cache.js").ShaderRenderPipelineDescriptor["fragment"]} */
   let fragment = undefined
 
   if (renderNormals) {
@@ -301,10 +301,7 @@ function createPrePassPipeline(
     }
 
     fragment = {
-      source: device.createShaderModule({
-        code: fragmentShader.compile(),
-        stage: "fragment"
-      }),
+      source: fragmentShader,
       targets: [{
         format: TextureFormat.RG16Float
       }]
@@ -326,14 +323,11 @@ function createPrePassPipeline(
     frontFace: sourcePipeline.frontFace,
     topology: sourcePipeline.topology,
     vertexLayout: meshLayout,
-    vertex: device.createShaderModule({
-      code: vertexShader.compile(),
-      stage: "vertex"
-    }),
+    vertex: vertexShader,
     fragment
   }
 
-  const [, newId] = renderer.caches.createRenderPipeline(device, descriptor)
+  const newId = renderer.caches.createRenderPipelineTask(device, descriptor)
   return newId
 }
 

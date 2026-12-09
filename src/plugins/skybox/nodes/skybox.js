@@ -1,4 +1,3 @@
-/**@import { WebGLRenderPipelineDescriptor } from '../../../core/index.js' */
 import { CompareFunction, MeshVertexLayout, Shader } from "../../../core/index.js"
 import { CullFace, PrimitiveTopology, TextureFormat } from "../../../constants/index.js"
 import { Camera, Object3D, SkyBox } from "../../../objects/index.js"
@@ -78,9 +77,12 @@ function createSkyboxRenderItem(object, device, renderer, view) {
 
   const pipelineId = getSkyboxRenderPipeline(device, renderer, view)
   const pipeline = renderer.caches.getRenderPipeline(pipelineId)
-  const skyboxBlockLayout = pipeline?.uniformBlocks.get("SkyBoxBlock")
 
-  assert(pipeline, "SkyboxPipeline resource missing")
+  if (!pipeline) {
+    return undefined
+  }
+
+  const skyboxBlockLayout = pipeline.uniformBlocks.get("SkyBoxBlock")
   assert(skyboxBlockLayout, "SkyBoxBlock uniform block missing")
   assert(skyboxPipeline.bindGroupLayout, "SkyBox bind group layout missing")
   assert(skyboxPipeline.pipelineLayout, "SkyBox pipeline layout missing")
@@ -184,7 +186,7 @@ function getSkyboxRenderPipeline(device, renderer, view) {
   })
 
   /**
-   * @type {WebGLRenderPipelineDescriptor}
+   * @type {import("../../../caches/cache.js").ShaderRenderPipelineDescriptor}
    */
   const descriptor = {
     layout: device.createPipelineLayout({
@@ -195,28 +197,19 @@ function getSkyboxRenderPipeline(device, renderer, view) {
     cullFace: CullFace.None,
     topology: PrimitiveTopology.Triangles,
     vertexLayout: new MeshVertexLayout([]),
-    vertex: device.createShaderModule({
-      code: vertexShader.compile(),
-      stage: "vertex"
-    }),
+    vertex: vertexShader,
     fragment: {
-      source: device.createShaderModule({
-        code: fragmentShader.compile(),
-        stage: "fragment"
-      }),
+      source: fragmentShader,
       targets: [{
         format: TextureFormat.RGBA8Unorm
       }]
     }
   }
 
-  const [pipeline, newId] = caches.createRenderPipeline(device, descriptor)
-
-  const skyboxBlockLayout = pipeline.uniformBlocks.get("SkyBoxBlock")
-  assert(skyboxBlockLayout, "SkyBoxBlock uniform block missing")
+  const newId = caches.createRenderPipelineTask(device, descriptor)
 
   skyboxPipeline.bindGroupLayout = bindGroupLayout
-  skyboxPipeline.pipelineLayout = pipeline.layout
+  skyboxPipeline.pipelineLayout = descriptor.layout
 
   skyboxPipeline.pipelineId = newId
 

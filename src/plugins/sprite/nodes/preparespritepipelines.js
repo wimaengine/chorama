@@ -123,15 +123,9 @@ function createPipeline(
     depthWrite: !transparent,
     topology: PrimitiveTopology.Triangles,
     vertexLayout: new MeshVertexLayout([]),
-    vertex: device.createShaderModule({
-      code: vertexShader.compile(),
-      stage: "vertex"
-    }),
+    vertex: vertexShader,
     fragment: {
-      source: device.createShaderModule({
-        code: fragmentShader.compile(),
-        stage: "fragment"
-      }),
+      source: fragmentShader,
       targets: [{
         format: TextureFormat.RGBA8Unorm,
         blend: transparent ? {
@@ -142,6 +136,6 @@ function createPipeline(
     }
   }
 
-  const [, pipelineId] = renderer.caches.createRenderPipeline(device, descriptor)
+  const pipelineId = renderer.caches.createRenderPipelineTask(device, descriptor)
   return pipelineId
 }

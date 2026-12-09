@@ -209,7 +209,7 @@ function createBloomPipeline(device, renderer, bindGroupLayout, define) {
   fragmentShader.defines.set(define, "1")
 
   /**
-   * @type {import("../../../core/index.js").WebGLRenderPipelineDescriptor}
+   * @type {import("../../../caches/cache.js").ShaderRenderPipelineDescriptor}
    */
   const descriptor = {
     layout: device.createPipelineLayout({
@@ -220,21 +220,15 @@ function createBloomPipeline(device, renderer, bindGroupLayout, define) {
     cullFace: CullFace.None,
     topology: PrimitiveTopology.Triangles,
     vertexLayout: new MeshVertexLayout([]),
-    vertex: device.createShaderModule({
-      code: vertexShader.compile(),
-      stage: "vertex"
-    }),
+    vertex: vertexShader,
     fragment: {
-      source: device.createShaderModule({
-        code: fragmentShader.compile(),
-        stage: "fragment"
-      }),
+      source: fragmentShader,
       targets: [{
         format: TextureFormat.RGBA16Float
       }]
     }
   }
 
-  const [, newId] = renderer.caches.createRenderPipeline(device, descriptor)
+  const newId = renderer.caches.createRenderPipelineTask(device, descriptor)
   return newId
 }

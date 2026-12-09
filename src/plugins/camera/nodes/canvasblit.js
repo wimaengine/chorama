@@ -63,6 +63,10 @@ export class CanvasBlitNode {
 
         const pipeline = getCanvasBlitPipeline(renderDevice, renderer, pipelineState, currentTexture.actualFormat)
 
+        if (!pipeline) {
+          continue
+        }
+
         const pass = commandEncoder.beginRenderPass({
           colorAttachments: [{
             view: currentTextureView,
@@ -102,6 +106,10 @@ export class CanvasBlitNode {
         const imageTexture = renderer.caches.getTexture(renderDevice, imageTarget.image)
 
         const pipeline = getCanvasBlitPipeline(renderDevice, renderer, pipelineState, imageTarget.image.format)
+
+        if (!pipeline) {
+          continue
+        }
 
         const pass = commandEncoder.beginRenderPass({
           colorAttachments: [{
@@ -185,11 +193,7 @@ function getCanvasBlitPipeline(device, renderer, pipelineState, format) {
   const pipelineId = pipelineState.pipelineIds.get(format)
 
   if (pipelineId !== undefined) {
-    const pipeline = renderer.caches.getRenderPipeline(pipelineId)
-    if (pipeline) {
-      return pipeline
-    }
-    pipelineState.pipelineIds.delete(format)
+    return renderer.caches.getRenderPipeline(pipelineId)
   }
 
   const vertexShader = new Shader({
@@ -204,7 +208,7 @@ function getCanvasBlitPipeline(device, renderer, pipelineState, format) {
   })
 
   /**
-   * @type {import("../../../core/index.js").WebGLRenderPipelineDescriptor}
+   * @type {import("../../../caches/cache.js").ShaderRenderPipelineDescriptor}
    */
   const descriptor = {
     layout: device.createPipelineLayout({
@@ -215,15 +219,9 @@ function getCanvasBlitPipeline(device, renderer, pipelineState, format) {
     cullFace: CullFace.None,
     topology: PrimitiveTopology.Triangles,
     vertexLayout: new MeshVertexLayout([]),
-    vertex: device.createShaderModule({
-      code: vertexShader.compile(),
-      stage: "vertex"
-    }),
+    vertex: vertexShader,
     fragment: {
-      source: device.createShaderModule({
-        code: fragmentShader.compile(),
-        stage: "fragment"
-      }),
+      source: fragmentShader,
       targets: [{
         format
       }]
@@ -231,7 +229,7 @@ function getCanvasBlitPipeline(device, renderer, pipelineState, format) {
   }
 
 
-  const [pipeline, newId] = renderer.caches.createRenderPipeline(device, descriptor)
+  const newId = renderer.caches.createRenderPipelineTask(device, descriptor)
   pipelineState.pipelineIds.set(format, newId)
-  return pipeline
+  return undefined
 }

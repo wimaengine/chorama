@@ -182,10 +182,8 @@ export function createMeshMaterialRenderItem({
         meshInstanceBindGroups.getBindGroupLayout(device),
         ...(morphTargetBindGroupLayout ? [morphTargetBindGroupLayout] : [])
       ] }),
-      vertex: device.createShaderModule({ code: descriptor.vertex.compile(), stage: "vertex" }),
-      fragment: { ...descriptor.fragment, source: device.createShaderModule({ code: descriptor.fragment.source.compile(), stage: "fragment" }) }
     }
-    const [, newId] = caches.createRenderPipeline(device, pipelineDescriptor)
+    const newId = caches.createRenderPipelineTask(device, pipelineDescriptor)
     return newId
   })
 

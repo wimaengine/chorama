@@ -65,11 +65,12 @@ export class BloomNode {
       const horizontalBlurPipeline = renderer.caches.getRenderPipeline(blurPipelineState.horizontalPipelineId)
       const verticalBlurPipeline = renderer.caches.getRenderPipeline(blurPipelineState.verticalPipelineId)
 
-      assert(extractPipeline, "Bloom extract pipeline missing")
-      assert(accumulatePipeline, "Bloom accumulate pipeline missing")
-      assert(compositePipeline, "Bloom composite pipeline missing")
-      assert(horizontalBlurPipeline, "Bloom horizontal blur pipeline missing")
-      assert(verticalBlurPipeline, "Bloom vertical blur pipeline missing")
+      if (
+        !extractPipeline || !accumulatePipeline || !compositePipeline ||
+        !horizontalBlurPipeline || !verticalBlurPipeline
+      ) {
+        continue
+      }
 
       const bloomLevels = createBloomPyramid(targetPool, sourceColor)
       const temporaryTextures = []

@@ -37,7 +37,9 @@ export class FogNode {
     const cameraBuffer = renderer.caches.getUniformBuffer(renderDevice, viewUniformBuffer.buffer)
     const fogBuffer = renderer.caches.getUniformBuffer(renderDevice, fogUniform.buffer)
 
-    assert(pipeline, "Fog pipeline missing")
+    if (!pipeline) {
+      return
+    }
 
     for (let viewIndex = 0; viewIndex < actualViews.length; viewIndex++) {
       const view = /** @type {import("../../../renderer/core/index.js").View} */ (actualViews[viewIndex])

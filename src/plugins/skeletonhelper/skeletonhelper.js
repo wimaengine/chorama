@@ -1,4 +1,3 @@
-/**@import { WebGLRenderPipelineDescriptor } from '../../core/index.js' */
 import { CompareFunction, MeshVertexLayout, Shader, WebGLRenderDevice } from "../../core/index.js";
 import { Affine3 } from "../../math/index.js";
 import { PrimitiveTopology, TextureFormat, hasDepthComponent, hasStencilComponent } from "../../constants/index.js";
@@ -45,6 +44,9 @@ export class SkeletonHelperPlugin extends Plugin {
     const skin = object.skinnedMesh.skin
     const boneIndices = new Map(skin.bones.map((bone, index) => [bone, index]))
     const pipeline = this.getRenderPipeline(device, renderer)
+    if (!pipeline) {
+      return
+    }
     const skinSlot = boneTextureResource?.collect3D(skin)
     const transformsInfo = pipeline.uniforms.get("transforms")
     const modelInfo = pipeline.uniforms.get("model")
@@ -165,12 +167,8 @@ export class SkeletonHelperPlugin extends Plugin {
  */
   getRenderPipeline(device, renderer) {
     const { caches, includes, defines: globalDefines } = renderer
-    if (this.pipelineId) {
-      const pipeline = caches.getRenderPipeline(this.pipelineId)
-
-      if (pipeline) {
-        return pipeline
-      }
+    if (this.pipelineId !== undefined) {
+      return caches.getRenderPipeline(this.pipelineId)
     }
 
     const vertexShader = new Shader({
@@ -184,38 +182,22 @@ export class SkeletonHelperPlugin extends Plugin {
       includes: new Map(includes)
     })
 
-    /**
-     * @type {WebGLRenderPipelineDescriptor}
-     */
+    /** @type {import("../../caches/cache.js").ShaderRenderPipelineDescriptor} */
     const descriptor = {
       depthWrite: false,
       depthCompare: CompareFunction.Always,
       topology: PrimitiveTopology.Lines,
       vertexLayout: new MeshVertexLayout([]),
-      vertex: device.createShaderModule({
-        code: vertexShader.compile(),
-        stage: "vertex"
-      }),
+      vertex: vertexShader,
       fragment: {
-        source: device.createShaderModule({
-          code: fragmentShader.compile(),
-          stage: "fragment"
-        }),
+        source: fragmentShader,
         targets: [{
           format: TextureFormat.RGBA8Unorm
         }]
       }
     }
-    let newRenderPipeline
-    let newId
-    try {
-      [newRenderPipeline, newId] = caches.createRenderPipeline(device, descriptor)
-    } finally {
-      descriptor.vertex.destroy()
-      descriptor.fragment?.source.destroy()
-    }
-
+    const newId = caches.createRenderPipelineTask(device, descriptor)
     this.pipelineId = newId
-    return newRenderPipeline
+    return undefined
   }
 }

@@ -220,7 +220,7 @@ function getRenderPipelineId(
   }
 
   /**
-   * @type {import("../../../core/index.js").WebGLRenderPipelineDescriptor}
+   * @type {import("../../../caches/cache.js").ShaderRenderPipelineDescriptor}
    */
   const descriptor = {
     layout: device.createPipelineLayout({
@@ -234,19 +234,13 @@ function getRenderPipelineId(
     depthWrite: true,
     topology: PrimitiveTopology.Triangles,
     vertexLayout: layout,
-    vertex: device.createShaderModule({
-      code: vertexShader.compile(),
-      stage: "vertex"
-    }),
+    vertex: vertexShader,
     fragment: {
-      source: device.createShaderModule({
-        code: fragmentShader.compile(),
-        stage: "fragment"
-      }),
+      source: fragmentShader,
       targets: []
     }
   }
-  const [, newId] = caches.createRenderPipeline(device, descriptor)
+  const newId = caches.createRenderPipelineTask(device, descriptor)
 
   pipelines.set(pipelineKey, newId)
   return newId

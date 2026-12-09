@@ -127,7 +127,7 @@ function createFogPipeline(device, renderer, bindGroupLayout) {
   })
 
   /**
-   * @type {import("../../../core/index.js").WebGLRenderPipelineDescriptor}
+   * @type {import("../../../caches/cache.js").ShaderRenderPipelineDescriptor}
    */
   const descriptor = {
     layout: device.createPipelineLayout({
@@ -138,21 +138,15 @@ function createFogPipeline(device, renderer, bindGroupLayout) {
     cullFace: CullFace.None,
     topology: PrimitiveTopology.Triangles,
     vertexLayout: new MeshVertexLayout([]),
-    vertex: device.createShaderModule({
-      code: vertexShader.compile(),
-      stage: "vertex"
-    }),
+    vertex: vertexShader,
     fragment: {
-      source: device.createShaderModule({
-        code: fragmentShader.compile(),
-        stage: "fragment"
-      }),
+      source: fragmentShader,
       targets: [{
         format: TextureFormat.RGBA16Float
       }]
     }
   }
 
-  const [, newId] = renderer.caches.createRenderPipeline(device, descriptor)
+  const newId = renderer.caches.createRenderPipelineTask(device, descriptor)
   return newId
 }

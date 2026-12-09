@@ -55,6 +55,10 @@ export class TonemappingNode {
 
       const pipeline = getTonemappingPipeline(renderDevice, renderer, pipelineState, toneMapping)
 
+      if (!pipeline) {
+        continue
+      }
+
       const source = renderer.caches.getTexture(renderDevice, colorSource)
       const gpuSampler = renderer.caches.getSampler(renderDevice, renderer.defaults.textureNearestSampler)
       const lut = view.object.colorGrading?.lut ?? pipelineState.identityLut
@@ -110,11 +114,7 @@ function getTonemappingPipeline(device, renderer, pipelineState, toneMapping) {
   const pipelineId = pipelineState.pipelineIds.get(key)
 
   if (pipelineId !== undefined) {
-    const pipeline = renderer.caches.getRenderPipeline(pipelineId)
-    if (pipeline) {
-      return pipeline
-    }
-    pipelineState.pipelineIds.delete(key)
+    return renderer.caches.getRenderPipeline(pipelineId)
   }
 
   const vertexShader = new Shader({
@@ -141,7 +141,7 @@ function getTonemappingPipeline(device, renderer, pipelineState, toneMapping) {
   }
 
   /**
-   * @type {import("../../../core/index.js").WebGLRenderPipelineDescriptor}
+   * @type {import("../../../caches/cache.js").ShaderRenderPipelineDescriptor}
    */
   const descriptor = {
     layout: device.createPipelineLayout({
@@ -152,15 +152,9 @@ function getTonemappingPipeline(device, renderer, pipelineState, toneMapping) {
     cullFace: CullFace.None,
     topology: PrimitiveTopology.Triangles,
     vertexLayout: new MeshVertexLayout([]),
-    vertex: device.createShaderModule({
-      code: vertexShader.compile(),
-      stage: "vertex"
-    }),
+    vertex: vertexShader,
     fragment: {
-      source: device.createShaderModule({
-        code: fragmentShader.compile(),
-        stage: "fragment"
-      }),
+      source: fragmentShader,
       targets: [{
         format: TextureFormat.RGBA16Float
       }]
@@ -168,9 +162,9 @@ function getTonemappingPipeline(device, renderer, pipelineState, toneMapping) {
   }
 
 
-  const [pipeline, newId] = renderer.caches.createRenderPipeline(device, descriptor)
+  const newId = renderer.caches.createRenderPipelineTask(device, descriptor)
   pipelineState.pipelineIds.set(key, newId)
-  return pipeline
+  return undefined
 }
 
 /**
