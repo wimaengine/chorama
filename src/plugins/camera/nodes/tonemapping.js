@@ -129,15 +129,15 @@ function getTonemappingPipeline(device, renderer, pipelineState, toneMapping) {
   })
 
   if (toneMapping instanceof ReinhardToneMapping) {
-    fragmentShader.defines.set("REINHARD_TONEMAP", "1")
+    fragmentShader.defines.set("REINHARD_TONEMAP", true)
   } else if (toneMapping instanceof HableTonemapping) {
-    fragmentShader.defines.set("HABLE_TONEMAP", "1")
+    fragmentShader.defines.set("HABLE_TONEMAP", true)
   } else if (toneMapping instanceof ACESFilmicTonemapping) {
-    fragmentShader.defines.set("ACES_FILMIC_TONEMAP", "1")
+    fragmentShader.defines.set("ACES_FILMIC_TONEMAP", true)
   } else if (toneMapping instanceof AgXTonemapping) {
-    fragmentShader.defines.set("AGX_TONEMAP", "1")
+    fragmentShader.defines.set("AGX_TONEMAP", true)
   } else if (toneMapping instanceof KhronosPBRNeutralTonemapping) {
-    fragmentShader.defines.set("KHRONOS_PBR_NEUTRAL_TONEMAP", "1")
+    fragmentShader.defines.set("KHRONOS_PBR_NEUTRAL_TONEMAP", true)
   }
 
   /**

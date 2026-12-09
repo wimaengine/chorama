@@ -263,28 +263,28 @@ function createPrePassPipeline(
   })
 
   if (skinned) {
-    vertexShader.defines.set("SKINNED", "")
+    vertexShader.defines.set("SKINNED", true)
   }
   if (morphed) {
-    vertexShader.defines.set("MORPH_TARGETS", "")
+    vertexShader.defines.set("MORPH_TARGETS", true)
   }
 
   const meshLayout = sourcePipeline.vertexLayout
 
   if (meshLayout.hasAttribute(Attribute.UV)) {
-    vertexShader.defines.set("VERTEX_UVS", "")
+    vertexShader.defines.set("VERTEX_UVS", true)
   }
 
   if (meshLayout.hasAttribute(Attribute.Color)) {
-    vertexShader.defines.set("VERTEX_COLORS", "")
+    vertexShader.defines.set("VERTEX_COLORS", true)
   }
 
   if (meshLayout.hasAttribute(Attribute.Normal)) {
-    vertexShader.defines.set("VERTEX_NORMALS", "")
+    vertexShader.defines.set("VERTEX_NORMALS", true)
   }
 
   if (meshLayout.hasAttribute(Attribute.Tangent)) {
-    vertexShader.defines.set("VERTEX_TANGENTS", "")
+    vertexShader.defines.set("VERTEX_TANGENTS", true)
   }
 
   /** @type {import("../../../caches/cache.js").ShaderRenderPipelineDescriptor["fragment"]} */
@@ -298,7 +298,7 @@ function createPrePassPipeline(
       defines: new Map(renderer.defines),
       includes: new Map(renderer.includes)
     })
-    fragmentShader.defines.set("NORMAL_PASS", "")
+    fragmentShader.defines.set("NORMAL_PASS", true)
 
     for (const [name, value] of vertexShader.defines) {
       fragmentShader.defines.set(name, value)

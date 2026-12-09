@@ -128,7 +128,7 @@ export class Material extends RawMaterial {
     }
 
     if (alphaBlendMode instanceof AlphaMaskMode) {
-      descriptor.fragment?.source?.defines.set("ALPHA_MASK_MODE", "")
+      descriptor.fragment?.source?.defines.set("ALPHA_MASK_MODE", true)
     } else {
       descriptor.fragment?.source?.defines.delete("ALPHA_MASK_MODE")
     }

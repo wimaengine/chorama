@@ -37,15 +37,15 @@ export class WebGLRenderer {
 
   /**
    * @readonly
-   * @type {Map<string, string>}
+   * @type {Map<string, boolean | number>}
    */
-  includes = new Map()
+  defines = new Map()
 
   /**
    * @readonly
    * @type {Map<string, string>}
    */
-  defines = new Map()
+  includes = new Map()
 
   /**
    * @readonly

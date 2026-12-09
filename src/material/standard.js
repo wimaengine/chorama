@@ -441,19 +441,19 @@ export class StandardMaterial extends Material {
 
     const fragmentShader = descriptor.fragment?.source
     if (this.unlit) {
-      fragmentShader?.defines.set("UNLIT", "")
+      fragmentShader?.defines.set("UNLIT", true)
     } else {
       fragmentShader?.defines.delete("UNLIT")
     }
 
     if (this.clearcoat > 0) {
-      fragmentShader?.defines.set("CLEARCOAT", "")
+      fragmentShader?.defines.set("CLEARCOAT", true)
     } else {
       fragmentShader?.defines.delete("CLEARCOAT")
     }
 
     if (this.clearcoat > 0 && this.clearcoatNormalTexture) {
-      fragmentShader?.defines.set("CLEARCOAT_NORMAL", "")
+      fragmentShader?.defines.set("CLEARCOAT_NORMAL", true)
     } else {
       fragmentShader?.defines.delete("CLEARCOAT_NORMAL")
     }

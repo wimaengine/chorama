@@ -107,7 +107,7 @@ function createPipeline(
   })
 
   if (alphaMask) {
-    fragmentShader.defines.set("ALPHA_MASK_MODE", "")
+    fragmentShader.defines.set("ALPHA_MASK_MODE", true)
   }
 
   const descriptor = {

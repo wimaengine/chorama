@@ -33,7 +33,7 @@ export class ShadowPlugin extends Plugin {
     if (!renderer.getResource(BoneTextureResource)) {
       renderer.setResource(new BoneTextureResource(renderDevice.limits))
     }
-    renderer.defines.set('MAX_SHADOW_CASTERS', shadowCasterUniform.capacity.toString())
+    renderer.defines.set('MAX_SHADOW_CASTERS', shadowCasterUniform.capacity)
 
     renderer.renderGraph
       .addNode(ShadowViewNode.name, new ShadowViewNode())

@@ -99,8 +99,8 @@ function createGaussianBlurPipeline(device, renderer, bindGroupLayout, define, t
     includes: new Map(renderer.includes)
   })
 
-  fragmentShader.defines.set(define, "1")
-  fragmentShader.defines.set("BLUR_TAPS", String(tapCount))
+  fragmentShader.defines.set(define, true)
+  fragmentShader.defines.set("BLUR_TAPS", tapCount)
 
   /**
    * @type {import("../../../caches/cache.js").ShaderRenderPipelineDescriptor}

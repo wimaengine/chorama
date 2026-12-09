@@ -19,21 +19,24 @@ export class Shader {
   sourceType
 
   /**
-   * @type {Map<string,string>}
-   */
-  includes
-
-  /**
-   * @type {Map<string,string>}
+   * @type {Map<string, boolean | number>}
    */
   defines
+
+  /**
+   * @type {Map<string, string>}
+   */
+  includes
   /**
    * @param {ShaderDescriptor} descriptor 
    */
   constructor({ source, code, sourceType = ShaderSourceType.GLSL, defines, includes } = {}) {
     this.source = source ?? code ?? ""
     this.sourceType = sourceType
-    this.defines = new Map(defines ?? [])
+    this.defines = new Map()
+    for (const [name, value] of defines ?? []) {
+      if (value !== undefined) this.defines.set(name, value)
+    }
     this.includes = new Map(includes ?? [])
   }
 
@@ -57,13 +60,15 @@ export class Shader {
     if (this.sourceType === ShaderSourceType.WESL) {
       const weslSrc = Object.fromEntries(includes)
       weslSrc["main"] = source
-      const conditions = Object.fromEntries(
-        [...defines].map(([name, value]) => [name, value !== "false" && value !== "0"])
-      )
       const linked = await link({
         rootModuleName: "main",
         weslSrc,
-        conditions
+        conditions: /** @type {Record<string, boolean>} */ (Object.fromEntries(
+          [...defines].filter(([, value]) => typeof value === "boolean")
+        )),
+        constants: /** @type {Record<string, number>} */ (Object.fromEntries(
+          [...defines].filter(([, value]) => typeof value === "number")
+        ))
       })
       wgsl = linked.dest
     } else if (this.sourceType !== ShaderSourceType.WGSL) {
@@ -88,7 +93,7 @@ const shaderPrecision = [
  * @property {string} [source]
  * @property {string} [code]
  * @property {number} [sourceType]
- * @property {Map<string,string>} [defines]
+ * @property {Map<string, boolean | number>} [defines]
  * @property {Map<string,string>} [includes]
  */
 
@@ -97,13 +102,14 @@ const shaderPrecision = [
 /**
  * @param {string} source
  * @param {ReadonlyMap<string,string>} includes 
- * @param {ReadonlyMap<string,string>} defines
+ * @param {ReadonlyMap<string, boolean | number>} defines
  * @returns {Promise<string>}
  */
 async function preprocessShader(source, includes, defines) {
   const version = "#version 300 es"
   const mergedDefines = [...defines.entries()]
-    .map(([name, value]) => `#define ${name} ${value}`)
+    .filter(([, value]) => value !== false)
+    .map(([name, value]) => `#define ${name} ${value === true ? 1 : value}`)
     .join("\n")
   const preprocessed = source.replace(/#include <(.*?)>/g, (_, name) => {
     const include = includes.get(name)

@@ -193,23 +193,23 @@ function getRenderPipelineId(
     includes: new Map(includes)
   })
 
-  vertexShader.defines.set("SHADOWPASS", "")
-  fragmentShader.defines.set("SHADOWPASS", "")
+  vertexShader.defines.set("SHADOWPASS", true)
+  fragmentShader.defines.set("SHADOWPASS", true)
 
   if (layout.hasAttribute(Attribute.UV)) {
-    vertexShader.defines.set("VERTEX_UVS", "")
+    vertexShader.defines.set("VERTEX_UVS", true)
   }
 
   if (layout.hasAttribute(Attribute.Color)) {
-    vertexShader.defines.set("VERTEX_COLORS", "")
+    vertexShader.defines.set("VERTEX_COLORS", true)
   }
 
   if (layout.hasAttribute(Attribute.Normal)) {
-    vertexShader.defines.set("VERTEX_NORMALS", "")
+    vertexShader.defines.set("VERTEX_NORMALS", true)
   }
 
   if (layout.hasAttribute(Attribute.Tangent)) {
-    vertexShader.defines.set("VERTEX_TANGENTS", "")
+    vertexShader.defines.set("VERTEX_TANGENTS", true)
   }
 
   for (const [name, value] of vertexShader.defines) {
@@ -217,10 +217,10 @@ function getRenderPipelineId(
   }
 
   if (skinned) {
-    vertexShader.defines.set("SKINNED", "")
+    vertexShader.defines.set("SKINNED", true)
   }
   if (morphed) {
-    vertexShader.defines.set("MORPH_TARGETS", "")
+    vertexShader.defines.set("MORPH_TARGETS", true)
   }
 
   /**

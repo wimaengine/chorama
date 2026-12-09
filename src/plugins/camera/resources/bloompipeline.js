@@ -206,7 +206,7 @@ function createBloomPipeline(device, renderer, bindGroupLayout, define) {
     includes: new Map(renderer.includes)
   })
 
-  fragmentShader.defines.set(define, "1")
+  fragmentShader.defines.set(define, true)
 
   /**
    * @type {import("../../../caches/cache.js").ShaderRenderPipelineDescriptor}

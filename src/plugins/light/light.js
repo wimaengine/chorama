@@ -18,9 +18,9 @@ export class LightPlugin extends Plugin {
    */
   init(renderer) {
     renderer.defines
-      .set("MAX_DIRECTIONAL_LIGHTS", MAX_DIRECTIONAL_LIGHTS.toString())
-      .set("MAX_POINT_LIGHTS", MAX_POINT_LIGHTS.toString())
-      .set("MAX_SPOT_LIGHTS", MAX_SPOT_LIGHTS.toString())
+      .set("MAX_DIRECTIONAL_LIGHTS", MAX_DIRECTIONAL_LIGHTS)
+      .set("MAX_POINT_LIGHTS", MAX_POINT_LIGHTS)
+      .set("MAX_SPOT_LIGHTS", MAX_SPOT_LIGHTS)
 
     renderer.setResource(new AmbientLightUniformBuffer())
     renderer.setResource(new DirectionalLightUniformBuffer())
