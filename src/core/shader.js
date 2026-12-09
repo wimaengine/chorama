@@ -25,11 +25,11 @@ export class Shader {
   }
 
   /**
-   * @returns {string}
+   * @returns {Promise<string>}
    */
-  compile() {
+  async compile() {
     const { source, defines, includes } = this
-    return preprocessShader(source, includes, defines)
+    return await preprocessShader(source, includes, defines)
   }
 }
 
@@ -56,9 +56,9 @@ const shaderPrecision = [
  * @param {string} source
  * @param {ReadonlyMap<string,string>} includes 
  * @param {ReadonlyMap<string,string>} defines
- * @returns {string}
+ * @returns {Promise<string>}
  */
-function preprocessShader(source, includes, defines) {
+async function preprocessShader(source, includes, defines) {
   const version = "#version 300 es"
   const mergedDefines = [...defines.entries()]
     .map(([name, value]) => `#define ${name} ${value}`)
