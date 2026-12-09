@@ -11,6 +11,8 @@ import { BufferType, BufferUsage } from "../constants/others.js"
 import { mapToIndexFormat } from "../function.js"
 import { assert, Task, TaskStatus } from "../utils/index.js"
 import { getVertexFormatComponentNumber, getVertexFormatComponentSize } from "../constants/mesh.js"
+import { ShaderOutputType } from "../core/shader.js"
+import { NagaAdapter } from "../core/naga.js"
 
 /**
  * GPU resources associated with one logical texture.
@@ -52,6 +54,9 @@ export class Caches {
    * @type {MeshVertexLayout[]}
    */
   meshLayouts = []
+
+  /** @type {import("../core/shader.js").ShaderCompilerAdapter} */
+  nagaAdapter = new NagaAdapter()
 
   /**
    * @param {WebGLRenderDevice} device
@@ -248,9 +253,10 @@ export class Caches {
    */
   createRenderPipelineTask(device, descriptor) {
     const id = this.renderpipelines.length
+    const pipelineDescriptor = descriptor
     const promise = Promise.all([
-      descriptor.vertex.compile(),
-      descriptor.fragment?.source?.compile()
+      descriptor.vertex.compile(this.nagaAdapter, ShaderOutputType.GLSL, "vertex"),
+      descriptor.fragment?.source?.compile(this.nagaAdapter, ShaderOutputType.GLSL, "fragment")
     ]).then(([vertexCode, fragmentCode]) => {
       const vertex = device.createShaderModule({ code: vertexCode, stage: "vertex" })
       const fragment = !fragmentCode
@@ -258,7 +264,7 @@ export class Caches {
         : device.createShaderModule({ code: fragmentCode, stage: "fragment" })
 
       const pipeline = device.createRenderPipeline({
-        ...descriptor,
+        ...pipelineDescriptor,
         vertex,
         fragment: fragment === undefined || descriptor.fragment === undefined
           ? undefined

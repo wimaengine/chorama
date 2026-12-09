@@ -3,6 +3,7 @@ import { AlphaMaskMode, OpaqueMode } from "./alphablend.js"
 import { Color } from "../math/index.js"
 import { basicVertex, lambertFragment, lambertPrepassFragment } from "../shader/index.js"
 import { Texture, Sampler } from "../texture/index.js"
+import { ShaderSourceType } from "../core/shader.js"
 
 export class LambertMaterial extends Material {
   /**
@@ -41,24 +42,31 @@ export class LambertMaterial extends Material {
 
   /**
    * @override
+   * @returns {[string, ShaderSourceType]}
    */
   vertex() {
-    return basicVertex
+    return [basicVertex, ShaderSourceType.GLSL]
+  }
+
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  fragment() {
+    return [lambertFragment, ShaderSourceType.GLSL]
+  }
+
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  prepassFragment() {
+    return [lambertPrepassFragment, ShaderSourceType.GLSL]
   }
 
   /**
    * @override
    */
-  fragment() {
-    return lambertFragment
-  }
-
-  /** @override */
-  prepassFragment() {
-    return lambertPrepassFragment
-  }
-
-  /** @override */
   getmainTexture() {
     return this.mainTexture
   }

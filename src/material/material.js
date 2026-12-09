@@ -4,6 +4,10 @@ import {
 } from "../constants/index.js"
 import { abstractClass, abstractMethod } from "../utils/index.js"
 import { AlphaMaskMode, TransparentMode } from "./alphablend.js"
+/**
+ * @import { ShaderSourceType } from "../core/shader.js"
+ */
+
 import { RawMaterial } from "./raw.js"
 import { BlendParams } from "../core/index.js"
 
@@ -40,7 +44,7 @@ export class Material extends RawMaterial {
   }
   /**
    * @override
-   * @returns {string}
+   * @returns {[string, ShaderSourceType]}
    */
   vertex() {
     abstractMethod(this, Material, Material.prototype.vertex)
@@ -48,7 +52,7 @@ export class Material extends RawMaterial {
 
   /**
    * @override
-   * @returns {string}
+   * @returns {[string, ShaderSourceType]}
    */
   fragment() {
     abstractMethod(this, Material, Material.prototype.fragment)

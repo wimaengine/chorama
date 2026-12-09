@@ -1,5 +1,6 @@
 export * from "./layouts/index.js"
 export * from "./shader.js"
+export * from "./naga.js"
 export * from "./limits.js"
 export * from "./extensions.js"
 export * from "./resources/index.js"

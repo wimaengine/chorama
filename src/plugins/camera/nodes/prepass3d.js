@@ -254,8 +254,10 @@ function createPrePassPipeline(
   meshInstanceBindGroupLayout,
   morphTargetTextures
 ) {
+  const [vertexSource, vertexSourceType] = material.prepassVertex()
   const vertexShader = new Shader({
-    source: material.prepassVertex(),
+    source: vertexSource,
+    sourceType: vertexSourceType,
     defines: new Map(renderer.defines),
     includes: new Map(renderer.includes)
   })
@@ -289,8 +291,10 @@ function createPrePassPipeline(
   let fragment = undefined
 
   if (renderNormals) {
+    const [fragmentSource, fragmentSourceType] = material.prepassFragment()
     const fragmentShader = new Shader({
-      source: material.prepassFragment(),
+      source: fragmentSource,
+      sourceType: fragmentSourceType,
       defines: new Map(renderer.defines),
       includes: new Map(renderer.includes)
     })

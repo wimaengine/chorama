@@ -178,13 +178,17 @@ function getRenderPipelineId(
   assert(layout, "Invalid mesh layout")
   const viewBindGroup = viewBindGroups.getOrSet(device, viewObject)
   assert(viewBindGroup.layout, "View bind group layout missing")
+  const [vertexSource, vertexSourceType] = material.prepassVertex()
+  const [fragmentSource, fragmentSourceType] = material.prepassFragment()
   const vertexShader = new Shader({
-    source: material.prepassVertex(),
+    source: vertexSource,
+    sourceType: vertexSourceType,
     defines: new Map(globalDefines),
     includes: new Map(includes)
   })
   const fragmentShader = new Shader({
-    source: material.prepassFragment(),
+    source: fragmentSource,
+    sourceType: fragmentSourceType,
     defines: new Map(globalDefines),
     includes: new Map(includes)
   })

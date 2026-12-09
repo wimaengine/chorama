@@ -1,3 +1,6 @@
+/**
+ */
+
 import Stats from "stats.js"
 import {
   AmbientLight,
@@ -19,6 +22,7 @@ import {
   CuboidMeshBuilder,
   SkyBox,
   SkyboxPlugin,
+  ShaderSourceType,
   TextureLoader,
   TextureType,
   UVSphereMeshBuilder,
@@ -43,14 +47,20 @@ class ShieldMaterial extends Material {
     this.cullFace = CullFace.None
   }
 
-  /** @override */
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
   vertex() {
-    return basicVertex
+    return [basicVertex, ShaderSourceType.GLSL]
   }
 
-  /** @override */
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
   fragment() {
-    return `
+    return [`
       in vec3 v_normal;
       in vec3 cam_direction;
 
@@ -79,17 +89,22 @@ class ShieldMaterial extends Material {
         float opacity = color.a * (0.12 + rim * 0.88 + intersection * 1.4);
         fragment_color = vec4(glow, opacity);
       }
-    `
+    `, ShaderSourceType.GLSL]
   }
 
   // Transparent objects are omitted from the opaque prepass, but the method
   // keeps this material compatible with cameras that request a prepass.
-  /** @override */
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
   prepassFragment() {
-    return depthPrepassFragment
+    return [depthPrepassFragment, ShaderSourceType.GLSL]
   }
 
-  /** @override */
+  /**
+   * @override
+   */
   alphaBlendMode() {
     return new TransparentMode()
   }

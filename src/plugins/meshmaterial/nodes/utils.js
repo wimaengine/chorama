@@ -4,7 +4,13 @@ import { assert } from "../../../utils/index.js"
 import { Camera, MeshMaterial2D, MeshMaterial3D } from "../../../objects/index.js"
 import { MeshInstanceUniform, MeshRenderItem, RenderBindingSet, WebGLRenderer } from "../../../renderer/index.js"
 import { PrimitiveTopology, TextureFormat } from "../../../constants/index.js"
-import { BoneTextureResource, MeshMaterialBindGroups, MeshMaterialPipelines, MeshMaterials, MorphTargetTextures } from "../resources/index.js"
+import {
+  BoneTextureResource,
+  MeshMaterialBindGroups,
+  MeshMaterialPipelines,
+  MeshMaterials,
+  MorphTargetTextures
+} from "../resources/index.js"
 
 export const MeshKey = /** @type {const} */ ({
   TopologyBits: 0b1111111n,
@@ -128,7 +134,9 @@ export function createMeshMaterialRenderItem({
   const { material, mesh } = object
   const positionAttribute = object instanceof MeshMaterial2D ? Attribute.Position2D : Attribute.Position3D
   if (!mesh.attributes.has(positionAttribute.name)) {
-    console.warn(`${object.constructor.name} requires a mesh with a ${positionAttribute.name} attribute; skipping render item`)
+    console.warn(
+      `${object.constructor.name} requires a mesh with a ${positionAttribute.name} attribute; skipping render item`
+    )
     return
   }
   let skinTextureState
@@ -157,8 +165,20 @@ export function createMeshMaterialRenderItem({
     const { defines, includes } = renderer
     assert(meshLayout, "Mesh layout not available")
     const shaderdefs = getShaderDefs(meshLayout, keyMeshBits, defines)
-    const vertexShader = new Shader({ source: material.vertex(), defines: new Map(defines), includes: new Map(includes) })
-    const fragmentShader = new Shader({ source: material.fragment(), defines: new Map(defines), includes: new Map(includes) })
+    const [vertexSource, vertexSourceType] = material.vertex()
+    const [fragmentSource, fragmentSourceType] = material.fragment()
+    const vertexShader = new Shader({
+      source: vertexSource,
+      sourceType: vertexSourceType,
+      defines: new Map(defines),
+      includes: new Map(includes)
+    })
+    const fragmentShader = new Shader({
+      source: fragmentSource,
+      sourceType: fragmentSourceType,
+      defines: new Map(defines),
+      includes: new Map(includes)
+    })
     for (const [name, value] of shaderdefs) {
       vertexShader.defines.set(name, value)
       fragmentShader.defines.set(name, value)
@@ -167,7 +187,10 @@ export function createMeshMaterialRenderItem({
       topology: mesh.topology,
       vertexLayout: meshLayout,
       vertex: vertexShader,
-      fragment: { source: fragmentShader, targets: [{ format: TextureFormat.RGBA8Unorm }] }
+      fragment: {
+        source: fragmentShader,
+        targets: [{ format: TextureFormat.RGBA8Unorm }]
+      }
     }
     material.specialize(descriptor)
     let morphTargetBindGroupLayout
@@ -176,12 +199,14 @@ export function createMeshMaterialRenderItem({
     }
     const pipelineDescriptor = {
       ...descriptor,
-      layout: device.createPipelineLayout({ bindGroupLayouts: [
-        viewBindGroupLayout,
-        materialBindGroupLayout,
-        meshInstanceBindGroups.getBindGroupLayout(device),
-        ...(morphTargetBindGroupLayout ? [morphTargetBindGroupLayout] : [])
-      ] }),
+      layout: device.createPipelineLayout({
+        bindGroupLayouts: [
+          viewBindGroupLayout,
+          materialBindGroupLayout,
+          meshInstanceBindGroups.getBindGroupLayout(device),
+          ...(morphTargetBindGroupLayout ? [morphTargetBindGroupLayout] : [])
+        ]
+      }),
     }
     const newId = caches.createRenderPipelineTask(device, pipelineDescriptor)
     return newId
@@ -208,7 +233,9 @@ export function createMeshMaterialRenderItem({
   return {
     item: new MeshRenderItem({
       material,
-      morphBindGroup: morphTextureState && morphTargetTextures ? morphTargetTextures.getBindGroup(device, renderer, mesh) : undefined,
+      morphBindGroup: morphTextureState && morphTargetTextures
+        ? morphTargetTextures.getBindGroup(device, renderer, mesh)
+        : undefined,
       mesh: gpuMesh,
       pipelineId,
       tag: object.constructor.name,

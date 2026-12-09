@@ -4,6 +4,7 @@ import { basicVertex, depthFragment, depthPrepassFragment } from "../shader/inde
 import { Texture } from "../texture/index.js"
 import { Sampler } from "../texture/sampler.js"
 import { TextureFilter } from "../constants/texture.js"
+import { ShaderSourceType } from "../core/shader.js"
 
 // This should be a post processing effect as it renders the entire scene.
 export class DepthMaterial extends Material {
@@ -42,21 +43,26 @@ export class DepthMaterial extends Material {
 
   /**
    * @override
+   * @returns {[string, ShaderSourceType]}
    */
   vertex() {
-    return basicVertex
+    return [basicVertex, ShaderSourceType.GLSL]
   }
 
   /**
    * @override
+   * @returns {[string, ShaderSourceType]}
    */
   fragment() {
-    return depthFragment
+    return [depthFragment, ShaderSourceType.GLSL]
   }
 
-  /** @override */
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
   prepassFragment() {
-    return depthPrepassFragment
+    return [depthPrepassFragment, ShaderSourceType.GLSL]
   }
 
   /**

@@ -3,6 +3,7 @@ import { AlphaMaskMode, OpaqueMode } from "./alphablend.js";
 import { basicVertex, standardFragment, standardPrepassFragment } from "../shader/index.js";
 import { Sampler, Texture } from "../texture/index.js";
 import { Material, MaterialKey } from "./material.js";
+import { ShaderSourceType } from "../core/shader.js";
 
 /**
  * @enum {number}
@@ -391,21 +392,26 @@ export class StandardMaterial extends Material {
 
   /**
    * @override
+   * @returns {[string, ShaderSourceType]}
    */
   vertex() {
-    return basicVertex
+    return [basicVertex, ShaderSourceType.GLSL]
   }
 
   /**
    * @override
+   * @returns {[string, ShaderSourceType]}
    */
   fragment() {
-    return standardFragment
+    return [standardFragment, ShaderSourceType.GLSL]
   }
 
-  /** @override */
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
   prepassFragment() {
-    return standardPrepassFragment
+    return [standardPrepassFragment, ShaderSourceType.GLSL]
   }
 
   /**
@@ -416,7 +422,9 @@ export class StandardMaterial extends Material {
     return this.alphaBlend
   }
 
-  /** @override */
+  /**
+   * @override
+   */
   getPipelineBits() {
     return super.getPipelineBits() |
       (this.unlit ? MaterialKey.Unlit : MaterialKey.None) |

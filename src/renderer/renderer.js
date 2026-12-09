@@ -22,7 +22,7 @@ export class WebGLRenderer {
    * @readonly
    * @type {Caches}
    */
-  caches = new Caches()
+  caches
 
   /**
    * @readonly
@@ -64,6 +64,7 @@ export class WebGLRenderer {
    */
   constructor({ plugins = [], renderDevice }) {
     this.plugins = plugins
+    this.caches = new Caches()
     this.attributes = new Map()
       .set(Attribute.Position3D.name, Attribute.Position3D)
       .set(Attribute.Position2D.name, Attribute.Position2D)

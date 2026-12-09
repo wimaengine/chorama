@@ -2,6 +2,7 @@ import { CullFace, FrontFaceDirection } from "../constants/others.js"
 import { basicVertex } from "../shader/index.js"
 import { Sampler, Texture } from "../texture/index.js"
 import { abstractClass, abstractMethod } from "../utils/index.js"
+import { ShaderSourceType } from "../core/shader.js"
 
 /**
  * @abstract
@@ -21,14 +22,14 @@ export class RawMaterial {
     return undefined
   }
   /**
-   * @returns {string}
+   * @returns {[string, ShaderSourceType]}
    */
   vertex() {
-    return basicVertex
+    return [basicVertex, ShaderSourceType.GLSL]
   }
 
   /**
-   * @returns {string}
+   * @returns {[string, ShaderSourceType]}
    */
   fragment() {
     abstractMethod(this, RawMaterial, RawMaterial.prototype.fragment)
@@ -37,7 +38,7 @@ export class RawMaterial {
   /**
    * Returns the vertex shader used by the camera prepass.
    *
-   * @returns {string}
+   * @returns {[string, ShaderSourceType]}
    */
   prepassVertex() {
     return this.vertex()
@@ -46,7 +47,7 @@ export class RawMaterial {
   /**
    * Returns the fragment shader used by the camera prepass.
    *
-   * @returns {string}
+   * @returns {[string, ShaderSourceType]}
    */
   prepassFragment() {
     abstractMethod(this, RawMaterial, RawMaterial.prototype.prepassFragment)

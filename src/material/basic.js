@@ -4,6 +4,7 @@ import { Color } from "../math/index.js"
 import { basicVertex, basicFragment, basicPrepassFragment } from "../shader/index.js"
 import { Texture } from "../texture/index.js"
 import { Sampler } from "../texture/sampler.js"
+import { ShaderSourceType } from "../core/shader.js"
 
 export class BasicMaterial extends Material {
 
@@ -43,24 +44,31 @@ export class BasicMaterial extends Material {
 
   /**
    * @override
+   * @returns {[string, ShaderSourceType]}
    */
   vertex() {
-    return basicVertex
+    return [basicVertex, ShaderSourceType.GLSL]
+  }
+
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  fragment() {
+    return [basicFragment, ShaderSourceType.GLSL]
+  }
+
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  prepassFragment() {
+    return [basicPrepassFragment, ShaderSourceType.GLSL]
   }
 
   /**
    * @override
    */
-  fragment() {
-    return basicFragment
-  }
-
-  /** @override */
-  prepassFragment() {
-    return basicPrepassFragment
-  }
-
-  /** @override */
   getmainTexture() {
     return this.mainTexture
   }

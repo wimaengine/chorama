@@ -1,3 +1,6 @@
+/**
+ */
+
 import { GUI } from 'dat.gui';
 import { addRenderGraphGuiAddon } from "chorama"
 import Stats from "stats.js";
@@ -12,6 +15,7 @@ import {
   MeshMaterialPlugin,
   Material,
   TextureType,
+  ShaderSourceType,
   Texture,
   basicVertex,
   Sampler,
@@ -32,16 +36,18 @@ class TextureArrayMaterial extends Material {
 
   /**
    * @override
+   * @returns {[string, ShaderSourceType]}
    */
   vertex(){
-    return basicVertex
+    return [basicVertex, ShaderSourceType.GLSL]
   }
 
   /**
    * @override
+   * @returns {[string, ShaderSourceType]}
    */
   fragment(){
-    return `
+    return [`
     in vec2 v_uv;
 
     uniform MaterialBlock {
@@ -55,7 +61,7 @@ class TextureArrayMaterial extends Material {
       vec4 sample_color = texture(color_image, vec3(v_uv, layer));
       fragment_color = vec4(sample_color.rgb, 1.0);
     }
-    `
+    `, ShaderSourceType.GLSL]
   }
 
   /**

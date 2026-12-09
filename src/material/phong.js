@@ -3,6 +3,7 @@ import { AlphaMaskMode, OpaqueMode } from "./alphablend.js"
 import { Color } from "../math/index.js"
 import { basicVertex, phongFragment, phongPrepassFragment } from "../shader/index.js"
 import { Sampler, Texture } from "../texture/index.js"
+import { ShaderSourceType } from "../core/shader.js"
 
 export class PhongMaterial extends Material {
   /**
@@ -44,24 +45,31 @@ export class PhongMaterial extends Material {
 
   /**
    * @override
+   * @returns {[string, ShaderSourceType]}
    */
   vertex() {
-    return basicVertex
+    return [basicVertex, ShaderSourceType.GLSL]
+  }
+
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  fragment() {
+    return [phongFragment, ShaderSourceType.GLSL]
+  }
+
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  prepassFragment() {
+    return [phongPrepassFragment, ShaderSourceType.GLSL]
   }
 
   /**
    * @override
    */
-  fragment() {
-    return phongFragment
-  }
-
-  /** @override */
-  prepassFragment() {
-    return phongPrepassFragment
-  }
-
-  /** @override */
   getmainTexture() {
     return this.mainTexture
   }
