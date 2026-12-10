@@ -1,4 +1,5 @@
 export * from './core/index.js'
+export { default as lightBindingsShaderLib } from './bindings/light.wesl'
 export { default as fullscreenVertex } from './fullscreenVertex.wesl'
 export { default as blitFragment } from './blitFragment.wesl'
 export { default as bloomFragment } from './bloomFragment.wesl'

@@ -1,5 +1,6 @@
 import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_SPOT_LIGHTS};
-import chorama::core::light::{AmbientLight, DirectionalLights, PointLights, SpotLights, calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
+import chorama::core::light::{calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
+import chorama::bindings::light::{ambient_light, directional_lights, point_lights, spot_lights};
 @if(SHADOWS) import chorama::core::shadow::{shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
 import chorama::core::camera::Camera;
 
@@ -11,10 +12,6 @@ struct LambertMaterial {
 @group(1) @binding(0) var<uniform> material: LambertMaterial;
 @if(VERTEX_UVS) @group(1) @binding(1) var mainTexture: texture_2d<f32>;
 @if(VERTEX_UVS) @group(1) @binding(2) var mainTexture_sampler: sampler;
-@group(0) @binding(7) var<uniform> ambient_light: AmbientLight;
-@group(0) @binding(8) var<uniform> directional_lights: DirectionalLights;
-@group(0) @binding(9) var<uniform> point_lights: PointLights;
-@group(0) @binding(10) var<uniform> spot_lights: SpotLights;
 @if(SHADOWS) @group(0) @binding(0) var<uniform> camera: Camera;
 
 fn calculate_geometric_normal(position: vec3f) -> vec3f {

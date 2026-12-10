@@ -1,5 +1,3 @@
-import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_SPOT_LIGHTS};
-
 struct AmbientLight {
   intensity: f32,
   color: vec4f,
@@ -13,11 +11,6 @@ struct DirectionalLight {
   shadow_cascade_count: i32,
 }
 
-struct DirectionalLights {
-  count: i32,
-  lights: array<DirectionalLight, MAX_DIRECTIONAL_LIGHTS>,
-}
-
 struct PointLight {
   color: vec4f,
   position: vec3f,
@@ -25,11 +18,6 @@ struct PointLight {
   range: f32,
   decay: f32,
   shadow_index: i32,
-}
-
-struct PointLights {
-  count: i32,
-  lights: array<PointLight, MAX_POINT_LIGHTS>,
 }
 
 struct SpotLight {
@@ -42,11 +30,6 @@ struct SpotLight {
   decay: f32,
   innerAngle: f32,
   outerAngle: f32,
-}
-
-struct SpotLights {
-  count: i32,
-  lights: array<SpotLight, MAX_SPOT_LIGHTS>,
 }
 
 fn calculate_brightness(normal: vec3f, direction: vec3f) -> f32 {

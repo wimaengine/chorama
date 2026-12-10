@@ -1,5 +1,6 @@
 import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_SPOT_LIGHTS};
-import chorama::core::light::{AmbientLight, DirectionalLights, PointLights, SpotLights, calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
+import chorama::core::light::{calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
+import chorama::bindings::light::{ambient_light, directional_lights, point_lights, spot_lights};
 @if(SHADOWS) import chorama::core::shadow::{shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
 import chorama::core::color::quick_sRGB_to_linear;
 import chorama::core::camera::Camera;
@@ -85,10 +86,6 @@ struct PBRProperties {
 @group(0) @binding(2) var diffuse_environment_sampler: sampler;
 @group(0) @binding(3) var specular_environment: texture_cube<f32>;
 @group(0) @binding(4) var specular_environment_sampler: sampler;
-@group(0) @binding(7) var<uniform> ambient_light: AmbientLight;
-@group(0) @binding(8) var<uniform> directional_lights: DirectionalLights;
-@group(0) @binding(9) var<uniform> point_lights: PointLights;
-@group(0) @binding(10) var<uniform> spot_lights: SpotLights;
 @if(SHADOWS) @group(0) @binding(0) var<uniform> camera: Camera;
 
 fn get_uv(uv: vec2f, uvb: vec2f, channel: i32, transform: mat2x3f) -> vec2f {
