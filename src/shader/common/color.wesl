@@ -1,3 +1,7 @@
+fn tint(tex_color: vec3f, tint_color: vec3f) -> vec3f {
+  return tex_color * tint_color;
+}
+
 const REC709_LUMINANCE_WEIGHTS = vec3f(0.2126, 0.7152, 0.0722);
 
 fn quick_sRGB_to_linear(color: vec3f) -> vec3f {

@@ -1,4 +1,4 @@
-import package::common::octahedral_encode;
+import package::texture::octahedral_encode;
 
 struct PhongMaterial {
   color: vec4f,

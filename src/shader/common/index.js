@@ -1,6 +1,7 @@
 export { default as colorShaderLib } from './color.wesl'
 export { default as tonemapShaderLib } from './tonemap.wesl'
 export { default as mathShaderLib } from './math.wesl'
-export { default as commonShaderLib } from './common.wesl'
+export { default as cameraShaderLib } from './camera.wesl'
 export { default as meshShaderLib } from './mesh.wesl'
+export { default as textureShaderLib } from './texture.wesl'
 export { default as lightShaderLib } from './light.wesl'

@@ -1,4 +1,5 @@
-import package::common::{Camera, map_to_index_2d};
+import package::camera::Camera;
+import package::math::map_to_index_2d;
 import package::mesh::{MeshInstance, get_skin_bone, get_morph_weight};
 
 @group(0) @binding(0) var<uniform> camera: Camera;

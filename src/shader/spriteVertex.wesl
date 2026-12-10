@@ -1,4 +1,4 @@
-import package::common::Camera;
+import package::camera::Camera;
 
 struct SpriteInstance {
   transform: mat4x4f,

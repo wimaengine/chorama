@@ -1,4 +1,4 @@
-import package::common::octahedral_encode;
+import package::texture::octahedral_encode;
 
 struct StandardMaterial {
   color: vec4f,

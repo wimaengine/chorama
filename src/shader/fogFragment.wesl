@@ -1,5 +1,5 @@
 import package::math::linearize_depth;
-import package::common::{Camera, reconstruct_world_position};
+import package::camera::{Camera, reconstruct_world_position};
 
 struct FogBlock {
   fogColor: vec4f,

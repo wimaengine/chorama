@@ -1,6 +1,6 @@
 import { WebGLRenderDevice } from "../core/index.js"
 import { Object2D, Object3D, ObjectBase } from "../objects/index.js"
-import { colorShaderLib, commonShaderLib, lightShaderLib, mathShaderLib, meshShaderLib, tonemapShaderLib } from "../shader/index.js"
+import { cameraShaderLib, colorShaderLib, lightShaderLib, mathShaderLib, meshShaderLib, textureShaderLib, tonemapShaderLib } from "../shader/index.js"
 import { Sampler, Texture } from "../texture/index.js"
 import { TextureFilter, TextureType } from "../constants/index.js"
 import { assert } from '../utils/index.js'
@@ -87,10 +87,11 @@ export class WebGLRenderer {
       .addDependency(SortViewsNode.name, PrepareMeshInstanceBindGroupsNode.name)
 
     this.includes
+      .set("camera", cameraShaderLib)
       .set("color", colorShaderLib)
-      .set("common", commonShaderLib)
       .set("math", mathShaderLib)
       .set("mesh", meshShaderLib)
+      .set("texture", textureShaderLib)
       .set("light", lightShaderLib)
       .set("tonemap", tonemapShaderLib)
 
