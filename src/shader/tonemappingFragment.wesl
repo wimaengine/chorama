@@ -1,12 +1,5 @@
 import chorama::core::color::{color_grade, quick_linear_to_sRGB};
-import chorama::core::tonemap::{reinhard_tonemapping, hable_tonemapping, aces_filmic_tonemapping, agx_tonemapping, khronos_pbr_neutral_tonemapping};
-
-struct TonemappingBlock {
-  exposure: f32,
-  saturation: f32,
-  contrast_amount: f32,
-  brightness: f32,
-}
+import chorama::core::tonemap::{TonemappingBlock, reinhard_tonemapping, hable_tonemapping, aces_filmic_tonemapping, agx_tonemapping, khronos_pbr_neutral_tonemapping};
 
 @group(0) @binding(0) var<uniform> tonemapping: TonemappingBlock;
 @group(0) @binding(1) var mainTexture: texture_2d<f32>;

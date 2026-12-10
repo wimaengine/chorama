@@ -1,3 +1,10 @@
+struct TonemappingBlock {
+  exposure: f32,
+  saturation: f32,
+  contrast_amount: f32,
+  brightness: f32,
+}
+
 fn reinhard_tonemapping(color: vec3f) -> vec3f {
   return color / (color + vec3f(1.0));
 }
