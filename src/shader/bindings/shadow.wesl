@@ -1,6 +1,7 @@
 import constants::MAX_SHADOW_CASTERS;
-import package::core::camera::Camera;
-import package::core::shadow::{Shadow, cube_face_uv, cube_direction};
+import chorama::core::camera::Camera;
+import chorama::core::shadow::Shadow;
+import chorama::core::texture::{cube_face_uv, cube_direction};
 
 @group(0) @binding(11) var<uniform> shadow_casters: array<Shadow, MAX_SHADOW_CASTERS>;
 @group(0) @binding(16) var shadow_atlas: texture_2d_array<f32>;
