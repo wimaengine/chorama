@@ -1,12 +1,9 @@
 import chorama::bindings::view::camera;
 import chorama::core::math::map_to_index_2d;
-import chorama::core::mesh::{MeshInstance, get_skin_bone, get_morph_weight};
-
-@group(2) @binding(0) var<uniform> mesh_instance: MeshInstance;
-@if(SKINNED) @group(0) @binding(5) var bone_transforms: texture_2d_array<f32>;
-@if(SKINNED) @group(0) @binding(6) var bone_transforms_sampler: sampler;
-@if(MORPH_TARGETS) @group(3) @binding(0) var morph_targets: texture_2d_array<f32>;
-@if(MORPH_TARGETS) @group(3) @binding(1) var morph_targets_sampler: sampler;
+import chorama::core::mesh::{get_skin_bone, get_morph_weight};
+import chorama::bindings::mesh::mesh_instance;
+@if(SKINNED) import chorama::bindings::mesh::{bone_transforms, bone_transforms_sampler};
+@if(MORPH_TARGETS) import chorama::bindings::mesh::{morph_targets, morph_targets_sampler};
 
 struct VertexOutput {
   @builtin(position) position: vec4f,
