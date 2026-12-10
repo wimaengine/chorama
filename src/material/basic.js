@@ -1,7 +1,7 @@
 import { Material } from "./material.js"
 import { AlphaMaskMode, OpaqueMode } from "./alphablend.js"
 import { Color } from "../math/index.js"
-import { basicVertexWesl, basicFragmentWesl, basicPrepassFragmentWesl } from "../shader/index.js"
+import { basicVertex, basicFragment, basicPrepassFragment } from "../shader/index.js"
 import { Texture } from "../texture/index.js"
 import { Sampler } from "../texture/sampler.js"
 import { ShaderSourceType } from "../core/shader.js"
@@ -47,7 +47,7 @@ export class BasicMaterial extends Material {
    * @returns {[string, ShaderSourceType]}
    */
   vertex() {
-    return [basicVertexWesl, ShaderSourceType.WESL]
+    return [basicVertex, ShaderSourceType.WESL]
   }
 
   /**
@@ -55,7 +55,7 @@ export class BasicMaterial extends Material {
    * @returns {[string, ShaderSourceType]}
    */
   fragment() {
-    return [basicFragmentWesl, ShaderSourceType.WESL]
+    return [basicFragment, ShaderSourceType.WESL]
   }
 
   /**
@@ -63,7 +63,7 @@ export class BasicMaterial extends Material {
    * @returns {[string, ShaderSourceType]}
    */
   prepassFragment() {
-    return [basicPrepassFragmentWesl, ShaderSourceType.WESL]
+    return [basicPrepassFragment, ShaderSourceType.WESL]
   }
 
   /**

@@ -1,6 +1,6 @@
 import { Material } from "./material.js"
 import { OpaqueMode } from "./alphablend.js"
-import { basicVertexWesl, normalFragmentWesl, normalPrepassWesl} from "../shader/index.js"
+import { basicVertex, normalFragment, normalPrepass} from "../shader/index.js"
 import { ShaderSourceType } from "../core/shader.js"
 
 export class NormalMaterial extends Material {
@@ -19,7 +19,7 @@ export class NormalMaterial extends Material {
    * @returns {[string, ShaderSourceType]}
    */
   vertex() {
-    return [basicVertexWesl, ShaderSourceType.WESL]
+    return [basicVertex, ShaderSourceType.WESL]
   }
 
   /**
@@ -27,7 +27,7 @@ export class NormalMaterial extends Material {
    * @returns {[string, ShaderSourceType]}
    */
   fragment() {
-    return [normalFragmentWesl, ShaderSourceType.WESL]
+    return [normalFragment, ShaderSourceType.WESL]
   }
 
   /**
@@ -35,7 +35,7 @@ export class NormalMaterial extends Material {
    * @returns {[string, ShaderSourceType]}
    */
   prepassFragment() {
-    return [normalPrepassWesl, ShaderSourceType.WESL]
+    return [normalPrepass, ShaderSourceType.WESL]
   }
 
   /**

@@ -9,7 +9,7 @@ import { CullFace, PrimitiveTopology, TextureFormat } from "../../../constants/i
 import { assert } from "../../../utils/index.js"
 import { Texture2DPool } from "../RenderTarget2DPool.js"
 import { CameraColorTargets, CanvasBlitPipeline } from "../resources/index.js"
-import { blitFragmentWesl, fullscreenVertexWesl } from "../../../shader/index.js"
+import { blitFragment, fullscreenVertex } from "../../../shader/index.js"
 
 export class CanvasBlitNode {
   subgraph() {
@@ -197,13 +197,13 @@ function getCanvasBlitPipeline(device, renderer, pipelineState, format) {
   }
 
   const vertexShader = new Shader({
-    source: fullscreenVertexWesl,
+    source: fullscreenVertex,
     sourceType: ShaderSourceType.WESL,
     defines: new Map(renderer.defines),
     includes: new Map(renderer.includes)
   })
   const fragmentShader = new Shader({
-    source: blitFragmentWesl,
+    source: blitFragment,
     sourceType: ShaderSourceType.WESL,
     defines: new Map(renderer.defines),
     includes: new Map(renderer.includes)

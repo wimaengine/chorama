@@ -52,7 +52,7 @@ class ShieldMaterial extends Material {
    * @returns {[string, ShaderSourceType]}
    */
   vertex() {
-    return [basicVertex, ShaderSourceType.GLSL]
+    return [basicVertex, ShaderSourceType.WESL]
   }
 
   /**
@@ -61,35 +61,34 @@ class ShieldMaterial extends Material {
    */
   fragment() {
     return [`
-      in vec3 v_normal;
-      in vec3 cam_direction;
+      struct ShieldMaterial { color: vec4f, }
+      @group(1) @binding(0) var<uniform> material: ShieldMaterial;
+      @group(0) @binding(12) var pre_pass_depth: texture_2d<f32>;
+      @group(0) @binding(13) var pre_pass_depth_sampler: sampler;
 
-      uniform MaterialBlock {
-        vec4 color;
-      };
-      uniform sampler2D pre_pass_depth;
+      @fragment
+      fn main(
+        @builtin(position) frag_position: vec4f,
+        @location(4) v_normal: vec3f,
+        @location(6) cam_direction: vec3f,
+      ) -> @location(0) vec4f {
+        let normal = normalize(v_normal);
+        let view_direction = normalize(cam_direction);
+        let rim = pow(1.0 - abs(dot(normal, view_direction)), 5.0);
+        let scanline = 0.85 + 0.15 * sin(frag_position.y * 0.08);
 
-      out vec4 fragment_color;
+        // Compare against opaque scene depth to light contact edges.
+        let dimensions = vec2f(textureDimensions(pre_pass_depth));
+        let screen_uv = frag_position.xy / dimensions;
+        let scene_depth = textureSample(pre_pass_depth, pre_pass_depth_sampler, screen_uv).r;
+        let depth_delta = abs(scene_depth - frag_position.z);
+        let intersection = 1.0 - smoothstep(0.002, 0.018, depth_delta);
 
-      void main() {
-        vec3 normal = normalize(v_normal);
-        vec3 view_direction = normalize(cam_direction);
-        float rim = pow(1.0 - abs(dot(normal, view_direction)), 5.0);
-        float scanline = 0.85 + 0.15 * sin(gl_FragCoord.y * 0.08);
-
-        // The camera prepass stores the opaque scene depth in the shared view
-        // bind group. Compare it with this shield fragment to light contact
-        // edges where the shield intersects the Sponza geometry.
-        vec2 screen_uv = gl_FragCoord.xy / vec2(textureSize(pre_pass_depth, 0));
-        float scene_depth = texture(pre_pass_depth, screen_uv).r;
-        float depth_delta = abs(scene_depth - gl_FragCoord.z);
-        float intersection = 1.0 - smoothstep(0.002, 0.018, depth_delta);
-
-        vec3 glow = color.rgb * (0.22 + rim * 1.8 + intersection * 2.8) * scanline;
-        float opacity = color.a * (0.12 + rim * 0.88 + intersection * 1.4);
-        fragment_color = vec4(glow, opacity);
+        let glow = material.color.rgb * (0.22 + rim * 1.8 + intersection * 2.8) * scanline;
+        let opacity = material.color.a * (0.12 + rim * 0.88 + intersection * 1.4);
+        return vec4f(glow, opacity);
       }
-    `, ShaderSourceType.GLSL]
+    `, ShaderSourceType.WESL]
   }
 
   // Transparent objects are omitted from the opaque prepass, but the method
@@ -99,7 +98,7 @@ class ShieldMaterial extends Material {
    * @returns {[string, ShaderSourceType]}
    */
   prepassFragment() {
-    return [depthPrepassFragment, ShaderSourceType.GLSL]
+    return [depthPrepassFragment, ShaderSourceType.WESL]
   }
 
   /**

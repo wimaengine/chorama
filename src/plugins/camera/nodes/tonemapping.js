@@ -6,7 +6,7 @@ import { CanvasTarget } from "../../../rendertarget/index.js"
 import { CompareFunction, MeshVertexLayout, Shader, ShaderSourceType } from "../../../core/index.js"
 import { CullFace, PrimitiveTopology, TextureFormat } from "../../../constants/index.js"
 import { assert } from "../../../utils/index.js"
-import { fullscreenVertexWesl, tonemappingFragmentWesl } from "../../../shader/index.js"
+import { fullscreenVertex, tonemappingFragment } from "../../../shader/index.js"
 import { CameraColorTargets, TonemappingPipeline, TonemappingUniform } from "../resources/index.js"
 
 export class TonemappingNode {
@@ -118,13 +118,13 @@ function getTonemappingPipeline(device, renderer, pipelineState, toneMapping) {
   }
 
   const vertexShader = new Shader({
-    source: fullscreenVertexWesl,
+    source: fullscreenVertex,
     sourceType: ShaderSourceType.WESL,
     defines: new Map(renderer.defines),
     includes: new Map(renderer.includes)
   })
   const fragmentShader = new Shader({
-    source: tonemappingFragmentWesl,
+    source: tonemappingFragment,
     sourceType: ShaderSourceType.WESL,
     defines: new Map(renderer.defines),
     includes: new Map(renderer.includes)

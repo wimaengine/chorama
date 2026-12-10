@@ -3,7 +3,7 @@ import { CompareFunction, MeshVertexLayout, Shader, ShaderSourceType } from "../
 import { CullFace, PrimitiveTopology, TextureFormat } from "../../../constants/index.js"
 import { snapUp } from "../../../math/index.js"
 import { View } from "../../../renderer/index.js"
-import { fogFragmentWesl, fullscreenVertexWesl } from "../../../shader/index.js"
+import { fogFragment, fullscreenVertex } from "../../../shader/index.js"
 import { FogUniform } from "./foguniform.js"
 
 export class FogPipeline {
@@ -116,13 +116,13 @@ export class FogPipeline {
  */
 function createFogPipeline(device, renderer, bindGroupLayout) {
   const vertexShader = new Shader({
-    source: fullscreenVertexWesl,
+    source: fullscreenVertex,
     sourceType: ShaderSourceType.WESL,
     defines: new Map(renderer.defines),
     includes: new Map(renderer.includes)
   })
   const fragmentShader = new Shader({
-    source: fogFragmentWesl,
+    source: fogFragment,
     sourceType: ShaderSourceType.WESL,
     defines: new Map(renderer.defines),
     includes: new Map(renderer.includes)

@@ -1,5 +1,5 @@
 import { CullFace, FrontFaceDirection } from "../constants/others.js"
-import { basicVertexWesl } from "../shader/index.js"
+import { basicVertex } from "../shader/index.js"
 import { Sampler, Texture } from "../texture/index.js"
 import { abstractClass, abstractMethod } from "../utils/index.js"
 import { ShaderSourceType } from "../core/shader.js"
@@ -25,7 +25,7 @@ export class RawMaterial {
    * @returns {[string, ShaderSourceType]}
    */
   vertex() {
-    return [basicVertexWesl, ShaderSourceType.WESL]
+    return [basicVertex, ShaderSourceType.WESL]
   }
 
   /**

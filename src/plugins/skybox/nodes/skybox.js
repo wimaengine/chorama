@@ -2,7 +2,7 @@ import { CompareFunction, MeshVertexLayout, Shader, ShaderSourceType } from "../
 import { CullFace, PrimitiveTopology, TextureFormat } from "../../../constants/index.js"
 import { Camera, Object3D, SkyBox } from "../../../objects/index.js"
 import { NonMeshRenderItem, ViewBindGroups, Views } from "../../../renderer/index.js"
-import { fullscreenVertexWesl, skyboxFragmentWesl } from "../../../shader/index.js"
+import { fullscreenVertex, skyboxFragment } from "../../../shader/index.js"
 import { assert } from "../../../utils/index.js"
 import { SkyboxPipeline, SkyBoxUniforms } from "../resources/index.js"
 /** @import { Texture } from "../../../texture/index.js" */
@@ -126,13 +126,13 @@ function getSkyboxRenderPipeline(device, renderer, view) {
     return skyboxPipeline.pipelineId
   }
   const vertexShader = new Shader({
-    source: fullscreenVertexWesl,
+    source: fullscreenVertex,
     sourceType: ShaderSourceType.WESL,
     defines: new Map(globalDefines),
     includes: new Map(includes)
   })
   const fragmentShader = new Shader({
-    source: skyboxFragmentWesl,
+    source: skyboxFragment,
     sourceType: ShaderSourceType.WESL,
     defines: new Map(globalDefines),
     includes: new Map(includes)

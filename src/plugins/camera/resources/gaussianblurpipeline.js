@@ -2,7 +2,7 @@
 import { CompareFunction, MeshVertexLayout, Shader, ShaderSourceType } from "../../../core/index.js"
 import { CullFace, PrimitiveTopology, TextureFormat } from "../../../constants/index.js"
 import { assertTrue } from "../../../utils/index.js"
-import { gaussianblurFragmentWesl, fullscreenVertexWesl } from "../../../shader/index.js"
+import { gaussianblurFragment, fullscreenVertex } from "../../../shader/index.js"
 
 export class GaussianBlurPipeline {
   /**
@@ -89,13 +89,13 @@ export class GaussianBlurPipeline {
  */
 function createGaussianBlurPipeline(device, renderer, bindGroupLayout, define, tapCount) {
   const vertexShader = new Shader({
-    source: fullscreenVertexWesl,
+    source: fullscreenVertex,
     sourceType: ShaderSourceType.WESL,
     defines: new Map(renderer.defines),
     includes: new Map(renderer.includes)
   })
   const fragmentShader = new Shader({
-    source: gaussianblurFragmentWesl,
+    source: gaussianblurFragment,
     sourceType: ShaderSourceType.WESL,
     defines: new Map(renderer.defines),
     includes: new Map(renderer.includes)
