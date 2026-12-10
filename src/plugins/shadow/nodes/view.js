@@ -150,7 +150,6 @@ function buildDirectionalShadowPass(light, shadowMap, views, cameraView, shadowI
     view,
     near: shadow.near,
     far: shadow.far,
-    tag: DirectionalLight.name,
     object: light,
     renderMask: light.renderMask
   }))
@@ -200,7 +199,6 @@ function buildCascadedDirectionalShadowPass(light, shadow, shadowMap, views, cam
       view: fitted.view,
       near: fitted.near,
       far: fitted.far,
-      tag: DirectionalLight.name,
       object: light,
       renderMask: light.renderMask
     }))
@@ -406,7 +404,6 @@ function buildSpotShadowPass(light, shadowMap, views, shadowItems) {
     view: viewMatrix,
     near: shadow.near,
     far: light.range || 1000,
-    tag: SpotLight.name,
     object: light,
     renderMask: light.renderMask
   })
@@ -480,7 +477,6 @@ function buildPointShadowPass(light, shadowMap, shadowViews, shadowItems) {
       position: light.transform.position,
       near: shadow.near,
       far: light.range || 1000,
-      tag: PointLight.name,
       object: light,
       renderMask: light.renderMask
     }))

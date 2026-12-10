@@ -22,7 +22,7 @@ export class SkyBoxNode {
     assert(views, "Views resource missing")
 
     for (const view of views.items()) {
-      if (view.tag !== Camera.name) {
+      if (!(view.object instanceof Camera)) {
         continue
       }
 

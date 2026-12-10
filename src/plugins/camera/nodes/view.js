@@ -86,7 +86,6 @@ export class CameraViewNode {
           projection: object.projection.asProjectionMatrix(object.near, object.far),
           view: object.view,
           position,
-          tag: Camera.name,
           object,
           renderMask: object.renderMask
         })

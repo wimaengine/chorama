@@ -114,10 +114,6 @@ export class View {
   far
 
   /**
-   * @type {string}
-   */
-  tag
-  /**
    * Render mask used to filter visible objects for this view.
    * @type {RenderMask}
    */
@@ -146,7 +142,6 @@ export class View {
     view,
     near,
     far,
-    tag,
     object,
     renderMask = new RenderMask()
   }) {
@@ -167,7 +162,6 @@ export class View {
     this.depthMipmapLevel = depthMipmapLevel
     this.near = near
     this.far = far
-    this.tag = tag
     this.projectionMatrix = projection
     this.viewMatrix = view
     this.viewPosition = position
@@ -603,7 +597,6 @@ export class NonMeshRenderItem extends RenderItem {
  * @property {Matrix4} view
  * @property {number} near
  * @property {number} far
- * @property {string} tag
  * @property {Object3D} [object]
  * @property {RenderMask} [renderMask]
  */
