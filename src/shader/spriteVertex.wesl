@@ -1,4 +1,4 @@
-import chorama::core::camera::Camera;
+import chorama::bindings::view::camera;
 
 struct SpriteInstance {
   transform: mat4x4f,
@@ -8,7 +8,6 @@ struct SpriteInstance {
   alpha_cutoff: f32,
 }
 
-@group(0) @binding(0) var<uniform> camera: Camera;
 @group(2) @binding(0) var<uniform> sprite_instance: SpriteInstance;
 
 struct VertexOutput {

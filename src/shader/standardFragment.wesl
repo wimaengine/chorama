@@ -3,7 +3,8 @@ import chorama::core::light::{calculate_brightness, attenuate_punctual_light, at
 import chorama::bindings::light::{ambient_light, directional_lights, point_lights, spot_lights};
 @if(SHADOWS) import chorama::bindings::shadow::{shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
 import chorama::core::color::quick_sRGB_to_linear;
-import chorama::core::camera::Camera;
+@if(SHADOWS) import chorama::bindings::view::camera;
+import chorama::bindings::view::{diffuse_environment, diffuse_environment_sampler, specular_environment, specular_environment_sampler};
 
 struct StandardMaterial {
   color: vec4f,
@@ -82,11 +83,6 @@ struct PBRProperties {
 @group(1) @binding(21) var emissive_texture: texture_2d<f32>;
 @group(1) @binding(22) var emissive_texture_sampler: sampler;
 
-@group(0) @binding(1) var diffuse_environment: texture_cube<f32>;
-@group(0) @binding(2) var diffuse_environment_sampler: sampler;
-@group(0) @binding(3) var specular_environment: texture_cube<f32>;
-@group(0) @binding(4) var specular_environment_sampler: sampler;
-@if(SHADOWS) @group(0) @binding(0) var<uniform> camera: Camera;
 
 fn get_uv(uv: vec2f, uvb: vec2f, channel: i32, transform: mat2x3f) -> vec2f {
   var source_uv = uv;

@@ -1,5 +1,6 @@
 import chorama::core::math::linearize_depth;
-import chorama::core::camera::{Camera, reconstruct_world_position};
+import chorama::core::camera::reconstruct_world_position;
+import chorama::bindings::view::camera;
 
 struct FogBlock {
   fogColor: vec4f,
@@ -9,7 +10,6 @@ struct FogBlock {
   _padding: vec2f,
 }
 
-@group(0) @binding(0) var<uniform> camera: Camera;
 @group(0) @binding(1) var<uniform> fog: FogBlock;
 @group(0) @binding(2) var sceneTexture: texture_2d<f32>;
 @group(0) @binding(3) var sceneTexture_sampler: sampler;

@@ -1,4 +1,4 @@
-import chorama::core::camera::Camera;
+import chorama::bindings::view::camera;
 import chorama::core::math::inverse_mat4;
 
 struct SkyBoxBlock {
@@ -6,7 +6,6 @@ struct SkyBoxBlock {
   lerp: f32,
 }
 
-@group(0) @binding(0) var<uniform> camera: Camera;
 @group(1) @binding(0) var<uniform> skybox: SkyBoxBlock;
 @group(1) @binding(1) var day: texture_cube<f32>;
 @group(1) @binding(2) var day_sampler: sampler;

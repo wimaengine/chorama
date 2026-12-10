@@ -61,10 +61,10 @@ class ShieldMaterial extends Material {
    */
   fragment() {
     return [`
+      import chorama::bindings::view::{pre_pass_depth, pre_pass_depth_sampler};
+
       struct ShieldMaterial { color: vec4f, }
       @group(1) @binding(0) var<uniform> material: ShieldMaterial;
-      @group(0) @binding(12) var pre_pass_depth: texture_2d<f32>;
-      @group(0) @binding(13) var pre_pass_depth_sampler: sampler;
 
       @fragment
       fn main(

@@ -1,8 +1,7 @@
-import chorama::core::camera::Camera;
+import chorama::bindings::view::camera;
 import chorama::core::math::map_to_index_2d;
 import chorama::core::mesh::{MeshInstance, get_skin_bone, get_morph_weight};
 
-@group(0) @binding(0) var<uniform> camera: Camera;
 @group(2) @binding(0) var<uniform> mesh_instance: MeshInstance;
 @if(SKINNED) @group(0) @binding(5) var bone_transforms: texture_2d_array<f32>;
 @if(SKINNED) @group(0) @binding(6) var bone_transforms_sampler: sampler;
