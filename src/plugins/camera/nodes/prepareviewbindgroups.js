@@ -1,7 +1,7 @@
 import { Camera, CameraPrepasses } from "../../../objects/index.js"
 import { ViewBindGroups, ViewBindings, Views } from "../../../renderer/index.js"
 import { ViewUniformBuffer } from "../../../renderer/resources/index.js"
-import { EnvironmentMap, BoneTextureResource } from "../../meshmaterial/resources/index.js"
+import { EnvironmentMap } from "../../meshmaterial/resources/index.js"
 import { ShadowCasterUniformBuffer, ShadowMap, ShadowViewBindings } from "../../shadow/resources/index.js"
 import { AmbientLightUniformBuffer, DirectionalLightUniformBuffer, PointLightUniformBuffer, SpotLightUniformBuffer } from "../../light/index.js"
 import { LightViewBindings } from "../../light/index.js"
@@ -50,7 +50,6 @@ function populateCameraViewBindGroup(viewBindGroup, renderer, camera) {
   const prePassTextures = renderer.getResource(PrePassTextures)
   const environmentMap = renderer.getResource(EnvironmentMap)
   const shadowMap = renderer.getResource(ShadowMap)
-  const boneTexture = renderer.getResource(BoneTextureResource)
   const { defaults } = renderer
 
   assert(viewUniformBuffer, "ViewUniformBuffer resource missing")
@@ -108,8 +107,4 @@ function populateCameraViewBindGroup(viewBindGroup, renderer, camera) {
     }
   }
 
-  if (boneTexture) {
-    viewBindGroup.setOrReplace(ViewBindings.boneTransforms.texture, boneTexture.texture)
-    viewBindGroup.setOrReplace(ViewBindings.boneTransforms.sampler, defaults.textureNearestSampler)
-  }
 }

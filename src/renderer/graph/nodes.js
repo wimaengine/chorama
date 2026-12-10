@@ -8,6 +8,7 @@ import {
   ViewUniformBuffer
 } from "../resources/index.js"
 import { snapUp } from "../../math/index.js"
+import { BoneTextureResource } from "../../plugins/meshmaterial/resources/index.js"
 
 export class SortViewsNode {
   subgraph() {
@@ -67,10 +68,12 @@ export class PrepareMeshInstanceBindGroupsNode {
     const { renderer, renderDevice } = context
     const views = renderer.getResource(Views)
     const meshInstanceBindGroups = renderer.getResource(MeshInstanceBindGroups)
+    const boneTexture = renderer.getResource(BoneTextureResource)
     const caches = renderer.caches
 
     assert(views, "Views resource missing")
     assert(meshInstanceBindGroups, "MeshInstanceBindGroups resource missing")
+    const boneSampler = renderer.defaults.textureNearestSampler
 
     const viewItems = views.items()
 
@@ -84,12 +87,12 @@ export class PrepareMeshInstanceBindGroupsNode {
 
       const entry = meshInstanceBindGroups.getOrSet(object)
 
-      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.opaque3D)
-      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.alphaMask3D)
-      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.transparent3D)
-      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.opaque2D)
-      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.alphaMask2D)
-      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.transparent2D)
+      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.opaque3D, boneTexture?.texture, boneSampler)
+      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.alphaMask3D, boneTexture?.texture, boneSampler)
+      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.transparent3D, boneTexture?.texture, boneSampler)
+      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.opaque2D, boneTexture?.texture, boneSampler)
+      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.alphaMask2D, boneTexture?.texture, boneSampler)
+      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.transparent2D, boneTexture?.texture, boneSampler)
     }
   }
 }
@@ -102,18 +105,20 @@ export class PrepareMeshInstanceBindGroupsNode {
  * @param {import("../../caches/index.js").Caches} caches
  * @param {MeshInstanceBindGroups} meshInstanceBindGroups
  * @param {MeshInstancePhaseBindGroup} phaseState
+ * @param {import("../../texture/index.js").Texture | undefined} boneTexture
+ * @param {import("../../texture/index.js").Sampler} boneSampler
  * @returns {boolean}
  */
-export function prepareMeshInstancePhaseBindGroupState(device, caches, meshInstanceBindGroups, phaseState) {
+export function prepareMeshInstancePhaseBindGroupState(device, caches, meshInstanceBindGroups, phaseState, boneTexture, boneSampler) {
   const instanceCount = phaseState.instances.length
 
   if (instanceCount === 0) {
     return false
   }
 
+  assert(boneTexture, "BoneTextureResource missing")
   phaseState.reserve(instanceCount)
   const bindGroupLayout = meshInstanceBindGroups.getBindGroupLayout(device)
-
   for (let i = 0; i < instanceCount; i++) {
     const meshInstance = phaseState.instances[i]
 
@@ -121,7 +126,7 @@ export function prepareMeshInstancePhaseBindGroupState(device, caches, meshInsta
     phaseState.setData(i, meshInstance)
   }
 
-  phaseState.getBindGroup(device, caches, bindGroupLayout)
+  phaseState.getBindGroup(device, caches, bindGroupLayout, boneTexture, boneSampler)
 
   return true
 }

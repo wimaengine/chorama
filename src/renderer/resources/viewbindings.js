@@ -9,10 +9,6 @@ export const ViewBindings = {
     specularTexture: ViewBindGroup.texture(3, "specular_environment", "cube"),
     specularSampler: ViewBindGroup.sampler(4, "specular_environment")
   },
-  boneTransforms: {
-    texture: ViewBindGroup.texture(5, "bone_transforms", "2d-array"),
-    sampler: ViewBindGroup.sampler(6, "bone_transforms")
-  },
   depthPrePass: {
     texture: ViewBindGroup.texture(12, "pre_pass_depth", "2d"),
     sampler: ViewBindGroup.sampler(13, "pre_pass_depth")

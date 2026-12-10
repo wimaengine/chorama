@@ -10,7 +10,6 @@ import {
   ShadowMap
 } from "../resources/index.js"
 import { assert, ViewRectangle } from "../../../utils/index.js"
-import { BoneTextureResource } from "../../meshmaterial/resources/index.js"
 
 export class ShadowViewNode {
   subgraph() {
@@ -107,20 +106,12 @@ function buildShadowPass(light, shadowMap, views, cameraView, shadowItems) {
 function populateShadowViewBindGroup(viewBindGroup, renderer) {
   const viewUniformBuffer = renderer.getResource(ViewUniformBuffer)
   const shadowCasterUniform = renderer.getResource(ShadowCasterUniformBuffer)
-  const boneTexture = renderer.getResource(BoneTextureResource)
 
   assert(viewUniformBuffer, "ViewUniformBuffer resource missing")
   if (shadowCasterUniform) {
     viewBindGroup.setOrReplace(ShadowViewBindings.shadowCasterBlock, shadowCasterUniform.buffer)
   }
   viewBindGroup.setOrReplace(ViewBindings.camera, viewUniformBuffer.buffer)
-
-  if (!boneTexture) {
-    return
-  }
-
-  viewBindGroup.setOrReplace(ViewBindings.boneTransforms.texture, boneTexture.texture)
-  viewBindGroup.setOrReplace(ViewBindings.boneTransforms.sampler, renderer.defaults.textureNearestSampler)
 }
 
 /**
