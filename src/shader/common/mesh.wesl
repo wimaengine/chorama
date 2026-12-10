@@ -1,4 +1,4 @@
-import package::wesl_common::get_value_from_texture;
+import package::common::get_value_from_texture;
 
 struct MeshInstance {
   transform: mat4x4f,

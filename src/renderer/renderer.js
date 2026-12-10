@@ -87,12 +87,12 @@ export class WebGLRenderer {
       .addDependency(SortViewsNode.name, PrepareMeshInstanceBindGroupsNode.name)
 
     this.includes
-      .set("wesl_color", colorShaderLib)
-      .set("wesl_common", commonShaderLib)
-      .set("wesl_math", mathShaderLib)
-      .set("wesl_mesh", meshShaderLib)
-      .set("wesl_light", lightShaderLib)
-      .set("wesl_tonemap", tonemapShaderLib)
+      .set("color", colorShaderLib)
+      .set("common", commonShaderLib)
+      .set("math", mathShaderLib)
+      .set("mesh", meshShaderLib)
+      .set("light", lightShaderLib)
+      .set("tonemap", tonemapShaderLib)
 
     for (let i = 0; i < plugins.length; i++) {
       const plugin = /**@type {Plugin} */ (plugins[i]);

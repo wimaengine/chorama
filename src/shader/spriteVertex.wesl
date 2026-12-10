@@ -1,4 +1,4 @@
-import package::wesl_common::Camera;
+import package::common::Camera;
 
 struct SpriteInstance {
   transform: mat4x4f,

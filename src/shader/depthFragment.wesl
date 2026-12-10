@@ -1,4 +1,4 @@
-import package::wesl_math::linearize_depth;
+import package::math::linearize_depth;
 
 struct CameraParams {
   near: f32,

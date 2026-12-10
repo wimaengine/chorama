@@ -1,5 +1,5 @@
-import package::wesl_common::{Camera, map_to_index_2d};
-import package::wesl_mesh::{MeshInstance, get_skin_bone, get_morph_weight};
+import package::common::{Camera, map_to_index_2d};
+import package::mesh::{MeshInstance, get_skin_bone, get_morph_weight};
 
 @group(0) @binding(0) var<uniform> camera: Camera;
 @group(2) @binding(0) var<uniform> mesh_instance: MeshInstance;

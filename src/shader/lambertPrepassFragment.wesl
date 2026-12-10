@@ -1,4 +1,4 @@
-import package::wesl_common::octahedral_encode;
+import package::common::octahedral_encode;
 
 struct LambertMaterial {
   color: vec4f,

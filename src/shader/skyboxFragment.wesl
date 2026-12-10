@@ -1,4 +1,4 @@
-import package::wesl_common::{Camera, inverse_mat4};
+import package::common::{Camera, inverse_mat4};
 
 struct SkyBoxBlock {
   model: mat4x4f,

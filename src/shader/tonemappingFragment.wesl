@@ -1,5 +1,5 @@
-import package::wesl_color::{color_grade, quick_linear_to_sRGB};
-import package::wesl_tonemap::{reinhard_tonemapping, hable_tonemapping, aces_filmic_tonemapping, agx_tonemapping, khronos_pbr_neutral_tonemapping};
+import package::color::{color_grade, quick_linear_to_sRGB};
+import package::tonemap::{reinhard_tonemapping, hable_tonemapping, aces_filmic_tonemapping, agx_tonemapping, khronos_pbr_neutral_tonemapping};
 
 struct TonemappingBlock {
   exposure: f32,
