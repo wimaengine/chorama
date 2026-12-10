@@ -1,0 +1,6 @@
+edition = "2026_pre"
+package-manager = "npm"
+root = "./src/shader"
+
+[dependencies]
+chorama = { path = "./src/shader/core" }

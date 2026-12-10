@@ -1,4 +1,4 @@
-import package::math::linearize_depth;
+import chorama::core::math::linearize_depth;
 
 struct CameraParams {
   near: f32,

@@ -1,4 +1,4 @@
-import package::camera::Camera;
+import chorama::core::camera::Camera;
 
 struct SpriteInstance {
   transform: mat4x4f,

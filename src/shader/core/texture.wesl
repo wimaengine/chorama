@@ -1,4 +1,4 @@
-import package::math::{map_to_index_2d, map_to_index_3d};
+import package::core::math::{map_to_index_2d, map_to_index_3d};
 
 fn octahedral_encode(input_normal: vec3f) -> vec2f {
   var normal = input_normal / (abs(input_normal.x) + abs(input_normal.y) + abs(input_normal.z));

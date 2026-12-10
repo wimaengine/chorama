@@ -1,4 +1,4 @@
-import package::math::inverse_mat4;
+import package::core::math::inverse_mat4;
 
 struct Camera {
   view: mat4x4f,

@@ -62,6 +62,7 @@ export class Shader {
       weslSrc["main"] = source
       const linked = await link({
         rootModuleName: "main",
+        packageName: "chorama",
         weslSrc,
         conditions: /** @type {Record<string, boolean>} */ (Object.fromEntries(
           [...defines].filter(([, value]) => typeof value === "boolean")

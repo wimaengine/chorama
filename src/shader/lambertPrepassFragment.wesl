@@ -1,4 +1,4 @@
-import package::texture::octahedral_encode;
+import chorama::core::texture::octahedral_encode;
 
 struct LambertMaterial {
   color: vec4f,

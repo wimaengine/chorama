@@ -1,7 +1,7 @@
 import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_SPOT_LIGHTS, MAX_SHADOW_CASTERS};
-import package::light::{AmbientLight, DirectionalLights, PointLights, SpotLights, Shadow, calculate_brightness, attenuate_punctual_light, attenuate_spot_light, shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
-import package::color::quick_sRGB_to_linear;
-import package::camera::Camera;
+import chorama::core::light::{AmbientLight, DirectionalLights, PointLights, SpotLights, Shadow, calculate_brightness, attenuate_punctual_light, attenuate_spot_light, shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
+import chorama::core::color::quick_sRGB_to_linear;
+import chorama::core::camera::Camera;
 
 struct StandardMaterial {
   color: vec4f,

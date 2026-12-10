@@ -87,13 +87,13 @@ export class WebGLRenderer {
       .addDependency(SortViewsNode.name, PrepareMeshInstanceBindGroupsNode.name)
 
     this.includes
-      .set("camera", cameraShaderLib)
-      .set("color", colorShaderLib)
-      .set("math", mathShaderLib)
-      .set("mesh", meshShaderLib)
-      .set("texture", textureShaderLib)
-      .set("light", lightShaderLib)
-      .set("tonemap", tonemapShaderLib)
+      .set("chorama::core::camera", cameraShaderLib)
+      .set("chorama::core::color", colorShaderLib)
+      .set("chorama::core::math", mathShaderLib)
+      .set("chorama::core::mesh", meshShaderLib)
+      .set("chorama::core::texture", textureShaderLib)
+      .set("chorama::core::light", lightShaderLib)
+      .set("chorama::core::tonemap", tonemapShaderLib)
 
     for (let i = 0; i < plugins.length; i++) {
       const plugin = /**@type {Plugin} */ (plugins[i]);

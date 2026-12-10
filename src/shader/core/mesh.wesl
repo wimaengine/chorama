@@ -1,4 +1,4 @@
-import package::texture::get_value_from_texture;
+import package::core::texture::get_value_from_texture;
 
 struct MeshInstance {
   transform: mat4x4f,

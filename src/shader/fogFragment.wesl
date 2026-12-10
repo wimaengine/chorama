@@ -1,5 +1,5 @@
-import package::math::linearize_depth;
-import package::camera::{Camera, reconstruct_world_position};
+import chorama::core::math::linearize_depth;
+import chorama::core::camera::{Camera, reconstruct_world_position};
 
 struct FogBlock {
   fogColor: vec4f,

@@ -1,5 +1,5 @@
-import package::color::{color_grade, quick_linear_to_sRGB};
-import package::tonemap::{reinhard_tonemapping, hable_tonemapping, aces_filmic_tonemapping, agx_tonemapping, khronos_pbr_neutral_tonemapping};
+import chorama::core::color::{color_grade, quick_linear_to_sRGB};
+import chorama::core::tonemap::{reinhard_tonemapping, hable_tonemapping, aces_filmic_tonemapping, agx_tonemapping, khronos_pbr_neutral_tonemapping};
 
 struct TonemappingBlock {
   exposure: f32,
