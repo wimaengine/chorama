@@ -1,5 +1,6 @@
-import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_SPOT_LIGHTS, MAX_SHADOW_CASTERS};
-import chorama::core::light::{AmbientLight, DirectionalLights, PointLights, SpotLights, Shadow, calculate_brightness, attenuate_punctual_light, attenuate_spot_light, shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
+import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_SPOT_LIGHTS};
+import chorama::core::light::{AmbientLight, DirectionalLights, PointLights, SpotLights, calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
+import chorama::core::shadow::{Shadow, shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
 import chorama::core::color::quick_sRGB_to_linear;
 import chorama::core::camera::Camera;
 
@@ -89,9 +90,6 @@ struct PBRProperties {
 @group(0) @binding(9) var<uniform> point_lights: PointLights;
 @group(0) @binding(10) var<uniform> spot_lights: SpotLights;
 @if(SHADOWS) @group(0) @binding(0) var<uniform> camera: Camera;
-@if(SHADOWS) @group(0) @binding(11) var<uniform> shadow_casters: array<Shadow, MAX_SHADOW_CASTERS>;
-@if(SHADOWS) @group(0) @binding(16) var shadow_atlas: texture_2d_array<f32>;
-@if(SHADOWS) @group(0) @binding(17) var shadow_atlas_sampler: sampler;
 
 fn get_uv(uv: vec2f, uvb: vec2f, channel: i32, transform: mat2x3f) -> vec2f {
   var source_uv = uv;
@@ -262,7 +260,7 @@ fn main_color(p: PBRProperties, position: vec3f, camera_direction: vec3f) -> vec
     var irradiance = light.color.rgb * light.illuminance;
     @if(SHADOWS) {
       if (light.shadow_index != -1) {
-        irradiance *= shadow_contribution_cascaded(light.shadow_index, light.shadow_cascade_count, position, input.ndotl);
+        irradiance *= shadow_contribution_cascaded(camera, light.shadow_index, light.shadow_cascade_count, position, input.ndotl);
       }
     }
     direct += direct_brdf(p, input, v, l) * irradiance;

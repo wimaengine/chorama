@@ -1,5 +1,6 @@
-import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_SPOT_LIGHTS, MAX_SHADOW_CASTERS};
-import chorama::core::light::{AmbientLight, DirectionalLights, PointLights, SpotLights, Shadow, calculate_brightness, attenuate_punctual_light, attenuate_spot_light, shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
+import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_SPOT_LIGHTS};
+import chorama::core::light::{AmbientLight, DirectionalLights, PointLights, SpotLights, calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
+import chorama::core::shadow::{Shadow, shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
 import chorama::core::camera::Camera;
 
 struct LambertMaterial {
@@ -15,9 +16,6 @@ struct LambertMaterial {
 @group(0) @binding(9) var<uniform> point_lights: PointLights;
 @group(0) @binding(10) var<uniform> spot_lights: SpotLights;
 @if(SHADOWS) @group(0) @binding(0) var<uniform> camera: Camera;
-@if(SHADOWS) @group(0) @binding(11) var<uniform> shadow_casters: array<Shadow, MAX_SHADOW_CASTERS>;
-@if(SHADOWS) @group(0) @binding(16) var shadow_atlas: texture_2d_array<f32>;
-@if(SHADOWS) @group(0) @binding(17) var shadow_atlas_sampler: sampler;
 
 fn calculate_geometric_normal(position: vec3f) -> vec3f {
   return normalize(cross(dpdx(position), dpdy(position)));
@@ -61,7 +59,7 @@ fn main(
     var irradiance = light.color.rgb * brightness * light.illuminance;
     @if(SHADOWS) {
       if (light.shadow_index != -1) {
-        irradiance *= shadow_contribution_cascaded(light.shadow_index, light.shadow_cascade_count, v_position, brightness);
+        irradiance *= shadow_contribution_cascaded(camera, light.shadow_index, light.shadow_cascade_count, v_position, brightness);
       }
     }
     total_exitance += base_color * irradiance;
