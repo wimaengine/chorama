@@ -1,7 +1,7 @@
 import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_SPOT_LIGHTS};
 import chorama::core::light::{calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
 import chorama::bindings::light::{ambient_light, directional_lights, point_lights, spot_lights};
-@if(SHADOWS) import chorama::core::shadow::{shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
+@if(SHADOWS) import chorama::bindings::shadow::{shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
 import chorama::core::color::quick_sRGB_to_linear;
 import chorama::core::camera::Camera;
 
