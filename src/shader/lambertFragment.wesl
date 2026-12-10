@@ -1,6 +1,6 @@
 import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_SPOT_LIGHTS};
 import chorama::core::light::{AmbientLight, DirectionalLights, PointLights, SpotLights, calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
-import chorama::core::shadow::{Shadow, shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
+@if(SHADOWS) import chorama::core::shadow::{shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
 import chorama::core::camera::Camera;
 
 struct LambertMaterial {

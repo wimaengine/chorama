@@ -15,18 +15,18 @@ struct Shadow {
   cascade_far: f32,
 }
 
-@if(SHADOWS) @group(0) @binding(11) var<uniform> shadow_casters: array<Shadow, MAX_SHADOW_CASTERS>;
-@if(SHADOWS) @group(0) @binding(16) var shadow_atlas: texture_2d_array<f32>;
-@if(SHADOWS) @group(0) @binding(17) var shadow_atlas_sampler: sampler;
+@group(0) @binding(11) var<uniform> shadow_casters: array<Shadow, MAX_SHADOW_CASTERS>;
+@group(0) @binding(16) var shadow_atlas: texture_2d_array<f32>;
+@group(0) @binding(17) var shadow_atlas_sampler: sampler;
 
-@if(SHADOWS) fn shadow_compare(shadow: Shadow, uv: vec2f, depth: f32, bias: f32) -> f32 {
+fn shadow_compare(shadow: Shadow, uv: vec2f, depth: f32, bias: f32) -> f32 {
   let clamped_uv = clamp(uv, shadow.offset, shadow.offset + shadow.size);
   let sampled_depth = textureSampleLevel(shadow_atlas, shadow_atlas_sampler, clamped_uv, i32(shadow.layer), 0.0).r;
   if (depth - bias > sampled_depth) { return 0.0; }
   return 1.0;
 }
 
-@if(SHADOWS) fn shadow_pcf_2d(shadow: Shadow, uv: vec2f, depth: f32, bias: f32, radius: f32) -> f32 {
+fn shadow_pcf_2d(shadow: Shadow, uv: vec2f, depth: f32, bias: f32, radius: f32) -> f32 {
   let dimensions = textureDimensions(shadow_atlas, 0);
   let step = radius / vec2f(dimensions.xy);
   var sum = 0.0;
@@ -38,7 +38,7 @@ struct Shadow {
   return sum / 9.0;
 }
 
-@if(SHADOWS) fn shadow_pcss_2d(shadow: Shadow, uv: vec2f, depth: f32, bias: f32) -> f32 {
+fn shadow_pcss_2d(shadow: Shadow, uv: vec2f, depth: f32, bias: f32) -> f32 {
   let dimensions = textureDimensions(shadow_atlas, 0);
   let step = shadow.pcss_search_radius / vec2f(dimensions.xy);
   var blocker_sum = 0.0;
@@ -60,7 +60,7 @@ struct Shadow {
   return shadow_pcf_2d(shadow, uv, depth, bias, radius);
 }
 
-@if(SHADOWS) fn shadow_contribution_2d(shadow: Shadow, position: vec3f, ndotl: f32) -> f32 {
+fn shadow_contribution_2d(shadow: Shadow, position: vec3f, ndotl: f32) -> f32 {
   let clip = shadow.space * vec4f(position, 1.0);
   let projected = clip.xyz / clip.w * 0.5 + vec3f(0.5);
   if (projected.x < 0.0 || projected.x > 1.0 || projected.y < 0.0 || projected.y > 1.0) { return 1.0; }
@@ -71,7 +71,7 @@ struct Shadow {
   return shadow_pcf_2d(shadow, uv, projected.z, bias, shadow.pcf_radius);
 }
 
-@if(SHADOWS) fn shadow_contribution_cascaded(camera: Camera, index: i32, count: i32, position: vec3f, ndotl: f32) -> f32 {
+fn shadow_contribution_cascaded(camera: Camera, index: i32, count: i32, position: vec3f, ndotl: f32) -> f32 {
   let view_depth = -(camera.view * vec4f(position, 1.0)).z;
   var cascade_index = max(count - 1, 0);
   for (var cascade = 0; cascade < count; cascade += 1) {
@@ -83,11 +83,11 @@ struct Shadow {
   return shadow_contribution_2d(shadow_casters[u32(index + cascade_index)], position, ndotl);
 }
 
-@if(SHADOWS) fn shadow_contribution_spot(index: i32, position: vec3f, ndotl: f32) -> f32 {
+fn shadow_contribution_spot(index: i32, position: vec3f, ndotl: f32) -> f32 {
   return shadow_contribution_2d(shadow_casters[u32(index)], position, ndotl);
 }
 
-@if(SHADOWS) fn cube_face_uv(direction: vec3f) -> vec3f {
+fn cube_face_uv(direction: vec3f) -> vec3f {
   let absolute_direction = abs(direction);
   if (absolute_direction.x >= absolute_direction.y && absolute_direction.x >= absolute_direction.z) {
     let face = select(1.0, 0.0, direction.x > 0.0);
@@ -104,7 +104,7 @@ struct Shadow {
   return vec3f(vec2f(x, -direction.y) / absolute_direction.z, face);
 }
 
-@if(SHADOWS) fn cube_direction(face: f32, uv: vec2f) -> vec3f {
+fn cube_direction(face: f32, uv: vec2f) -> vec3f {
   if (face == 0.0) { return normalize(vec3f(1.0, -uv.y, -uv.x)); }
   if (face == 1.0) { return normalize(vec3f(-1.0, -uv.y, uv.x)); }
   if (face == 2.0) { return normalize(vec3f(uv.x, 1.0, uv.y)); }
@@ -113,7 +113,7 @@ struct Shadow {
   return normalize(vec3f(-uv.x, -uv.y, -1.0));
 }
 
-@if(SHADOWS) fn cube_map_depth(index: i32, direction: vec3f, near: f32, far: f32) -> f32 {
+fn cube_map_depth(index: i32, direction: vec3f, near: f32, far: f32) -> f32 {
   let face_uv = cube_face_uv(direction);
   let shadow = shadow_casters[u32(index) + u32(face_uv.z)];
   let uv = shadow.offset + (face_uv.xy * 0.5 + vec2f(0.5)) * shadow.size;
@@ -125,7 +125,7 @@ struct Shadow {
   return view_depth / (scale * far);
 }
 
-@if(SHADOWS) fn shadow_pcf_cube(index: i32, direction: vec3f, current_depth: f32, bias: f32, radius: f32, near: f32, far: f32) -> f32 {
+fn shadow_pcf_cube(index: i32, direction: vec3f, current_depth: f32, bias: f32, radius: f32, near: f32, far: f32) -> f32 {
   let face_uv = cube_face_uv(direction);
   let shadow = shadow_casters[u32(index) + u32(face_uv.z)];
   let dimensions = textureDimensions(shadow_atlas, 0);
@@ -141,7 +141,7 @@ struct Shadow {
   return sum / 9.0;
 }
 
-@if(SHADOWS) fn shadow_pcss_cube(index: i32, direction: vec3f, current_depth: f32, bias: f32, near: f32, far: f32) -> f32 {
+fn shadow_pcss_cube(index: i32, direction: vec3f, current_depth: f32, bias: f32, near: f32, far: f32) -> f32 {
   let face_uv = cube_face_uv(direction);
   let shadow = shadow_casters[u32(index) + u32(face_uv.z)];
   let dimensions = textureDimensions(shadow_atlas, 0);
@@ -165,7 +165,7 @@ struct Shadow {
   return shadow_pcf_cube(index, direction, current_depth, bias, radius, near, far);
 }
 
-@if(SHADOWS) fn shadow_contribution_cube(index: i32, position: vec3f, ndotl: f32) -> f32 {
+fn shadow_contribution_cube(index: i32, position: vec3f, ndotl: f32) -> f32 {
   let first_shadow = shadow_casters[u32(index)];
   let direction = position - first_shadow.space[3].xyz;
   let cube = cube_face_uv(direction);
