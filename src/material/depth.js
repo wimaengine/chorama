@@ -1,6 +1,6 @@
 import { Material } from "./material.js"
 import { OpaqueMode } from "./alphablend.js"
-import { basicVertex, depthFragment, depthPrepassFragment } from "../shader/index.js"
+import { basicVertexWesl, depthFragmentWesl, depthPrepassFragmentWesl } from "../shader/index.js"
 import { Texture } from "../texture/index.js"
 import { Sampler } from "../texture/sampler.js"
 import { TextureFilter } from "../constants/texture.js"
@@ -46,7 +46,7 @@ export class DepthMaterial extends Material {
    * @returns {[string, ShaderSourceType]}
    */
   vertex() {
-    return [basicVertex, ShaderSourceType.GLSL]
+    return [basicVertexWesl, ShaderSourceType.WESL]
   }
 
   /**
@@ -54,7 +54,7 @@ export class DepthMaterial extends Material {
    * @returns {[string, ShaderSourceType]}
    */
   fragment() {
-    return [depthFragment, ShaderSourceType.GLSL]
+    return [depthFragmentWesl, ShaderSourceType.WESL]
   }
 
   /**
@@ -62,7 +62,7 @@ export class DepthMaterial extends Material {
    * @returns {[string, ShaderSourceType]}
    */
   prepassFragment() {
-    return [depthPrepassFragment, ShaderSourceType.GLSL]
+    return [depthPrepassFragmentWesl, ShaderSourceType.WESL]
   }
 
   /**

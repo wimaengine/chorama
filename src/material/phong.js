@@ -1,7 +1,7 @@
 import { Material } from "./material.js"
 import { AlphaMaskMode, OpaqueMode } from "./alphablend.js"
 import { Color } from "../math/index.js"
-import { basicVertex, phongFragment, phongPrepassFragment } from "../shader/index.js"
+import { basicVertexWesl, phongFragmentWesl, phongPrepassFragmentWesl } from "../shader/index.js"
 import { Sampler, Texture } from "../texture/index.js"
 import { ShaderSourceType } from "../core/shader.js"
 
@@ -48,7 +48,7 @@ export class PhongMaterial extends Material {
    * @returns {[string, ShaderSourceType]}
    */
   vertex() {
-    return [basicVertex, ShaderSourceType.GLSL]
+    return [basicVertexWesl, ShaderSourceType.WESL]
   }
 
   /**
@@ -56,7 +56,7 @@ export class PhongMaterial extends Material {
    * @returns {[string, ShaderSourceType]}
    */
   fragment() {
-    return [phongFragment, ShaderSourceType.GLSL]
+    return [phongFragmentWesl, ShaderSourceType.WESL]
   }
 
   /**
@@ -64,7 +64,7 @@ export class PhongMaterial extends Material {
    * @returns {[string, ShaderSourceType]}
    */
   prepassFragment() {
-    return [phongPrepassFragment, ShaderSourceType.GLSL]
+    return [phongPrepassFragmentWesl, ShaderSourceType.WESL]
   }
 
   /**

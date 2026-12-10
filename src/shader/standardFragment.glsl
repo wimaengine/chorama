@@ -500,6 +500,13 @@ void main() {
   }
 #endif
 
+#ifdef ALPHA_TRANSPARENT_MODE
+  float output_opacity = pbr_properties.opacity;
+#else
+  float output_opacity = 1.0;
+#endif
+  pbr_properties.opacity = output_opacity;
+
 #ifdef UNLIT
   fragment_color = calculate_unlit_color(pbr_properties);
 #else

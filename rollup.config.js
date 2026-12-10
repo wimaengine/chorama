@@ -32,8 +32,21 @@ function glsl() {
   }
 }
 
+function wesl() {
+  return {
+    name: "wesl",
+    load(id) {
+      if (!id.endsWith(".wesl")) {
+        return null
+      }
+      return `export default ${JSON.stringify(readFileSync(id, "utf8"))}`
+    }
+  }
+}
+
 const plugins = [
   glsl(),
+  wesl(),
   nodeResolve()
 ]
 export default [{

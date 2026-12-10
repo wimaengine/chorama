@@ -3,13 +3,13 @@
 import { Camera } from "../../../objects/index.js"
 import { View, Views } from "../../../renderer/index.js"
 import { CanvasTarget, ImageRenderTarget } from "../../../rendertarget/index.js"
-import { CompareFunction, MeshVertexLayout, Shader } from "../../../core/index.js"
+import { CompareFunction, MeshVertexLayout, Shader, ShaderSourceType } from "../../../core/index.js"
 import { getMipLevelSize } from "../../../core/webgl/utils.js"
 import { CullFace, PrimitiveTopology, TextureFormat } from "../../../constants/index.js"
 import { assert } from "../../../utils/index.js"
 import { Texture2DPool } from "../RenderTarget2DPool.js"
 import { CameraColorTargets, CanvasBlitPipeline } from "../resources/index.js"
-import { blitFragment, fullscreenVertex } from "../../../shader/index.js"
+import { blitFragmentWesl, fullscreenVertexWesl } from "../../../shader/index.js"
 
 export class CanvasBlitNode {
   subgraph() {
@@ -197,12 +197,14 @@ function getCanvasBlitPipeline(device, renderer, pipelineState, format) {
   }
 
   const vertexShader = new Shader({
-    source: fullscreenVertex,
+    source: fullscreenVertexWesl,
+    sourceType: ShaderSourceType.WESL,
     defines: new Map(renderer.defines),
     includes: new Map(renderer.includes)
   })
   const fragmentShader = new Shader({
-    source: blitFragment,
+    source: blitFragmentWesl,
+    sourceType: ShaderSourceType.WESL,
     defines: new Map(renderer.defines),
     includes: new Map(renderer.includes)
   })

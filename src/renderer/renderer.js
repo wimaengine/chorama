@@ -1,6 +1,6 @@
 import { WebGLRenderDevice } from "../core/index.js"
 import { Object2D, Object3D, ObjectBase } from "../objects/index.js"
-import { colorShaderLib, commonShaderLib, lightShaderLib, mathShaderLib, meshShaderLib, tonemapShaderLib } from "../shader/index.js"
+import { colorShaderLib, commonShaderLib, lightShaderLib, mathShaderLib, meshShaderLib, tonemapShaderLib, weslColorShaderLib, weslCommonShaderLib, weslLightShaderLib, weslMathShaderLib, weslMeshShaderLib, weslTonemapShaderLib } from "../shader/index.js"
 import { Sampler, Texture } from "../texture/index.js"
 import { TextureFilter, TextureType } from "../constants/index.js"
 import { assert } from '../utils/index.js'
@@ -93,6 +93,12 @@ export class WebGLRenderer {
       .set("mesh", meshShaderLib)
       .set("math", mathShaderLib)
       .set("tonemap", tonemapShaderLib)
+      .set("wesl_color", weslColorShaderLib)
+      .set("wesl_common", weslCommonShaderLib)
+      .set("wesl_math", weslMathShaderLib)
+      .set("wesl_mesh", weslMeshShaderLib)
+      .set("wesl_light", weslLightShaderLib)
+      .set("wesl_tonemap", weslTonemapShaderLib)
 
     for (let i = 0; i < plugins.length; i++) {
       const plugin = /**@type {Plugin} */ (plugins[i]);

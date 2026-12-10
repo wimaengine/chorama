@@ -1,8 +1,8 @@
-import { BlendParams, CompareFunction, MeshVertexLayout, Shader } from "../../../core/index.js"
+import { BlendParams, CompareFunction, MeshVertexLayout, Shader, ShaderSourceType } from "../../../core/index.js"
 import { CullFace, PrimitiveTopology, TextureFormat } from "../../../constants/index.js"
 import { Camera } from "../../../objects/index.js"
 import { ViewBindGroups, Views } from "../../../renderer/index.js"
-import { spriteFragment, spriteVertex } from "../../../shader/index.js"
+import { spriteFragmentWesl, spriteVertexWesl } from "../../../shader/index.js"
 import { assert } from "../../../utils/index.js"
 import { SpriteBindGroups, SpriteInstanceBindGroups, SpritePipelines } from "../resources/index.js"
 
@@ -96,12 +96,14 @@ function createPipeline(
   transparent
 ) {
   const vertexShader = new Shader({
-    source: spriteVertex,
+    source: spriteVertexWesl,
+    sourceType: ShaderSourceType.WESL,
     defines: new Map(renderer.defines),
     includes: new Map(renderer.includes)
   })
   const fragmentShader = new Shader({
-    source: spriteFragment,
+    source: spriteFragmentWesl,
+    sourceType: ShaderSourceType.WESL,
     defines: new Map(renderer.defines),
     includes: new Map(renderer.includes)
   })

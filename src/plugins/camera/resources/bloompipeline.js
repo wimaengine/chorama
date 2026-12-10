@@ -1,7 +1,7 @@
 /** @import { WebGLRenderDevice } from "../../../core/index.js" */
-import { CompareFunction, MeshVertexLayout, Shader } from "../../../core/index.js"
+import { CompareFunction, MeshVertexLayout, Shader, ShaderSourceType } from "../../../core/index.js"
 import { CullFace, PrimitiveTopology, TextureFormat } from "../../../constants/index.js"
-import { bloomFragment, fullscreenVertex } from "../../../shader/index.js"
+import { bloomFragmentWesl, fullscreenVertexWesl } from "../../../shader/index.js"
 import { BloomUniform } from "./bloomuniform.js"
 
 export class BloomPipeline {
@@ -196,12 +196,14 @@ export class BloomPipeline {
  */
 function createBloomPipeline(device, renderer, bindGroupLayout, define) {
   const vertexShader = new Shader({
-    source: fullscreenVertex,
+    source: fullscreenVertexWesl,
+    sourceType: ShaderSourceType.WESL,
     defines: new Map(renderer.defines),
     includes: new Map(renderer.includes)
   })
   const fragmentShader = new Shader({
-    source: bloomFragment,
+    source: bloomFragmentWesl,
+    sourceType: ShaderSourceType.WESL,
     defines: new Map(renderer.defines),
     includes: new Map(renderer.includes)
   })

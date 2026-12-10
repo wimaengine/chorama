@@ -37,5 +37,9 @@ void main(){
     discard;
   }
 #endif
-  fragment_color = vec4(base_color, opacity);
+  float output_opacity = 1.0;
+#ifdef ALPHA_TRANSPARENT_MODE
+  output_opacity = opacity;
+#endif
+  fragment_color = vec4(base_color, output_opacity);
 }

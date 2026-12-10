@@ -68,6 +68,10 @@ void main(){
     discard;
   }
 #endif
+  float output_opacity = 1.0;
+#ifdef ALPHA_TRANSPARENT_MODE
+  output_opacity = opacity;
+#endif
   int directional_light_count = min(directional_lights.count,MAX_DIRECTIONAL_LIGHTS);
   int point_light_count = min(point_lights.count,MAX_POINT_LIGHTS);
   int spot_light_count = min(spot_lights.count,MAX_SPOT_LIGHTS);
@@ -144,5 +148,5 @@ void main(){
   vec3 ambient = base_color * ambient_light.color.rgb * ambient_light.intensity;
   vec3 final_color = ambient + total_exitance;
   
-  fragment_color = vec4(final_color, opacity);
+  fragment_color = vec4(final_color, output_opacity);
 }

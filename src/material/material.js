@@ -132,6 +132,10 @@ export class Material extends RawMaterial {
     } else {
       descriptor.fragment?.source?.defines.delete("ALPHA_MASK_MODE")
     }
+
+    if (isTransparent) {
+      descriptor.fragment?.source?.defines.set("ALPHA_TRANSPARENT_MODE", true)
+    }
   }
 }
 

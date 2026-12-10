@@ -3,3 +3,7 @@ declare module "*.glsl" {
 
   export default source;
 }
+declare module "*.wesl" {
+  const source: string
+  export default source
+}

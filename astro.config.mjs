@@ -17,13 +17,27 @@ function glsl() {
   };
 }
 
+function wesl() {
+  return {
+    name: "wesl",
+    enforce: "pre",
+    load(id) {
+      if (!id.endsWith(".wesl")) {
+        return null;
+      }
+
+      return `export default ${JSON.stringify(readFileSync(id, "utf8"))}`;
+    },
+  };
+}
+
 export default defineConfig({
   output: "static",
   compressHTML: true,
   publicDir: "./assets",
   outDir: "./website",
   vite: {
-    plugins: [glsl()],
+    plugins: [glsl(), wesl()],
   },
   integrations: [website({
     guideRoute: "/guide",

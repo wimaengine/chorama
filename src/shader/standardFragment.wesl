@@ -1,0 +1,351 @@
+import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_SPOT_LIGHTS, MAX_SHADOW_CASTERS};
+import package::wesl_light::{AmbientLight, DirectionalLights, PointLights, SpotLights, Shadow, calculate_brightness, attenuate_punctual_light, attenuate_spot_light, shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
+import package::wesl_color::quick_sRGB_to_linear;
+import package::wesl_common::Camera;
+
+struct StandardMaterial {
+  color: vec4f,
+  metallic: f32,
+  roughness: f32,
+  ambient_occlusion_strength: f32,
+  emissive_color: vec3f,
+  emissive_intensity: f32,
+  reflection_strength: f32,
+  transmission: f32,
+  thickness: f32,
+  ior: f32,
+  uv_channels: i32,
+  alpha_cutoff: f32,
+  clearcoat_factor: f32,
+  clearcoat_roughness_factor: f32,
+  clearcoat_normal_scale: f32,
+  main_texture_transform: mat2x3f,
+  normal_texture_transform: mat2x3f,
+  metallic_texture_transform: mat2x3f,
+  roughness_texture_transform: mat2x3f,
+  occlusion_texture_transform: mat2x3f,
+  emissive_texture_transform: mat2x3f,
+  transmission_texture_transform: mat2x3f,
+  thickness_texture_transform: mat2x3f,
+  clearcoat_texture_transform: mat2x3f,
+  clearcoat_roughness_texture_transform: mat2x3f,
+  clearcoat_normal_texture_transform: mat2x3f,
+}
+
+struct PBRInput {
+  ndotv: f32,
+  ndotl: f32,
+  ndoth: f32,
+  hdotv: f32,
+}
+
+struct PBRProperties {
+  normal: vec3f,
+  albedo: vec3f,
+  emissive: vec3f,
+  opacity: f32,
+  metallic: f32,
+  roughness: f32,
+  ambient_occlusion: f32,
+  reflection_strength: f32,
+  transmission: f32,
+  thickness: f32,
+  ior: f32,
+  clearcoat_normal: vec3f,
+  clearcoat: f32,
+  clearcoat_roughness: f32,
+}
+
+@group(1) @binding(0) var<uniform> material: StandardMaterial;
+@group(1) @binding(1) var mainTexture: texture_2d<f32>;
+@group(1) @binding(2) var mainTexture_sampler: sampler;
+@group(1) @binding(3) var normal_texture: texture_2d<f32>;
+@group(1) @binding(4) var normal_texture_sampler: sampler;
+@group(1) @binding(5) var metallic_texture: texture_2d<f32>;
+@group(1) @binding(6) var metallic_texture_sampler: sampler;
+@group(1) @binding(7) var roughness_texture: texture_2d<f32>;
+@group(1) @binding(8) var roughness_texture_sampler: sampler;
+@group(1) @binding(9) var transmission_texture: texture_2d<f32>;
+@group(1) @binding(10) var transmission_texture_sampler: sampler;
+@group(1) @binding(11) var thickness_texture: texture_2d<f32>;
+@group(1) @binding(12) var thickness_texture_sampler: sampler;
+@group(1) @binding(13) var clearcoat_texture: texture_2d<f32>;
+@group(1) @binding(14) var clearcoat_texture_sampler: sampler;
+@group(1) @binding(15) var clearcoat_roughness_texture: texture_2d<f32>;
+@group(1) @binding(16) var clearcoat_roughness_texture_sampler: sampler;
+@group(1) @binding(17) var clearcoat_normal_texture: texture_2d<f32>;
+@group(1) @binding(18) var clearcoat_normal_texture_sampler: sampler;
+@group(1) @binding(19) var occlusion_texture: texture_2d<f32>;
+@group(1) @binding(20) var occlusion_texture_sampler: sampler;
+@group(1) @binding(21) var emissive_texture: texture_2d<f32>;
+@group(1) @binding(22) var emissive_texture_sampler: sampler;
+
+@group(0) @binding(1) var diffuse_environment: texture_cube<f32>;
+@group(0) @binding(2) var diffuse_environment_sampler: sampler;
+@group(0) @binding(3) var specular_environment: texture_cube<f32>;
+@group(0) @binding(4) var specular_environment_sampler: sampler;
+@group(0) @binding(7) var<uniform> ambient_light: AmbientLight;
+@group(0) @binding(8) var<uniform> directional_lights: DirectionalLights;
+@group(0) @binding(9) var<uniform> point_lights: PointLights;
+@group(0) @binding(10) var<uniform> spot_lights: SpotLights;
+@if(SHADOWS) @group(0) @binding(0) var<uniform> camera: Camera;
+@if(SHADOWS) @group(0) @binding(11) var<uniform> shadow_casters: array<Shadow, MAX_SHADOW_CASTERS>;
+@if(SHADOWS) @group(0) @binding(16) var shadow_atlas: texture_2d_array<f32>;
+@if(SHADOWS) @group(0) @binding(17) var shadow_atlas_sampler: sampler;
+
+fn get_uv(uv: vec2f, uvb: vec2f, channel: i32, transform: mat2x3f) -> vec2f {
+  var source_uv = uv;
+  @if(!VERTEX_UVS && VERTEX_UVB) { source_uv = uvb; }
+  @if(VERTEX_UVB) {
+    if ((material.uv_channels & channel) != 0) { source_uv = uvb; }
+  }
+  return vec2f(transform[0].x * source_uv.x + transform[0].y * source_uv.y + transform[0].z,
+    transform[1].x * source_uv.x + transform[1].y * source_uv.y + transform[1].z);
+}
+
+fn geometric_normal(position: vec3f) -> vec3f {
+  return normalize(cross(dpdx(position), dpdy(position)));
+}
+
+fn transformed_tangent_space(tangent_space: mat3x3f, transform: mat2x3f) -> mat3x3f {
+  let a = transform[0].x;
+  let c = transform[0].y;
+  let b = transform[1].x;
+  let d = transform[1].y;
+  let determinant = a * d - b * c;
+  if (abs(determinant) < 1e-8) { return tangent_space; }
+  let orientation = sign(determinant);
+  let tangent = normalize(orientation * (d * tangent_space[0] - b * tangent_space[1]));
+  let bitangent = normalize(orientation * (-c * tangent_space[0] + a * tangent_space[1]));
+  return mat3x3f(tangent, bitangent, tangent_space[2]);
+}
+
+fn fresnel_schlick(hdotv: f32, f0: vec3f) -> vec3f {
+  return f0 + (vec3f(1.0) - f0) * pow(clamp(1.0 - hdotv, 0.0, 1.0), 5.0);
+}
+
+fn ggx_distribution(ndoth: f32, roughness: f32) -> f32 {
+  let a = roughness * roughness;
+  let a2 = a * a;
+  let d = ndoth * ndoth * (a2 - 1.0) + 1.0;
+  return a2 / (3.14159265359 * d * d);
+}
+
+fn geometry_schlick(ndotv: f32, roughness: f32) -> f32 {
+  let r = roughness + 1.0;
+  let k = r * r / 8.0;
+  return ndotv / (ndotv * (1.0 - k) + k);
+}
+
+fn brdf(properties: PBRProperties, input: PBRInput) -> vec3f {
+  let f0 = mix(vec3f(0.04), properties.albedo, properties.metallic);
+  let fresnel = fresnel_schlick(input.hdotv, f0);
+  let distribution = ggx_distribution(input.ndoth, properties.roughness);
+  let geometry = geometry_schlick(input.ndotv, properties.roughness) * geometry_schlick(input.ndotl, properties.roughness);
+  let specular = distribution * geometry * fresnel / (4.0 * input.ndotv * input.ndotl + 0.0001);
+  let diffuse = (vec3f(1.0) - fresnel) * (1.0 - properties.metallic) * properties.albedo / 3.14159265359;
+  return diffuse + specular;
+}
+
+fn direct_brdf(properties: PBRProperties, input: PBRInput, view: vec3f, light: vec3f) -> vec3f {
+  let base = brdf(properties, input) * input.ndotl;
+  @if(CLEARCOAT) {
+    let normal = normalize(properties.clearcoat_normal);
+    let half_vector = normalize(view + light);
+    let ndotv = max(abs(dot(normal, view)), 0.0001);
+    let ndotl = max(abs(dot(normal, light)), 0.0001);
+    let ndoth = max(dot(normal, half_vector), 0.0);
+    let distribution = ggx_distribution(ndoth, properties.clearcoat_roughness);
+    let geometry = geometry_schlick(ndotv, properties.clearcoat_roughness) * geometry_schlick(ndotl, properties.clearcoat_roughness);
+    let coat = distribution * geometry / (4.0 * ndotv * ndotl + 0.0001);
+    let coat_fresnel = 0.04 + 0.96 * pow(1.0 - ndotv, 5.0);
+    let weight = properties.clearcoat * coat_fresnel;
+    return mix(base, vec3f(coat * ndotl), weight);
+  }
+  return base;
+}
+
+fn calculate_input(normal: vec3f, view: vec3f, light: vec3f) -> PBRInput {
+  let half_vector = normalize(view + light);
+  return PBRInput(
+    max(dot(normal, view), 0.0),
+    max(dot(normal, light), 0.0),
+    max(dot(normal, half_vector), 0.0),
+    max(dot(half_vector, view), 0.0)
+  );
+}
+
+fn sample_reflection(normal: vec3f, view: vec3f, roughness: f32) -> vec3f {
+  let direction = reflect(-view, normal);
+  let dimensions = textureDimensions(specular_environment, 0);
+  let levels = max(log2(f32(max(dimensions.x, dimensions.y))), 0.0);
+  return textureSampleLevel(specular_environment, specular_environment_sampler, direction, roughness * levels).rgb;
+}
+
+fn sample_refraction(normal: vec3f, view: vec3f, roughness: f32, ior: f32) -> vec3f {
+  let direction = refract(-view, normal, 1.0 / ior);
+  if (dot(direction, direction) <= 0.0) { return vec3f(0.0); }
+  let dimensions = textureDimensions(specular_environment, 0);
+  let levels = max(log2(f32(max(dimensions.x, dimensions.y))), 0.0);
+  return textureSampleLevel(specular_environment, specular_environment_sampler, direction, roughness * levels).rgb;
+}
+
+fn calculate_properties(
+  v_color: vec4f,
+  uv: vec2f,
+  uvb: vec2f,
+  position: vec3f,
+  vertex_normal: vec3f,
+  tangent: vec4f,
+) -> PBRProperties {
+  var p = PBRProperties(
+    vec3f(0.0), material.color.rgb, material.emissive_color, material.color.a,
+    material.metallic, material.roughness, 1.0, material.reflection_strength,
+    material.transmission, material.thickness, max(material.ior, 1.0),
+    vec3f(0.0), clamp(material.clearcoat_factor, 0.0, 1.0),
+    clamp(material.clearcoat_roughness_factor, 0.05, 1.0)
+  );
+  @if(VERTEX_COLORS) { p.albedo *= v_color.rgb; p.opacity *= v_color.a; }
+
+  let main_sample = textureSample(mainTexture, mainTexture_sampler, get_uv(uv, uvb, 1, material.main_texture_transform));
+  p.albedo *= quick_sRGB_to_linear(main_sample.rgb);
+  p.opacity *= main_sample.a;
+  p.metallic *= textureSample(metallic_texture, metallic_texture_sampler, get_uv(uv, uvb, 4, material.metallic_texture_transform)).b;
+  p.roughness *= textureSample(roughness_texture, roughness_texture_sampler, get_uv(uv, uvb, 8, material.roughness_texture_transform)).g;
+  let occlusion = textureSample(occlusion_texture, occlusion_texture_sampler, get_uv(uv, uvb, 16, material.occlusion_texture_transform)).r;
+  p.ambient_occlusion = mix(1.0, occlusion, material.ambient_occlusion_strength);
+  p.emissive *= quick_sRGB_to_linear(textureSample(emissive_texture, emissive_texture_sampler, get_uv(uv, uvb, 32, material.emissive_texture_transform)).rgb);
+  @if(CLEARCOAT) {
+    p.clearcoat *= textureSample(clearcoat_texture, clearcoat_texture_sampler, get_uv(uv, uvb, 256, material.clearcoat_texture_transform)).r;
+    p.clearcoat_roughness *= textureSample(clearcoat_roughness_texture, clearcoat_roughness_texture_sampler, get_uv(uv, uvb, 512, material.clearcoat_roughness_texture_transform)).g;
+  }
+
+  p.metallic = clamp(p.metallic, 0.0, 1.0);
+  p.roughness = clamp(p.roughness, 0.05, 1.0);
+  p.reflection_strength = clamp(p.reflection_strength, 0.0, 1.0);
+  p.transmission = clamp(p.transmission, 0.0, 1.0) * (1.0 - p.metallic);
+  p.transmission *= textureSample(transmission_texture, transmission_texture_sampler, get_uv(uv, uvb, 64, material.transmission_texture_transform)).r;
+  p.thickness *= textureSample(thickness_texture, thickness_texture_sampler, get_uv(uv, uvb, 128, material.thickness_texture_transform)).r;
+  p.transmission = clamp(p.transmission, 0.0, 1.0);
+  p.thickness = max(p.thickness, 0.0);
+  var normal = geometric_normal(position);
+  @if(VERTEX_NORMALS) { normal = normalize(vertex_normal); }
+  p.normal = normal;
+  p.clearcoat_normal = normal;
+  @if(VERTEX_TANGENTS) {
+    let t = normalize(tangent.xyz);
+    let b = cross(normal, t) * tangent.w;
+    let tangent_space = mat3x3f(t, b, normal);
+    let surface_normal = textureSample(normal_texture, normal_texture_sampler, get_uv(uv, uvb, 2, material.normal_texture_transform)).rgb * 2.0 - vec3f(1.0);
+    p.normal = normalize(transformed_tangent_space(tangent_space, material.normal_texture_transform) * surface_normal);
+    @if(CLEARCOAT_NORMAL) {
+      var coat_normal = textureSample(clearcoat_normal_texture, clearcoat_normal_texture_sampler, get_uv(uv, uvb, 1024, material.clearcoat_normal_texture_transform)).rgb * 2.0 - vec3f(1.0);
+      coat_normal = vec3f(coat_normal.xy * material.clearcoat_normal_scale, coat_normal.z);
+      p.clearcoat_normal = normalize(transformed_tangent_space(tangent_space, material.clearcoat_normal_texture_transform) * coat_normal);
+    }
+  }
+  return p;
+}
+
+fn main_color(p: PBRProperties, position: vec3f, camera_direction: vec3f) -> vec4f {
+  @if(UNLIT) { return vec4f(p.albedo, p.opacity); }
+  let n = normalize(p.normal);
+  let v = normalize(camera_direction);
+  let directional_count = min(directional_lights.count, i32(MAX_DIRECTIONAL_LIGHTS));
+  let point_count = min(point_lights.count, i32(MAX_POINT_LIGHTS));
+  let spot_count = min(spot_lights.count, i32(MAX_SPOT_LIGHTS));
+  var direct = vec3f(0.0);
+  for (var i = 0; i < directional_count; i += 1) {
+    let light = directional_lights.lights[u32(i)];
+    let l = -light.direction;
+    let input = calculate_input(n, v, l);
+    var irradiance = light.color.rgb * light.illuminance;
+    @if(SHADOWS) {
+      if (light.shadow_index != -1) {
+        irradiance *= shadow_contribution_cascaded(light.shadow_index, light.shadow_cascade_count, position, input.ndotl);
+      }
+    }
+    direct += direct_brdf(p, input, v, l) * irradiance;
+  }
+  for (var i = 0; i < point_count; i += 1) {
+    let light = point_lights.lights[u32(i)];
+    let delta = light.position - position;
+    let distance = length(delta);
+    let l = delta / distance;
+    let input = calculate_input(n, v, l);
+    let attenuation = attenuate_punctual_light(distance, light.range, light.intensity, light.decay);
+    var irradiance = light.color.rgb * attenuation;
+    @if(SHADOWS) {
+      if (light.shadow_index != -1) { irradiance *= shadow_contribution_cube(light.shadow_index, position, input.ndotl); }
+    }
+    direct += direct_brdf(p, input, v, l) * irradiance;
+  }
+  for (var i = 0; i < spot_count; i += 1) {
+    let light = spot_lights.lights[u32(i)];
+    let delta = light.position - position;
+    let distance = length(delta);
+    let l = delta / distance;
+    let input = calculate_input(n, v, l);
+    let attenuation = attenuate_spot_light(light, l, distance);
+    var irradiance = light.color.rgb * attenuation;
+    @if(SHADOWS) {
+      if (light.shadow_index != -1) { irradiance *= shadow_contribution_spot(light.shadow_index, position, input.ndotl); }
+    }
+    direct += direct_brdf(p, input, v, l) * irradiance;
+  }
+  let diffuse_ibl = textureSample(diffuse_environment, diffuse_environment_sampler, n).rgb;
+  var ambient = p.albedo * ambient_light.color.rgb * ambient_light.intensity;
+  ambient += diffuse_ibl * p.albedo * (1.0 - p.metallic);
+  ambient *= p.ambient_occlusion;
+  let f0 = mix(vec3f(0.04), p.albedo, p.metallic);
+  let fresnel = fresnel_schlick(max(dot(n, v), 0.0), f0) * p.reflection_strength;
+  let reflection = sample_reflection(n, v, p.roughness) * fresnel;
+  var refraction = sample_refraction(n, v, p.roughness, p.ior);
+  let transmission = p.transmission * exp(-p.thickness) * (1.0 - max(max(fresnel.r, fresnel.g), fresnel.b));
+  var emissive_exitance = p.emissive * material.emissive_intensity;
+  var ambient_exitance = ambient;
+  var surface_exitance = emissive_exitance + ambient_exitance + direct;
+  @if(CLEARCOAT) {
+    let coat_fresnel = 0.04 + 0.96 * pow(1.0 - abs(dot(normalize(p.clearcoat_normal), v)), 5.0);
+    let coat_weight = p.clearcoat * coat_fresnel;
+    emissive_exitance *= 1.0 - coat_weight;
+    ambient_exitance *= 1.0 - coat_weight;
+    surface_exitance = emissive_exitance + ambient_exitance + direct;
+    refraction *= 1.0 - coat_weight;
+    let color = mix(surface_exitance, refraction, transmission);
+    let base_reflection = reflection * (1.0 - coat_weight);
+    let coat_reflection = sample_reflection(normalize(p.clearcoat_normal), v, p.clearcoat_roughness) * coat_weight;
+    return vec4f(color + base_reflection + coat_reflection, p.opacity);
+  }
+  return vec4f(mix(surface_exitance, refraction, transmission) + reflection, p.opacity);
+}
+
+@fragment
+fn main(
+  @location(0) position: vec3f,
+  @if(VERTEX_COLORS) @location(1) vertex_color: vec4f,
+  @if(VERTEX_UVS) @location(2) vertex_uv: vec2f,
+  @if(VERTEX_UVB) @location(3) vertex_uvb: vec2f,
+  @if(VERTEX_NORMALS) @location(4) input_normal: vec3f,
+  @if(VERTEX_TANGENTS) @location(5) input_tangent: vec4f,
+  @location(6) camera_direction: vec3f,
+) -> @location(0) vec4f {
+  var v_color = vec4f(1.0);
+  var uv = vec2f(0.0);
+  var uvb = vec2f(0.0);
+  var vertex_normal = vec3f(0.0, 0.0, 1.0);
+  var tangent = vec4f(1.0, 0.0, 0.0, 1.0);
+  @if(VERTEX_COLORS) { v_color = vertex_color; }
+  @if(VERTEX_UVS) { uv = vertex_uv; }
+  @if(VERTEX_UVB) { uvb = vertex_uvb; }
+  @if(VERTEX_NORMALS) { vertex_normal = input_normal; }
+  @if(VERTEX_TANGENTS) { tangent = input_tangent; }
+  var properties = calculate_properties(v_color, uv, uvb, position, vertex_normal, tangent);
+  @if(ALPHA_MASK_MODE) {
+    if (properties.opacity < material.alpha_cutoff) { discard; }
+  }
+  let material_opacity = properties.opacity;
+  properties.opacity = 1.0;
+  @if(ALPHA_TRANSPARENT_MODE) { properties.opacity = material_opacity; }
+  return main_color(properties, position, camera_direction);
+}
