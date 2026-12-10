@@ -129,14 +129,6 @@ export class MeshInstanceBindGroups {
               viewDimension: "2d-array",
               sampleType: "float"
             }
-          },
-          {
-            binding: 2,
-            name: "bone_transforms",
-            visibility: 0,
-            sampler: {
-              type: "filtering"
-            }
           }
         ]
       })
@@ -245,9 +237,6 @@ export class MeshInstancePhaseBindGroup {
   /** @type {import("../../caches/index.js").CachedTexture | undefined} */
   #gpuBoneTexture
 
-  /** @type {import("../../core/resources/index.js").GPUSampler | undefined} */
-  #gpuBoneSampler
-
   /**
    * @type {import("../../core/index.js").WebGLBindGroup | undefined}
    */
@@ -338,32 +327,28 @@ export class MeshInstancePhaseBindGroup {
 
   /**
    * Returns a cached bind group for this phase, recreating it when the
-   * underlying GPU buffer changes.
+   * underlying GPU buffer or bone texture changes.
    *
    * @param {import("../../core/index.js").WebGLRenderDevice} device
    * @param {import("../../caches/index.js").Caches} caches
    * @param {import("../../core/layouts/bindgroup.js").WebGLBindGroupLayout} layout
    * @param {import("../../texture/index.js").Texture} boneTexture
-   * @param {import("../../texture/index.js").Sampler} boneSampler
    * @returns {import("../../core/index.js").WebGLBindGroup}
    */
-  getBindGroup(device, caches, layout, boneTexture, boneSampler) {
+  getBindGroup(device, caches, layout, boneTexture) {
     const gpuBuffer = caches.getUniformBuffer(device, this.buffer)
     const gpuBoneTexture = caches.getTexture(device, boneTexture)
-    const gpuBoneSampler = caches.getSampler(device, boneSampler)
 
     if (
       this.bindGroup &&
       this.#gpuBuffer === gpuBuffer &&
-      this.#gpuBoneTexture === gpuBoneTexture &&
-      this.#gpuBoneSampler === gpuBoneSampler
+      this.#gpuBoneTexture === gpuBoneTexture
     ) {
       return this.bindGroup
     }
 
     this.#gpuBuffer = gpuBuffer
     this.#gpuBoneTexture = gpuBoneTexture
-    this.#gpuBoneSampler = gpuBoneSampler
     this.bindGroup = device.createBindGroup({
       label: "MeshInstanceBindGroup",
       layout,
@@ -381,12 +366,6 @@ export class MeshInstancePhaseBindGroup {
             view: gpuBoneTexture.view
           }
         },
-        {
-          binding: 2,
-          resource: {
-            sampler: gpuBoneSampler
-          }
-        }
       ]
     })
 

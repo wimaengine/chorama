@@ -73,8 +73,6 @@ export class PrepareMeshInstanceBindGroupsNode {
 
     assert(views, "Views resource missing")
     assert(meshInstanceBindGroups, "MeshInstanceBindGroups resource missing")
-    const boneSampler = renderer.defaults.textureNearestSampler
-
     const viewItems = views.items()
 
     for (let i = 0; i < viewItems.length; i++) {
@@ -87,12 +85,12 @@ export class PrepareMeshInstanceBindGroupsNode {
 
       const entry = meshInstanceBindGroups.getOrSet(object)
 
-      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.opaque3D, boneTexture?.texture, boneSampler)
-      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.alphaMask3D, boneTexture?.texture, boneSampler)
-      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.transparent3D, boneTexture?.texture, boneSampler)
-      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.opaque2D, boneTexture?.texture, boneSampler)
-      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.alphaMask2D, boneTexture?.texture, boneSampler)
-      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.transparent2D, boneTexture?.texture, boneSampler)
+      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.opaque3D, boneTexture?.texture)
+      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.alphaMask3D, boneTexture?.texture)
+      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.transparent3D, boneTexture?.texture)
+      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.opaque2D, boneTexture?.texture)
+      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.alphaMask2D, boneTexture?.texture)
+      prepareMeshInstancePhaseBindGroupState(renderDevice, caches, meshInstanceBindGroups, entry.transparent2D, boneTexture?.texture)
     }
   }
 }
@@ -106,10 +104,9 @@ export class PrepareMeshInstanceBindGroupsNode {
  * @param {MeshInstanceBindGroups} meshInstanceBindGroups
  * @param {MeshInstancePhaseBindGroup} phaseState
  * @param {import("../../texture/index.js").Texture | undefined} boneTexture
- * @param {import("../../texture/index.js").Sampler} boneSampler
  * @returns {boolean}
  */
-export function prepareMeshInstancePhaseBindGroupState(device, caches, meshInstanceBindGroups, phaseState, boneTexture, boneSampler) {
+export function prepareMeshInstancePhaseBindGroupState(device, caches, meshInstanceBindGroups, phaseState, boneTexture) {
   const instanceCount = phaseState.instances.length
 
   if (instanceCount === 0) {
@@ -126,7 +123,7 @@ export function prepareMeshInstancePhaseBindGroupState(device, caches, meshInsta
     phaseState.setData(i, meshInstance)
   }
 
-  phaseState.getBindGroup(device, caches, bindGroupLayout, boneTexture, boneSampler)
+  phaseState.getBindGroup(device, caches, bindGroupLayout, boneTexture)
 
   return true
 }

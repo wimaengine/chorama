@@ -66,14 +66,6 @@ export class MorphTargetTextures {
               viewDimension: "2d-array",
               sampleType: "float"
             }
-          },
-          {
-            binding: 1,
-            name: "morph_targets",
-            visibility: 0,
-            sampler: {
-              type: "filtering"
-            }
           }
         ]
       })
@@ -123,8 +115,7 @@ export class MorphTargetTextures {
       height,
       texture: createMorphTexture(mesh, width, height, texelsPerLayer, targetCount, vertexCount),
       bindGroup: undefined,
-      gpuTexture: undefined,
-      gpuSampler: undefined
+      gpuTexture: undefined
     }
 
     this.#states.set(mesh, state)
@@ -147,21 +138,18 @@ export class MorphTargetTextures {
       return undefined
     }
 
-    const { caches, defaults } = renderer
+    const { caches } = renderer
     const layout = this.getBindGroupLayout(device)
     const gpuTexture = caches.getTexture(device, state.texture)
-    const gpuSampler = caches.getSampler(device, defaults.textureNearestSampler)
 
     if (
       state.bindGroup &&
-      state.gpuTexture === gpuTexture &&
-      state.gpuSampler === gpuSampler
+      state.gpuTexture === gpuTexture
     ) {
       return state.bindGroup
     }
 
     state.gpuTexture = gpuTexture
-    state.gpuSampler = gpuSampler
 
     state.bindGroup = device.createBindGroup({
       label: "MorphTargetTexturesBindGroup",
@@ -173,12 +161,6 @@ export class MorphTargetTextures {
             view: gpuTexture.view
           }
         },
-        {
-          binding: 1,
-          resource: {
-            sampler: gpuSampler
-          }
-        }
       ]
     })
 
@@ -195,7 +177,6 @@ export class MorphTargetTextures {
  * @property {Texture} texture
  * @property {import("../../../core/index.js").WebGLBindGroup | undefined} bindGroup
  * @property {CachedTexture | undefined} gpuTexture
- * @property {import("../../../core/resources/index.js").GPUSampler | undefined} gpuSampler
  */
 
 /**

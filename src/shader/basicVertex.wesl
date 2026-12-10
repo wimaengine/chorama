@@ -2,8 +2,8 @@ import chorama::bindings::view::camera;
 import chorama::core::math::map_to_index_2d;
 import chorama::core::mesh::{get_skin_bone, get_morph_weight};
 import chorama::bindings::mesh::mesh_instance;
-@if(SKINNED) import chorama::bindings::mesh::{bone_transforms, bone_transforms_sampler};
-@if(MORPH_TARGETS) import chorama::bindings::mesh::{morph_targets, morph_targets_sampler};
+@if(SKINNED) import chorama::bindings::mesh::bone_transforms;
+@if(MORPH_TARGETS) import chorama::bindings::mesh::morph_targets;
 
 struct VertexOutput {
   @builtin(position) position: vec4f,
