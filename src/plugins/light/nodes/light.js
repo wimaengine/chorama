@@ -2,9 +2,6 @@ import { AmbientLight, Camera, DirectionalLight, Object3D, PointLight, SpotLight
 import {
   AmbientLightUniformBuffer,
   DirectionalLightUniformBuffer,
-  MAX_DIRECTIONAL_LIGHTS,
-  MAX_POINT_LIGHTS,
-  MAX_SPOT_LIGHTS,
   PointLightUniformBuffer,
   SpotLightUniformBuffer
 } from "../resources/index.js"
@@ -49,9 +46,9 @@ export class LightNode {
 
       const camera = view.object
       const ambientView = new DataView(ambientData, viewIndex * ambientStride, AmbientLightUniformBuffer.BlockSize)
-      const directionalLightData = new ArrayBuffer(DirectionalLightUniformBuffer.BlockSize)
-      const pointLightData = new ArrayBuffer(PointLightUniformBuffer.BlockSize)
-      const spotLightData = new ArrayBuffer(SpotLightUniformBuffer.BlockSize)
+      const directionalLightData = new ArrayBuffer(directionalLightUniformBuffer.blockSize)
+      const pointLightData = new ArrayBuffer(pointLightUniformBuffer.blockSize)
+      const spotLightData = new ArrayBuffer(spotLightUniformBuffer.blockSize)
       const directionalLightView = new DataView(directionalLightData)
       const pointLightView = new DataView(pointLightData)
       const spotLightView = new DataView(spotLightData)
@@ -69,7 +66,7 @@ export class LightNode {
 
           if (object instanceof AmbientLight) {
             object.getData(ambientView)
-          } else if (object instanceof DirectionalLight && directionalCount < MAX_DIRECTIONAL_LIGHTS) {
+          } else if (object instanceof DirectionalLight && directionalCount < directionalLightUniformBuffer.maxLights) {
             const offset = 4 * Int32Array.BYTES_PER_ELEMENT + directionalCount * DirectionalLight.BlockSize
             const data = new DataView(directionalLightData, offset, DirectionalLight.BlockSize)
             const shadow = shadowMap?.inner.get(object)
@@ -78,7 +75,7 @@ export class LightNode {
             data.setInt32(8 * Int32Array.BYTES_PER_ELEMENT, shadow?.enabled ? shadow.spaceIndex : -1, true)
             data.setInt32(9 * Int32Array.BYTES_PER_ELEMENT, shadow?.enabled ? shadow.spaceCount : 0, true)
             directionalCount++
-          } else if (object instanceof PointLight && pointCount < MAX_POINT_LIGHTS) {
+          } else if (object instanceof PointLight && pointCount < pointLightUniformBuffer.maxLights) {
             const offset = 4 * Int32Array.BYTES_PER_ELEMENT + pointCount * PointLight.BlockSize
             const data = new DataView(pointLightData, offset, PointLight.BlockSize)
             const shadow = shadowMap?.inner.get(object)
@@ -86,7 +83,7 @@ export class LightNode {
             object.pack(data)
             data.setInt32(10 * Int32Array.BYTES_PER_ELEMENT, shadow?.enabled ? shadow.spaceIndex : -1, true)
             pointCount++
-          } else if (object instanceof SpotLight && spotCount < MAX_SPOT_LIGHTS) {
+          } else if (object instanceof SpotLight && spotCount < spotLightUniformBuffer.maxLights) {
             const offset = 4 * Int32Array.BYTES_PER_ELEMENT + spotCount * SpotLight.BlockSize
             const data = new DataView(spotLightData, offset, SpotLight.BlockSize)
             const shadow = shadowMap?.inner.get(object)

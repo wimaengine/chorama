@@ -2,8 +2,6 @@
 title: "API Map"
 ---
 
-# API Map
-
 This is a high-level map of the public surface exported from `src/index.js`.
 
 ## Quick Import Example
