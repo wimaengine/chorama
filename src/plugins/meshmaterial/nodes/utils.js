@@ -82,26 +82,39 @@ function getShaderDefs(meshLayout, meshBits, globalDefines) {
   return shaderdefs
 }
 
+/**
+ * Bit layout for the 128-bit general pipeline key:
+ * - view flags: bits 0–31
+ * - mesh layout hash: bits 32–46
+ * - mesh flags: bits 47–78
+ * - material flags: bits 79–127
+ *
+ * The key is packed as a BigInt; field widths are documented allocations.
+ */
 export const GeneralPipelineKeyShiftBits = /** @type {const} */ ({
-  LayoutHashBits: 0n,
-  MeshBits: 15n,
-  MaterialBits: 47n
+  ViewBits: 0n,
+  LayoutHashBits: 32n,
+  MeshBits: 47n,
+  MaterialBits: 79n
 })
 
 /**
  * @param {number} layoutHash
  * @param {bigint} meshBits
  * @param {bigint} materialBits
+ * @param {bigint} viewBits
  */
-function createPipelineKey(layoutHash, meshBits, materialBits) {
+function createPipelineKey(layoutHash, meshBits, materialBits, viewBits) {
   return BigInt(layoutHash) << GeneralPipelineKeyShiftBits.LayoutHashBits |
     meshBits << GeneralPipelineKeyShiftBits.MeshBits |
-    materialBits << GeneralPipelineKeyShiftBits.MaterialBits
+    materialBits << GeneralPipelineKeyShiftBits.MaterialBits |
+    viewBits << GeneralPipelineKeyShiftBits.ViewBits
 }
 
 /**
  * @param {{
  *   object: MeshMaterial2D | MeshMaterial3D,
+ *   viewPipelineBits: bigint,
  *   device: WebGLRenderDevice,
  *   renderer: WebGLRenderer,
  *   pipelines: MeshMaterialPipelines,
@@ -117,6 +130,7 @@ function createPipelineKey(layoutHash, meshBits, materialBits) {
  */
 export function createMeshMaterialRenderItem({
   object,
+  viewPipelineBits = 0n,
   device,
   renderer,
   pipelines,
@@ -157,7 +171,7 @@ export function createMeshMaterialRenderItem({
   const viewBindGroupLayout = viewBindGroup.layout
   const gpuMesh = caches.getMesh(device, mesh, attributes)
   const meshBits = createPipelineBitsFromMesh(mesh, object)
-  const pipelineKey = createPipelineKey(gpuMesh.layoutHash, meshBits, material.getPipelineBits())
+  const pipelineKey = createPipelineKey(gpuMesh.layoutHash, meshBits, material.getPipelineBits(), viewPipelineBits)
   const materialName = material.constructor.name
   const pipelineId = pipelines.getOrSetCompute(materialName, pipelineKey, () => {
     const keyMeshBits = pipelineKey >> GeneralPipelineKeyShiftBits.MeshBits

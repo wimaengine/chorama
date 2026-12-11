@@ -114,6 +114,12 @@ export class View {
   far
 
   /**
+   * Runtime-derived view pipeline variant bits used by pipeline caching.
+   * @type {bigint}
+   */
+  pipelineKeyBits = 0n
+
+  /**
    * Render mask used to filter visible objects for this view.
    * @type {RenderMask}
    */
@@ -142,6 +148,7 @@ export class View {
     view,
     near,
     far,
+    pipelineKeyBits = 0n,
     object,
     renderMask = new RenderMask()
   }) {
@@ -162,6 +169,7 @@ export class View {
     this.depthMipmapLevel = depthMipmapLevel
     this.near = near
     this.far = far
+    this.pipelineKeyBits = pipelineKeyBits
     this.projectionMatrix = projection
     this.viewMatrix = view
     this.viewPosition = position
@@ -597,6 +605,7 @@ export class NonMeshRenderItem extends RenderItem {
  * @property {Matrix4} view
  * @property {number} near
  * @property {number} far
+ * @property {bigint} [pipelineKeyBits]
  * @property {Object3D} [object]
  * @property {RenderMask} [renderMask]
  */

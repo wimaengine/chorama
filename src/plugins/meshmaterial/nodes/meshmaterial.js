@@ -79,6 +79,7 @@ export class MeshMaterial3DNode {
 
           const renderItem = createMeshMaterialRenderItem({
             object: child,
+            viewPipelineBits: view.pipelineKeyBits,
             device: renderDevice,
             renderer,
             pipelines,
