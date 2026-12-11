@@ -132,7 +132,7 @@ function createPipeline(
         format: TextureFormat.RGBA8Unorm,
         blend: transparent ? {
           color: BlendParams.AlphaBlend,
-          alpha: BlendParams.AlphaBlend
+          alpha: BlendParams.PremultiplyAlpha
         } : undefined
       }]
     }

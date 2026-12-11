@@ -120,7 +120,7 @@ export class Material extends RawMaterial {
       if (isTransparent) {
         target.blend = {
           color: BlendParams.AlphaBlend,
-          alpha: BlendParams.AlphaBlend
+          alpha: BlendParams.PremultiplyAlpha
         }
       } else {
         target.blend = undefined
