@@ -1,4 +1,4 @@
-import { Plugin, WebGLRenderer } from "../../renderer/index.js";
+import { Plugin, PrepareMeshInstanceBindGroupsNode, WebGLRenderer } from "../../renderer/index.js";
 import { SortViewsNode } from "../../renderer/graph/index.js";
 import {
   AmbientLightUniformBuffer,
@@ -29,6 +29,7 @@ export class LightPlugin extends Plugin {
 
     renderer.renderGraph
       .addNode(LightNode.name, new LightNode())
-      .addDependency(LightNode.name, SortViewsNode.name)
+      .addDependency(SortViewsNode.name, LightNode.name)
+      .addDependency(LightNode.name, PrepareMeshInstanceBindGroupsNode.name)
   }
 }

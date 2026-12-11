@@ -9,6 +9,8 @@ import {
   SpotLightUniformBuffer
 } from "../resources/index.js"
 import { ShadowMap } from "../../shadow/index.js"
+import { Views } from "../../../renderer/index.js"
+import { snapUp } from "../../../math/index.js"
 import { assert } from "../../../utils/index.js"
 
 export class LightNode {
@@ -20,26 +22,31 @@ export class LightNode {
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */
   execute(context) {
-    updateLights(context.objects, context.renderer)
+    updateLights(
+      context.objects,
+      context.renderer,
+      context.renderDevice.limits.minUniformBufferOffsetAlignment
+    )
   }
 }
 
 /**
  * @param {import("../../../objects/index.js").ObjectBase[]} objects
  * @param {import("../../../renderer/index.js").WebGLRenderer} renderer
+ * @param {number} uniformBufferOffsetAlignment
  */
-function updateLights(objects, renderer) {
+function updateLights(objects, renderer, uniformBufferOffsetAlignment) {
   const shadowMap = renderer.getResource(ShadowMap)
+  const views = renderer.getResource(Views)
   const ambientLightUniformBuffer = renderer.getResource(AmbientLightUniformBuffer)
   const directionalLightUniformBuffer = renderer.getResource(DirectionalLightUniformBuffer)
   const pointLightUniformBuffer = renderer.getResource(PointLightUniformBuffer)
   const spotLightUniformBuffer = renderer.getResource(SpotLightUniformBuffer)
-  const ambientData = new ArrayBuffer(AmbientLightUniformBuffer.BlockSize)
-  const ambientView = new DataView(ambientData)
   const directionalLights = new LightQueue()
   const pointLights = new LightQueue()
   const spotLights = new LightQueue()
 
+  assert(views, "Views resource missing")
   assert(ambientLightUniformBuffer, "AmbientLightUniformBuffer resource missing")
   assert(directionalLightUniformBuffer, "DirectionalLightUniformBuffer resource missing")
   assert(pointLightUniformBuffer, "PointLightUniformBuffer resource missing")
@@ -55,11 +62,27 @@ function updateLights(objects, renderer) {
         pointLights.add(object)
       } else if (object instanceof SpotLight) {
         spotLights.add(object)
-      } else if (object instanceof AmbientLight) {
-        object.getData(ambientView)
       }
       return true
     })
+  }
+
+  const ambientStride = snapUp(AmbientLightUniformBuffer.BlockSize, uniformBufferOffsetAlignment)
+  const ambientData = new ArrayBuffer(Math.max(1, views.items().length) * ambientStride)
+
+  for (let viewIndex = 0; viewIndex < views.items().length; viewIndex++) {
+    const ambientView = new DataView(ambientData, viewIndex * ambientStride, AmbientLightUniformBuffer.BlockSize)
+
+    for (let j = 0; j < objects.length; j++) {
+      const root = /** @type {Object3D} */ (objects[j])
+
+      root.traverseDFS((object) => {
+        if (object instanceof AmbientLight) {
+          object.getData(ambientView)
+        }
+        return true
+      })
+    }
   }
 
   ambientLightUniformBuffer.setData(ambientData)

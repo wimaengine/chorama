@@ -7,7 +7,6 @@ import {
 import { ShadowOccluderNode, ShadowOpaquePassNode, ShadowViewNode } from "./nodes/index.js";
 import { CameraOpaquePass3DNode } from "../camera/index.js";
 import { CameraViewNode, PrepareCameraViewBindGroupsNode } from "../camera/index.js";
-import { LightNode } from "../light/nodes/index.js";
 import { BoneTextureResource } from "../meshmaterial/resources/index.js";
 
 /** @import { ShadowMapOptions } from "./resources/ShadowMap.js" */
@@ -42,8 +41,6 @@ export class ShadowPlugin extends Plugin {
       .addNode(ShadowOpaquePassNode.name, new ShadowOpaquePassNode())
       .addDependency(CameraViewNode.name, ShadowViewNode.name)
       .addDependency(ShadowViewNode.name, ShadowOccluderNode.name)
-      .addDependency(ShadowViewNode.name, LightNode.name)
-      .addDependency(LightNode.name, PrepareCameraViewBindGroupsNode.name)
       .addDependency(PrepareCameraViewBindGroupsNode.name, ShadowOccluderNode.name)
       .addDependency(ShadowOccluderNode.name, SortViewsNode.name)
       .addDependency(SortViewsNode.name, PrepareMeshInstanceBindGroupsNode.name)

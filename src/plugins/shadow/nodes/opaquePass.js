@@ -2,6 +2,7 @@ import { Camera } from "../../../objects/index.js"
 import { View, Views, ViewBindGroups } from "../../../renderer/index.js"
 import { assert } from "../../../utils/index.js"
 import { snapUp } from "../../../math/index.js"
+import { AmbientLightUniformBuffer } from "../../light/resources/lightuniformbuffers.js"
 import { ShadowMap } from "../resources/index.js"
 
 /**
@@ -51,8 +52,10 @@ function renderItems(view, viewIndex, device, renderer, viewBindGroups, shadowMa
   pass.clearDepth()
 
   const alignment = device.limits.minUniformBufferOffsetAlignment
-  const dynamicOffset = viewIndex * snapUp(View.BlockSize, alignment)
-  pass.setBindGroup(0, viewBindGroups.getOrSet(device, object).createBindGroup(device, caches), [dynamicOffset])
+  const viewDynamicOffset = viewIndex * snapUp(View.BlockSize, alignment)
+  const ambientDynamicOffset = viewIndex * snapUp(AmbientLightUniformBuffer.BlockSize, alignment)
+  const viewBindGroup = viewBindGroups.getOrSet(device, object).createBindGroup(device, caches)
+  pass.setBindGroup(0, viewBindGroup, [viewDynamicOffset, ambientDynamicOffset])
   opaqueStage.renderItems(pass, renderer, view)
   pass.end()
 }
