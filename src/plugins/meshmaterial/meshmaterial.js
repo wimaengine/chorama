@@ -1,6 +1,7 @@
 import { WebGLRenderDevice } from "../../core/index.js";
-import { Plugin, SortViewsNode, WebGLRenderer } from "../../renderer/index.js";
+import { Plugin, PrepareMeshInstanceBindGroupsNode, WebGLRenderer } from "../../renderer/index.js";
 import { CameraViewNode, PrepareCameraViewBindGroupsNode } from '../camera/index.js';
+import { CameraPrePass3DNode } from "../camera/index.js";
 import { MeshMaterial2DNode, MeshMaterial3DNode, PrepareMaterialBindGroupsNode } from './nodes/index.js';
 import { BoneTextureResource, MaterialUniforms, MeshMaterialBindGroups, MeshMaterialPipelines, MeshMaterials, MorphTargetTextures } from './resources/index.js';
 
@@ -30,8 +31,8 @@ export class MeshMaterialPlugin extends Plugin {
       .addDependency(PrepareCameraViewBindGroupsNode.name, MeshMaterial2DNode.name)
       .addDependency(MeshMaterial3DNode.name, PrepareMaterialBindGroupsNode.name)
       .addDependency(MeshMaterial2DNode.name, PrepareMaterialBindGroupsNode.name)
-      .addDependency(PrepareMaterialBindGroupsNode.name, SortViewsNode.name)
-      .addDependency(MeshMaterial3DNode.name, SortViewsNode.name)
-      .addDependency(MeshMaterial2DNode.name, SortViewsNode.name)
+      .addDependency(MeshMaterial3DNode.name, PrepareMeshInstanceBindGroupsNode.name)
+      .addDependency(MeshMaterial2DNode.name, PrepareMeshInstanceBindGroupsNode.name)
+      .addDependency(PrepareMaterialBindGroupsNode.name, CameraPrePass3DNode.name)
   }
 }

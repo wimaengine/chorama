@@ -22,8 +22,8 @@ export class SpritePlugin extends Plugin {
       .addDependency(PrepareCameraViewBindGroupsNode.name, PrepareSpritePipelinesNode.name)
       .addDependency(PrepareSpritePipelinesNode.name, Sprite2dNode.name)
       .addDependency(CameraViewNode.name, Sprite2dNode.name)
-      .addDependency(Sprite2dNode.name, SortViewsNode.name)
       .addDependency(SortViewsNode.name, PrepareSpriteInstanceBindGroupsNode.name)
+      .addDependency(Sprite2dNode.name, PrepareSpriteInstanceBindGroupsNode.name)
       .addDependency(PrepareSpriteInstanceBindGroupsNode.name, CameraPrePass3DNode.name)
   }
 }

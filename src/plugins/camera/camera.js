@@ -35,7 +35,7 @@ export class CameraPlugin extends Plugin {
       .addNode(BloomNode.name, new BloomNode())
       .addNode(TonemappingNode.name, new TonemappingNode())
       .addDependency(CameraViewNode.name, SortViewsNode.name)
-      .addDependency(CameraViewNode.name, PrepareCameraViewBindGroupsNode.name)
+      .addDependency(SortViewsNode.name, PrepareCameraViewBindGroupsNode.name)
       .addDependency(PrepareCameraViewBindGroupsNode.name, CameraPrePass3DNode.name)
       .addDependency(SortViewsNode.name, PrepareMeshInstanceBindGroupsNode.name)
       .addDependency(PrepareMeshInstanceBindGroupsNode.name, CameraPrePass3DNode.name)

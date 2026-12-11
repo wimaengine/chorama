@@ -1,5 +1,4 @@
-import { Plugin, PrepareMeshInstanceBindGroupsNode, WebGLRenderer } from "../../renderer/index.js";
-import { SortViewsNode } from "../../renderer/graph/index.js";
+import { Plugin, PrepareMeshInstanceBindGroupsNode, SortViewsNode, WebGLRenderer } from "../../renderer/index.js";
 import {
   AmbientLightUniformBuffer,
   DirectionalLightUniformBuffer,
@@ -7,6 +6,7 @@ import {
   SpotLightUniformBuffer
 } from "./resources/index.js";
 import { LightNode } from "./nodes/index.js";
+import { PrepareCameraViewBindGroupsNode } from "../camera/nodes/index.js";
 
 export class LightPlugin extends Plugin {
   /**
@@ -33,6 +33,7 @@ export class LightPlugin extends Plugin {
     renderer.renderGraph
       .addNode(LightNode.name, new LightNode())
       .addDependency(SortViewsNode.name, LightNode.name)
+      .addDependency(LightNode.name, PrepareCameraViewBindGroupsNode.name)
       .addDependency(LightNode.name, PrepareMeshInstanceBindGroupsNode.name)
   }
 }
