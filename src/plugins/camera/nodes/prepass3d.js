@@ -209,7 +209,7 @@ function renderItems(view, viewIndex, device, renderer, prePassTextures, viewBin
 /**
  * @param {string} kind
  * @param {import("../../../core/index.js").WebGLRenderPipeline} sourcePipeline
- * @param {import("../../../material/index.js").RawMaterial} material
+ * @param {import("../../../material/index.js").Material} material
  * @param {boolean} skinned
  * @param {boolean} morphed
  * @returns {string}
@@ -231,7 +231,7 @@ function createPrePassPipelineKey(kind, sourcePipeline, material, skinned, morph
  * @param {WebGLRenderDevice} device
  * @param {import("../../../renderer/renderer.js").WebGLRenderer} renderer
  * @param {import("../../../core/index.js").WebGLRenderPipeline} sourcePipeline
- * @param {import("../../../material/index.js").RawMaterial} material
+ * @param {import("../../../material/index.js").Material} material
  * @param {import("../../../core/layouts/bindgroup.js").WebGLBindGroupLayout} materialBindGroupLayout
  * @param {boolean} skinned
  * @param {boolean} morphed

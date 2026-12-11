@@ -1,11 +1,11 @@
-/** @import { RawMaterial } from "../../../material/index.js" */
+/** @import { Material } from "../../../material/index.js" */
 /** @import { WebGLBindGroup } from "../../../core/index.js" */
 /** @import { WebGLBindGroupLayout } from "../../../core/layouts/bindgroup.js" */
 
 export class MeshMaterialBindGroups {
-  /** @type {Map<RawMaterial, WebGLBindGroup>} */
+  /** @type {Map<Material, WebGLBindGroup>} */
   #bindGroups = new Map()
-  /** @type {Map<RawMaterial, WebGLBindGroupLayout>} */
+  /** @type {Map<Material, WebGLBindGroupLayout>} */
   #bindGroupLayouts = new Map()
 
   clear() {
@@ -14,7 +14,7 @@ export class MeshMaterialBindGroups {
   }
 
   /**
-   * @param {RawMaterial} material
+   * @param {Material} material
    * @returns {WebGLBindGroup | undefined}
    */
   get(material) {
@@ -22,7 +22,7 @@ export class MeshMaterialBindGroups {
   }
 
   /**
-   * @param {RawMaterial} material
+   * @param {Material} material
    * @returns {WebGLBindGroupLayout | undefined}
    */
   getLayout(material) {
@@ -30,7 +30,7 @@ export class MeshMaterialBindGroups {
   }
 
   /**
-   * @param {RawMaterial} material
+   * @param {Material} material
    * @param {WebGLBindGroup} bindGroup
    * @param {WebGLBindGroupLayout} layout
    */

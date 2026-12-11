@@ -494,7 +494,7 @@ export class MeshRenderItem extends RenderItem {
   mesh
 
   /**
-   * @type {import("../../material/index.js").RawMaterial}
+   * @type {import("../../material/index.js").Material}
    */
   material
 
@@ -615,7 +615,7 @@ export class NonMeshRenderItem extends RenderItem {
  * @property {Affine3} transform
  * @property {GPUMesh} mesh
  * @property {number} pipelineId
- * @property {import("../../material/index.js").RawMaterial} material
+ * @property {import("../../material/index.js").Material} material
  * @property {import("../../core/index.js").WebGLBindGroup} [morphBindGroup]
  * @property {RenderBindingSet} [bindings]
  * @property {string} tag

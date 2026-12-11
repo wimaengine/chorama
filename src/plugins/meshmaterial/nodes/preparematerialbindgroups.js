@@ -33,7 +33,7 @@ export class PrepareMaterialBindGroupsNode {
  *
  * @param {import("../../../core/index.js").WebGLRenderDevice} device
  * @param {import("../../../renderer/index.js").WebGLRenderer} renderer
- * @param {import("../../../material/index.js").RawMaterial} material
+ * @param {import("../../../material/index.js").Material} material
    * @returns {{ bindGroup: import("../../../core/index.js").WebGLBindGroup, layout: import("../../../core/layouts/bindgroup.js").WebGLBindGroupLayout } | undefined}
  */
 function createMaterialBindGroup(device, renderer, material) {

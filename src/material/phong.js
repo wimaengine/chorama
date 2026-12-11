@@ -1,11 +1,19 @@
 import { Material } from "./material.js"
-import { AlphaMaskMode, OpaqueMode } from "./alphablend.js"
+import { AlphaMaskMode, OpaqueMode, TransparentMode } from "./alphablend.js"
+import { BlendParams } from "../core/index.js"
+import { CullFace, FrontFaceDirection } from "../constants/index.js"
 import { Color } from "../math/index.js"
 import { basicVertex, phongFragment, phongPrepassFragment } from "../shader/index.js"
 import { Sampler, Texture } from "../texture/index.js"
 import { ShaderSourceType } from "../core/shader.js"
 
 export class PhongMaterial extends Material {
+  /** @type {FrontFaceDirection} */
+  frontFace = FrontFaceDirection.CCW
+  /** @type {CullFace} */
+  cullFace = CullFace.Back
+  depthWrite = true
+
   /**
    * @type {Color}
    */
@@ -104,6 +112,42 @@ export class PhongMaterial extends Material {
     floats[6] = alphaCutoff
   }
 
+  /** @override */
+  getPipelineBits() {
+    const alphaBlendMode = this.alphaBlendMode()
+    let bits = PhongMaterialKey.None
+    if (this.cullFace === CullFace.Front) bits |= PhongMaterialKey.CullFaceFront
+    else if (this.cullFace === CullFace.Back) bits |= PhongMaterialKey.CullFaceBack
+    else if (this.cullFace === CullFace.FrontAndBack) bits |= PhongMaterialKey.CullFaceBoth
+    if (this.depthWrite && !(alphaBlendMode instanceof TransparentMode)) bits |= PhongMaterialKey.DepthWrite
+    if (this.frontFace === FrontFaceDirection.CW) bits |= PhongMaterialKey.FrontFaceCW
+    if (alphaBlendMode instanceof AlphaMaskMode) bits |= PhongMaterialKey.AlphaBlendMask
+    else if (alphaBlendMode instanceof TransparentMode) bits |= PhongMaterialKey.AlphaBlendTransparent
+    return bits
+  }
+
+  /**
+   * @override
+   * @param {import("./material.js").MaterialSpecializeDescriptor} descriptor
+   */
+  specialize(descriptor) {
+    const alphaBlendMode = this.alphaBlendMode()
+    const isTransparent = alphaBlendMode instanceof TransparentMode
+    descriptor.cullFace = this.cullFace
+    descriptor.frontFace = this.frontFace
+    descriptor.depthWrite = isTransparent ? false : this.depthWrite
+    const target = descriptor.fragment?.targets?.[0]
+    if (target) {
+      target.blend = isTransparent ? {
+        color: BlendParams.AlphaBlend,
+        alpha: BlendParams.PremultiplyAlpha
+      } : undefined
+    }
+    if (alphaBlendMode instanceof AlphaMaskMode) descriptor.fragment?.source?.defines.set("ALPHA_MASK_MODE", true)
+    else descriptor.fragment?.source?.defines.delete("ALPHA_MASK_MODE")
+    if (isTransparent) descriptor.fragment?.source?.defines.set("ALPHA_TRANSPARENT_MODE", true)
+  }
+
   /**
    * @returns {[string, number, Texture | undefined, Sampler | undefined][]}
    * @override
@@ -112,6 +156,17 @@ export class PhongMaterial extends Material {
     return [['mainTexture', 0, this.mainTexture, this.mainSampler]]
   }
 }
+
+const PhongMaterialKey = /** @type {const} */ ({
+  None: 0n,
+  CullFaceFront: 1n << 0n,
+  CullFaceBack: 2n << 0n,
+  CullFaceBoth: 3n << 0n,
+  FrontFaceCW: 1n << 2n,
+  DepthWrite: 1n << 3n,
+  AlphaBlendMask: 1n << 4n,
+  AlphaBlendTransparent: 2n << 4n
+})
 
 /**
  * @typedef PhongMaterialOptions

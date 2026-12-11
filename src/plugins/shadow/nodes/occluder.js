@@ -147,7 +147,7 @@ export class ShadowOccluderNode {
  * @param {import("../../../renderer/index.js").ViewBindGroups} viewBindGroups
  * @param {import("../../../renderer/index.js").MeshInstanceBindGroups} meshInstanceBindGroups
  * @param {Object3D} viewObject
- * @param {import("../../../material/index.js").RawMaterial} material
+ * @param {import("../../../material/index.js").Material} material
  * @param {import("../../../core/layouts/bindgroup.js").WebGLBindGroupLayout} materialBindGroupLayout
  * @returns {number}
  */
@@ -252,7 +252,7 @@ function getRenderPipelineId(
 
 /**
  * @param {number} layoutHash
- * @param {import("../../../material/index.js").RawMaterial} material
+ * @param {import("../../../material/index.js").Material} material
  * @param {boolean} skinned
  * @param {boolean} morphed
  * @returns {string}

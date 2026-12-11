@@ -11,6 +11,8 @@ import {
   CanvasTarget,
   Color,
   CullFace,
+  FrontFaceDirection,
+  BlendParams,
   DirectionalLight,
   GLTFLoader,
   LightPlugin,
@@ -40,6 +42,11 @@ import {
  */
 class ShieldMaterial extends Material {
   color = new Color(0.05, 0.55, 1, 0.58)
+  /** @type {FrontFaceDirection} */
+  frontFace = FrontFaceDirection.CCW
+  /** @type {CullFace} */
+  cullFace = CullFace.Back
+  depthWrite = true
 
   constructor() {
     super()
@@ -106,6 +113,24 @@ class ShieldMaterial extends Material {
    */
   alphaBlendMode() {
     return new TransparentMode()
+  }
+
+  /**
+   * @override
+   * @param {import("chorama").MaterialSpecializeDescriptor} descriptor
+   */
+  specialize(descriptor) {
+    descriptor.cullFace = this.cullFace
+    descriptor.frontFace = this.frontFace
+    descriptor.depthWrite = false
+    const target = descriptor.fragment?.targets?.[0]
+    if (target) {
+      target.blend = {
+        color: BlendParams.AlphaBlend,
+        alpha: BlendParams.PremultiplyAlpha
+      }
+    }
+    descriptor.fragment?.source?.defines.set("ALPHA_TRANSPARENT_MODE", true)
   }
 
   /**

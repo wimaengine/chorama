@@ -1,5 +1,5 @@
 import { Mesh } from "../mesh/index.js"
-import { RawMaterial } from "../material/index.js"
+/** @import { Material } from "../material/index.js" */
 import { Object2D } from "./object2d.js"
 import { Object3D } from "./object3d.js"
 import { Affine2, Affine3 } from "../math/index.js"
@@ -84,7 +84,7 @@ export class Skin {
  */
 
 /**
- * @template {RawMaterial} [U = RawMaterial]
+ * @template {Material} [U = Material]
  */
 export class MeshMaterial3D extends Object3D {
   /**
@@ -138,7 +138,7 @@ export class MeshMaterial3D extends Object3D {
 /**
  * A 2D mesh object using a material pipeline.
  *
- * @template {RawMaterial} [U = RawMaterial]
+ * @template {Material} [U = Material]
  */
 export class MeshMaterial2D extends Object2D {
   /**

@@ -1,13 +1,13 @@
-/** @import { RawMaterial } from "../../../material/index.js" */
+/** @import { Material } from "../../../material/index.js" */
 export class MeshMaterials {
-  /** @type {Set<RawMaterial>} */
+  /** @type {Set<Material>} */
   materials = new Set()
 
   clear() {
     this.materials.clear()
   }
 
-  /** @param {RawMaterial} material */
+  /** @param {Material} material */
   add(material) {
     this.materials.add(material)
   }

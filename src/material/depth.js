@@ -1,13 +1,19 @@
 import { Material } from "./material.js"
-import { OpaqueMode } from "./alphablend.js"
+import { AlphaMaskMode, OpaqueMode, TransparentMode } from "./alphablend.js"
+import { BlendParams } from "../core/index.js"
 import { basicVertex, depthFragment, depthPrepassFragment } from "../shader/index.js"
 import { Texture } from "../texture/index.js"
 import { Sampler } from "../texture/sampler.js"
-import { TextureFilter } from "../constants/texture.js"
+import { CullFace, FrontFaceDirection, TextureFilter } from "../constants/index.js"
 import { ShaderSourceType } from "../core/shader.js"
 
 // This should be a post processing effect as it renders the entire scene.
 export class DepthMaterial extends Material {
+  /** @type {FrontFaceDirection} */
+  frontFace = FrontFaceDirection.CCW
+  /** @type {CullFace} */
+  cullFace = CullFace.Back
+  depthWrite = true
 
   /**
    * @type {Texture | undefined}
@@ -84,6 +90,42 @@ export class DepthMaterial extends Material {
     floats[1] = this.far
   }
 
+  /** @override */
+  getPipelineBits() {
+    const alphaBlendMode = this.alphaBlendMode()
+    let bits = DepthMaterialKey.None
+    if (this.cullFace === CullFace.Front) bits |= DepthMaterialKey.CullFaceFront
+    else if (this.cullFace === CullFace.Back) bits |= DepthMaterialKey.CullFaceBack
+    else if (this.cullFace === CullFace.FrontAndBack) bits |= DepthMaterialKey.CullFaceBoth
+    if (this.depthWrite && !(alphaBlendMode instanceof TransparentMode)) bits |= DepthMaterialKey.DepthWrite
+    if (this.frontFace === FrontFaceDirection.CW) bits |= DepthMaterialKey.FrontFaceCW
+    if (alphaBlendMode instanceof AlphaMaskMode) bits |= DepthMaterialKey.AlphaBlendMask
+    else if (alphaBlendMode instanceof TransparentMode) bits |= DepthMaterialKey.AlphaBlendTransparent
+    return bits
+  }
+
+  /**
+   * @override
+   * @param {import("./material.js").MaterialSpecializeDescriptor} descriptor
+   */
+  specialize(descriptor) {
+    const alphaBlendMode = this.alphaBlendMode()
+    const isTransparent = alphaBlendMode instanceof TransparentMode
+    descriptor.cullFace = this.cullFace
+    descriptor.frontFace = this.frontFace
+    descriptor.depthWrite = isTransparent ? false : this.depthWrite
+    const target = descriptor.fragment?.targets?.[0]
+    if (target) {
+      target.blend = isTransparent ? {
+        color: BlendParams.AlphaBlend,
+        alpha: BlendParams.PremultiplyAlpha
+      } : undefined
+    }
+    if (alphaBlendMode instanceof AlphaMaskMode) descriptor.fragment?.source?.defines.set("ALPHA_MASK_MODE", true)
+    else descriptor.fragment?.source?.defines.delete("ALPHA_MASK_MODE")
+    if (isTransparent) descriptor.fragment?.source?.defines.set("ALPHA_TRANSPARENT_MODE", true)
+  }
+
   /**
    * @override
    * @returns {[string, number, Texture | undefined, Sampler | undefined][]}
@@ -92,6 +134,17 @@ export class DepthMaterial extends Material {
     return [['depth_texture', 0, this.depth, this.mainSampler]]
   }
 }
+
+const DepthMaterialKey = /** @type {const} */ ({
+  None: 0n,
+  CullFaceFront: 1n << 0n,
+  CullFaceBack: 2n << 0n,
+  CullFaceBoth: 3n << 0n,
+  FrontFaceCW: 1n << 2n,
+  DepthWrite: 1n << 3n,
+  AlphaBlendMask: 1n << 4n,
+  AlphaBlendTransparent: 2n << 4n
+})
 
 /**
  * @typedef DepthMaterialOptions

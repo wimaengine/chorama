@@ -438,7 +438,7 @@ function mapRegionUV(u, v, region, page) {
 
 /**
  * @param {SpineAtlasPage} page
- * @param {Map<SpineAtlasPage, import("../material/index.js").RawMaterial>} materials
+ * @param {Map<SpineAtlasPage, import("../material/index.js").Material>} materials
  * @param {Spine2DLoadSettings} settings
  */
 function getPageMaterial(page, materials, settings) {
@@ -1096,7 +1096,7 @@ function getFileName(path) {
  * @property {string} [name]
  * @property {string} [animation]
  * @property {boolean} [generateMipmaps]
- * @property {(texture: import("../texture/index.js").Texture, pageName: string) => import("../material/index.js").RawMaterial} [createMaterial]
+ * @property {(texture: import("../texture/index.js").Texture, pageName: string) => import("../material/index.js").Material} [createMaterial]
  */
 
 /**

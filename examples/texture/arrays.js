@@ -14,6 +14,9 @@ import {
   PlaneMeshBuilder,
   MeshMaterialPlugin,
   Material,
+  CullFace,
+  FrontFaceDirection,
+  basicPrepassFragment,
   TextureType,
   ShaderSourceType,
   Texture,
@@ -24,6 +27,12 @@ import {
 
 // Material to view the texture array
 class TextureArrayMaterial extends Material {
+  /** @type {FrontFaceDirection} */
+  frontFace = FrontFaceDirection.CCW
+  /** @type {CullFace} */
+  cullFace = CullFace.Back
+  depthWrite = true
+
   /**
    * @param {Texture} image
    */
@@ -75,6 +84,14 @@ class TextureArrayMaterial extends Material {
       return output;
     }
     `, ShaderSourceType.WESL]
+  }
+
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  prepassFragment() {
+    return [basicPrepassFragment, ShaderSourceType.WESL]
   }
 
   /**

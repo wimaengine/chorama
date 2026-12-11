@@ -1,16 +1,16 @@
 import { UniformBuffer } from "../../../core/resources/index.js"
-/** @import { RawMaterial } from "../../../material/index.js" */
+/** @import { Material } from "../../../material/index.js" */
 
 export class MaterialUniforms {
   static DefaultSize = 512
   /**
-   * @type {Map<RawMaterial, UniformBuffer>}
+   * @type {Map<Material, UniformBuffer>}
    */
   buffers = new Map()
 
   /**
    * Returns the existing buffer for a material, if any.
-   * @param {RawMaterial} material
+   * @param {Material} material
    * @returns {UniformBuffer | undefined}
    */
   get(material) {
@@ -20,7 +20,7 @@ export class MaterialUniforms {
   /**
    * Returns a buffer for the material, creating it if needed.
    * The backing `ArrayBuffer` is grown to at least `minSize`.
-   * @param {RawMaterial} material
+   * @param {Material} material
    * @param {number} [minSize=MaterialUniforms.DefaultSize]
    * @returns {UniformBuffer}
    */
@@ -40,7 +40,7 @@ export class MaterialUniforms {
   /**
    * Packs a material payload into its cached primary buffer and returns it.
    *
-   * @param {RawMaterial} material
+   * @param {Material} material
    * @param {number} [minSize=MaterialUniforms.DefaultSize]
    * @returns {UniformBuffer}
    */
