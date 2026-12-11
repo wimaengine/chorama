@@ -422,11 +422,6 @@ export class StandardMaterial extends Material {
     return [standardPrepassFragment, ShaderSourceType.WESL]
   }
 
-  /** @override */
-  getmainTexture() {
-    return this.mainTexture
-  }
-
   /**
    * @override
    * @returns {import("./alphablend.js").AlphaBlend}

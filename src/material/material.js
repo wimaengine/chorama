@@ -55,14 +55,6 @@ export class Material {
   }
 
   /**
-   * Returns the material's primary color texture, when one exists.
-   * @returns {import("../texture/index.js").Texture | undefined}
-   */
-  getmainTexture() {
-    return undefined
-  }
-
-  /**
    * @returns {[string, number, import("../texture/index.js").Texture | undefined, import("../texture/index.js").Sampler | undefined][]}
    */
   getTextures() {

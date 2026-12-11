@@ -76,13 +76,6 @@ export class BasicMaterial extends Material {
 
   /**
    * @override
-   */
-  getmainTexture() {
-    return this.mainTexture
-  }
-
-  /**
-   * @override
    * @returns {import("./alphablend.js").AlphaBlend}
    */
   alphaBlendMode() {

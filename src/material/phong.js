@@ -77,13 +77,6 @@ export class PhongMaterial extends Material {
 
   /**
    * @override
-   */
-  getmainTexture() {
-    return this.mainTexture
-  }
-
-  /**
-   * @override
    * @returns {import("./alphablend.js").AlphaBlend}
    */
   alphaBlendMode() {
