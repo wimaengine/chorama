@@ -60,11 +60,11 @@ function populateCameraViewBindGroup(viewBindGroup, renderer, camera) {
   }
 
   if (directionalLightUniformBuffer) {
-    viewBindGroup.setOrReplace(LightViewBindings.directionalLights, directionalLightUniformBuffer.buffer)
+    viewBindGroup.setOrReplace(LightViewBindings.directionalLights, directionalLightUniformBuffer.getOrSet(camera))
   }
 
   if (pointLightUniformBuffer) {
-    viewBindGroup.setOrReplace(LightViewBindings.pointLights, pointLightUniformBuffer.buffer)
+    viewBindGroup.setOrReplace(LightViewBindings.pointLights, pointLightUniformBuffer.getOrSet(camera))
   }
 
   if (shadowCasterUniformBuffer) {
@@ -72,7 +72,7 @@ function populateCameraViewBindGroup(viewBindGroup, renderer, camera) {
   }
 
   if (spotLightUniformBuffer) {
-    viewBindGroup.setOrReplace(LightViewBindings.spotLights, spotLightUniformBuffer.buffer)
+    viewBindGroup.setOrReplace(LightViewBindings.spotLights, spotLightUniformBuffer.getOrSet(camera))
   }
 
   if (environmentMap) {

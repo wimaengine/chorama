@@ -30,19 +30,33 @@ export class DirectionalLightUniformBuffer {
   static BlockSize = (4 + MAX_DIRECTIONAL_LIGHTS * 12) * FLOAT_BYTES
 
   /**
-   * Backing CPU-side buffer used by the renderer's GPU cache.
-   * @readonly
-   * @type {UniformBuffer}
+   * @type {Map<import("../../../objects/index.js").Object3D, UniformBuffer>}
    */
-  buffer = new UniformBuffer(new ArrayBuffer(DirectionalLightUniformBuffer.BlockSize))
+  buffers = new Map()
 
   /**
-   * Replaces the backing payload with the provided fixed-size data.
+   * @param {import("../../../objects/index.js").Object3D} viewObject
+   * @returns {UniformBuffer}
+   */
+  getOrSet(viewObject) {
+    let buffer = this.buffers.get(viewObject)
+
+    if (!buffer) {
+      buffer = new UniformBuffer(new ArrayBuffer(DirectionalLightUniformBuffer.BlockSize))
+      this.buffers.set(viewObject, buffer)
+    }
+
+    return buffer
+  }
+
+  /**
+   * Replaces one view's payload with the provided fixed-size data.
    *
+   * @param {import("../../../objects/index.js").Object3D} viewObject
    * @param {ArrayBuffer} data
    */
-  setData(data) {
-    this.buffer.data = data
+  setData(viewObject, data) {
+    this.getOrSet(viewObject).data = data
   }
 }
 
@@ -50,19 +64,33 @@ export class PointLightUniformBuffer {
   static BlockSize = (4 + MAX_POINT_LIGHTS * 12) * FLOAT_BYTES
 
   /**
-   * Backing CPU-side buffer used by the renderer's GPU cache.
-   * @readonly
-   * @type {UniformBuffer}
+   * @type {Map<import("../../../objects/index.js").Object3D, UniformBuffer>}
    */
-  buffer = new UniformBuffer(new ArrayBuffer(PointLightUniformBuffer.BlockSize))
+  buffers = new Map()
 
   /**
-   * Replaces the backing payload with the provided fixed-size data.
+   * @param {import("../../../objects/index.js").Object3D} viewObject
+   * @returns {UniformBuffer}
+   */
+  getOrSet(viewObject) {
+    let buffer = this.buffers.get(viewObject)
+
+    if (!buffer) {
+      buffer = new UniformBuffer(new ArrayBuffer(PointLightUniformBuffer.BlockSize))
+      this.buffers.set(viewObject, buffer)
+    }
+
+    return buffer
+  }
+
+  /**
+   * Replaces one view's payload with the provided fixed-size data.
    *
+   * @param {import("../../../objects/index.js").Object3D} viewObject
    * @param {ArrayBuffer} data
    */
-  setData(data) {
-    this.buffer.data = data
+  setData(viewObject, data) {
+    this.getOrSet(viewObject).data = data
   }
 }
 
@@ -70,18 +98,32 @@ export class SpotLightUniformBuffer {
   static BlockSize = (4 + MAX_SPOT_LIGHTS * 16) * FLOAT_BYTES
 
   /**
-   * Backing CPU-side buffer used by the renderer's GPU cache.
-   * @readonly
-   * @type {UniformBuffer}
+   * @type {Map<import("../../../objects/index.js").Object3D, UniformBuffer>}
    */
-  buffer = new UniformBuffer(new ArrayBuffer(SpotLightUniformBuffer.BlockSize))
+  buffers = new Map()
 
   /**
-   * Replaces the backing payload with the provided fixed-size data.
+   * @param {import("../../../objects/index.js").Object3D} viewObject
+   * @returns {UniformBuffer}
+   */
+  getOrSet(viewObject) {
+    let buffer = this.buffers.get(viewObject)
+
+    if (!buffer) {
+      buffer = new UniformBuffer(new ArrayBuffer(SpotLightUniformBuffer.BlockSize))
+      this.buffers.set(viewObject, buffer)
+    }
+
+    return buffer
+  }
+
+  /**
+   * Replaces one view's payload with the provided fixed-size data.
    *
+   * @param {import("../../../objects/index.js").Object3D} viewObject
    * @param {ArrayBuffer} data
    */
-  setData(data) {
-    this.buffer.data = data
+  setData(viewObject, data) {
+    this.getOrSet(viewObject).data = data
   }
 }
