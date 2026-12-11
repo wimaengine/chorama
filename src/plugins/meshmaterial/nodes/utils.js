@@ -85,17 +85,17 @@ function getShaderDefs(meshLayout, meshBits, globalDefines) {
 /**
  * Bit layout for the 128-bit general pipeline key:
  * - view flags: bits 0–31
- * - mesh layout hash: bits 32–46
- * - mesh flags: bits 47–78
- * - material flags: bits 79–127
+ * - mesh layout hash: bits 32–47
+ * - mesh flags: bits 48–79
+ * - material flags: bits 80–127
  *
  * The key is packed as a BigInt; field widths are documented allocations.
  */
 export const GeneralPipelineKeyShiftBits = /** @type {const} */ ({
   ViewBits: 0n,
   LayoutHashBits: 32n,
-  MeshBits: 47n,
-  MaterialBits: 79n
+  MeshBits: 48n,
+  MaterialBits: 80n
 })
 
 /**
