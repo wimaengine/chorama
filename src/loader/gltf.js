@@ -272,6 +272,47 @@ export class GLTFLoader extends Loader {
         }
       }
 
+      const sheenExtension = extensions["KHR_materials_sheen"]
+      if (sheenExtension) {
+        const sheenColorFactor = sheenExtension.sheenColorFactor
+        if (sheenColorFactor) {
+          material.sheenColor.set(
+            sheenColorFactor[0],
+            sheenColorFactor[1],
+            sheenColorFactor[2]
+          )
+        }
+        material.sheenRoughness = sheenExtension.sheenRoughnessFactor ?? material.sheenRoughness
+
+        const sheenColorTexture = sheenExtension.sheenColorTexture
+        if (sheenColorTexture) {
+          material.sheenColorTextureUVChannel = getUVChannel(sheenColorTexture)
+          material.sheenColorTextureTransform = getTextureTransform(sheenColorTexture)
+          const texture = textures[sheenColorTexture.index]
+
+          if (texture) {
+            material.sheenColorTexture = texture[0]
+            material.sheenColorSampler = texture[1]
+          } else {
+            console.warn("gltf: invalid sheen color texture on material")
+          }
+        }
+
+        const sheenRoughnessTexture = sheenExtension.sheenRoughnessTexture
+        if (sheenRoughnessTexture) {
+          material.sheenRoughnessTextureUVChannel = getUVChannel(sheenRoughnessTexture)
+          material.sheenRoughnessTextureTransform = getTextureTransform(sheenRoughnessTexture)
+          const texture = textures[sheenRoughnessTexture.index]
+
+          if (texture) {
+            material.sheenRoughnessTexture = texture[0]
+            material.sheenRoughnessSampler = texture[1]
+          } else {
+            console.warn("gltf: invalid sheen roughness texture on material")
+          }
+        }
+      }
+
       const transmissionExtension = extensions["KHR_materials_transmission"]
       if (transmissionExtension) {
         material.transmission = transmissionExtension.transmissionFactor ?? material.transmission
