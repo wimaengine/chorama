@@ -31,7 +31,8 @@ export const UVChannelMasks = /** @type {const} */ ({
   ClearcoatRoughness: 1 << 9,
   ClearcoatNormal: 1 << 10,
   SheenColor: 1 << 11,
-  SheenRoughness: 1 << 12
+  SheenRoughness: 1 << 12,
+  Anisotropy: 1 << 13
 })
 
 export class StandardMaterial extends Material {
@@ -300,6 +301,24 @@ export class StandardMaterial extends Material {
   /** @type {Affine2} */
   sheenRoughnessTextureTransform
 
+  /** @type {number} */
+  anisotropyStrength
+
+  /** @type {number} */
+  anisotropyRotation
+
+  /** @type {Texture | undefined} */
+  anisotropyTexture
+
+  /** @type {Sampler | undefined} */
+  anisotropySampler
+
+  /** @type {number} */
+  anisotropyTextureUVChannel = UVChannel.UVA
+
+  /** @type {Affine2} */
+  anisotropyTextureTransform
+
   /**
    * @param {StandardMaterialOptions} param0 
    */
@@ -371,7 +390,13 @@ export class StandardMaterial extends Material {
     sheenRoughnessTexture,
     sheenRoughnessSampler,
     sheenRoughnessTextureUVChannel = UVChannel.UVA,
-    sheenRoughnessTextureTransform = new Affine2()
+    sheenRoughnessTextureTransform = new Affine2(),
+    anisotropyStrength = 0,
+    anisotropyRotation = 0,
+    anisotropyTexture,
+    anisotropySampler,
+    anisotropyTextureUVChannel = UVChannel.UVA,
+    anisotropyTextureTransform = new Affine2()
   } = {}) {
     super()
     this.unlit = unlit
@@ -449,6 +474,13 @@ export class StandardMaterial extends Material {
     this.sheenRoughnessSampler = sheenRoughnessSampler
     this.sheenRoughnessTextureUVChannel = sheenRoughnessTextureUVChannel
     this.sheenRoughnessTextureTransform = sheenRoughnessTextureTransform
+
+    this.anisotropyStrength = anisotropyStrength
+    this.anisotropyRotation = anisotropyRotation
+    this.anisotropyTexture = anisotropyTexture
+    this.anisotropySampler = anisotropySampler
+    this.anisotropyTextureUVChannel = anisotropyTextureUVChannel
+    this.anisotropyTextureTransform = anisotropyTextureTransform
   }
 
   /**
@@ -500,7 +532,9 @@ export class StandardMaterial extends Material {
       (this.unlit ? StandardMaterialKey.Unlit : StandardMaterialKey.None) |
       (this.clearcoat > 0 ? StandardMaterialKey.Clearcoat : StandardMaterialKey.None) |
       (this.clearcoat > 0 && this.clearcoatNormalTexture ? StandardMaterialKey.ClearcoatNormal : StandardMaterialKey.None) |
-      (this.sheenColor.r > 0 || this.sheenColor.g > 0 || this.sheenColor.b > 0 ? StandardMaterialKey.Sheen : StandardMaterialKey.None)
+      (this.sheenColor.r > 0 || this.sheenColor.g > 0 || this.sheenColor.b > 0 ? StandardMaterialKey.Sheen : StandardMaterialKey.None) |
+      (this.anisotropyStrength > 0 ? StandardMaterialKey.Anisotropy : StandardMaterialKey.None) |
+      (this.anisotropyStrength > 0 && this.anisotropyTexture ? StandardMaterialKey.AnisotropyTexture : StandardMaterialKey.None)
   }
 
   /**
@@ -547,6 +581,18 @@ export class StandardMaterial extends Material {
       fragmentShader?.defines.set("SHEEN", true)
     } else {
       fragmentShader?.defines.delete("SHEEN")
+    }
+
+    if (this.anisotropyStrength > 0) {
+      fragmentShader?.defines.set("ANISOTROPY", true)
+    } else {
+      fragmentShader?.defines.delete("ANISOTROPY")
+    }
+
+    if (this.anisotropyStrength > 0 && this.anisotropyTexture) {
+      fragmentShader?.defines.set("ANISOTROPY_TEXTURE", true)
+    } else {
+      fragmentShader?.defines.delete("ANISOTROPY_TEXTURE")
     }
   }
 
@@ -595,6 +641,8 @@ export class StandardMaterial extends Material {
     floats[18] = clearcoat
     floats[19] = clearcoatRoughness
     floats[20] = clearcoatNormalScale
+    floats[21] = this.anisotropyStrength
+    floats[22] = this.anisotropyRotation
     floats[24] = sheenColor.r
     floats[25] = sheenColor.g
     floats[26] = sheenColor.b
@@ -613,7 +661,8 @@ export class StandardMaterial extends Material {
       (this.clearcoatRoughnessTextureUVChannel === UVChannel.UVB ? UVChannelMasks.ClearcoatRoughness : 0) |
       (this.clearcoatNormalTextureUVChannel === UVChannel.UVB ? UVChannelMasks.ClearcoatNormal : 0) |
       (this.sheenColorTextureUVChannel === UVChannel.UVB ? UVChannelMasks.SheenColor : 0) |
-      (this.sheenRoughnessTextureUVChannel === UVChannel.UVB ? UVChannelMasks.SheenRoughness : 0)
+      (this.sheenRoughnessTextureUVChannel === UVChannel.UVB ? UVChannelMasks.SheenRoughness : 0) |
+      (this.anisotropyTextureUVChannel === UVChannel.UVB ? UVChannelMasks.Anisotropy : 0)
 
     const uvTransforms = [
       this.mainTextureTransform,
@@ -628,9 +677,10 @@ export class StandardMaterial extends Material {
       this.clearcoatRoughnessTextureTransform,
       this.clearcoatNormalTextureTransform,
       this.sheenColorTextureTransform,
-      this.sheenRoughnessTextureTransform
+      this.sheenRoughnessTextureTransform,
+      this.anisotropyTextureTransform
     ]
-    const transformFloats = new Float32Array(data.buffer, data.byteOffset + 112, 104)
+    const transformFloats = new Float32Array(data.buffer, data.byteOffset + 112, 112)
 
     let offset = 0
     for (const transform of uvTransforms) {
@@ -662,7 +712,8 @@ export class StandardMaterial extends Material {
       ['sheen_color_texture', 0, this.sheenColorTexture, this.sheenColorSampler],
       ['sheen_roughness_texture', 0, this.sheenRoughnessTexture, this.sheenRoughnessSampler],
       ['occlusion_texture', 0, this.occlusionTexture, this.occlusionSampler],
-      ['emissive_texture', 0, this.emissiveTexture, this.emissiveSampler]
+      ['emissive_texture', 0, this.emissiveTexture, this.emissiveSampler],
+      ['anisotropy_texture', 0, this.anisotropyTexture, this.anisotropySampler]
     ]
   }
 }
@@ -679,7 +730,9 @@ const StandardMaterialKey = /** @type {const} */ ({
   Unlit: 1n << 6n,
   Clearcoat: 1n << 7n,
   ClearcoatNormal: 1n << 8n,
-  Sheen: 1n << 9n
+  Sheen: 1n << 9n,
+  Anisotropy: 1n << 10n,
+  AnisotropyTexture: 1n << 11n
 })
 
 
@@ -753,4 +806,10 @@ const StandardMaterialKey = /** @type {const} */ ({
  * @property {Sampler} [sheenRoughnessSampler] Sampler for the sheen roughness texture.
  * @property {UVChannel} [sheenRoughnessTextureUVChannel] UV channel for the sheen roughness texture.
  * @property {Affine2} [sheenRoughnessTextureTransform] Affine transform for the sheen roughness texture coordinates.
+ * @property {number} [anisotropyStrength] Anisotropy strength, from 0 to 1.
+ * @property {number} [anisotropyRotation] Rotation of the anisotropy direction in radians.
+ * @property {Texture} [anisotropyTexture] Linear texture whose RG channels encode direction and B channel modulates strength.
+ * @property {Sampler} [anisotropySampler] Sampler for the anisotropy texture.
+ * @property {UVChannel} [anisotropyTextureUVChannel] UV channel for the anisotropy texture.
+ * @property {Affine2} [anisotropyTextureTransform] Affine transform for the anisotropy texture coordinates.
  */

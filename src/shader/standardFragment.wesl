@@ -22,6 +22,8 @@ struct StandardMaterial {
   clearcoat_factor: f32,
   clearcoat_roughness_factor: f32,
   clearcoat_normal_scale: f32,
+  anisotropy_strength: f32,
+  anisotropy_rotation: f32,
   sheen_color_factor: vec4f,
   main_texture_transform: mat2x3f,
   normal_texture_transform: mat2x3f,
@@ -36,6 +38,7 @@ struct StandardMaterial {
   clearcoat_normal_texture_transform: mat2x3f,
   sheen_color_texture_transform: mat2x3f,
   sheen_roughness_texture_transform: mat2x3f,
+  anisotropy_texture_transform: mat2x3f,
 }
 
 struct PBRInput {
@@ -43,6 +46,12 @@ struct PBRInput {
   ndotl: f32,
   ndoth: f32,
   hdotv: f32,
+  tdotv: f32,
+  bdotv: f32,
+  tdotl: f32,
+  bdotl: f32,
+  tdoth: f32,
+  bdoth: f32,
 }
 
 struct PBRProperties {
@@ -62,6 +71,9 @@ struct PBRProperties {
   clearcoat_roughness: f32,
   sheen_color: vec3f,
   sheen_roughness: f32,
+  anisotropy_tangent: vec3f,
+  anisotropy_bitangent: vec3f,
+  anisotropy_strength: f32,
 }
 
 @group(1) @binding(0) var<uniform> material: StandardMaterial;
@@ -91,6 +103,8 @@ struct PBRProperties {
 @group(1) @binding(24) var occlusion_texture_sampler: sampler;
 @group(1) @binding(25) var emissive_texture: texture_2d<f32>;
 @group(1) @binding(26) var emissive_texture_sampler: sampler;
+@group(1) @binding(27) var anisotropy_texture: texture_2d<f32>;
+@group(1) @binding(28) var anisotropy_texture_sampler: sampler;
 
 
 fn get_uv(uv: vec2f, uvb: vec2f, channel: i32, transform: mat2x3f) -> vec2f {
@@ -169,9 +183,28 @@ fn sheen_visibility(ndotv: f32, ndotl: f32, roughness: f32) -> f32 {
 fn brdf(properties: PBRProperties, input: PBRInput) -> vec3f {
   let f0 = mix(vec3f(0.04), properties.albedo, properties.metallic);
   let fresnel = fresnel_schlick(input.hdotv, f0);
-  let distribution = ggx_distribution(input.ndoth, properties.roughness);
-  let geometry = geometry_schlick(input.ndotv, properties.roughness) * geometry_schlick(input.ndotl, properties.roughness);
-  let specular = distribution * geometry * fresnel / (4.0 * input.ndotv * input.ndotl + 0.0001);
+  let isotropic_distribution = ggx_distribution(input.ndoth, properties.roughness);
+  let isotropic_geometry = geometry_schlick(input.ndotv, properties.roughness) * geometry_schlick(input.ndotl, properties.roughness);
+  var specular = isotropic_distribution * isotropic_geometry * fresnel / (4.0 * input.ndotv * input.ndotl + 0.0001);
+  @if(ANISOTROPY && VERTEX_TANGENTS) {
+    if (properties.anisotropy_strength > 0.0) {
+      let alpha_roughness = properties.roughness * properties.roughness;
+      let alpha_t = mix(alpha_roughness, 1.0, properties.anisotropy_strength * properties.anisotropy_strength);
+      let alpha_b = alpha_roughness;
+      let alpha_product = alpha_t * alpha_b;
+      let f = vec3f(
+        alpha_b * input.tdoth,
+        alpha_t * input.bdoth,
+        alpha_product * input.ndoth
+      );
+      let distribution_weight = alpha_product / max(dot(f, f), 0.000001);
+      let distribution = alpha_product * distribution_weight * distribution_weight / 3.14159265359;
+      let ggx_v = input.ndotl * length(vec3f(alpha_t * input.tdotv, alpha_b * input.bdotv, input.ndotv));
+      let ggx_l = input.ndotv * length(vec3f(alpha_t * input.tdotl, alpha_b * input.bdotl, input.ndotl));
+      let visibility = clamp(0.5 / max(ggx_v + ggx_l, 0.0001), 0.0, 1.0);
+      specular = distribution * visibility * fresnel;
+    }
+  }
   let diffuse = (vec3f(1.0) - fresnel) * (1.0 - properties.metallic) * properties.albedo / 3.14159265359;
   return diffuse + specular;
 }
@@ -199,21 +232,27 @@ fn direct_brdf(properties: PBRProperties, input: PBRInput, view: vec3f, light: v
   return base;
 }
 
-fn calculate_input(normal: vec3f, view: vec3f, light: vec3f) -> PBRInput {
+fn calculate_input(normal: vec3f, view: vec3f, light: vec3f, tangent: vec3f, bitangent: vec3f) -> PBRInput {
   let half_vector = normalize(view + light);
   return PBRInput(
     max(dot(normal, view), 0.0),
     max(dot(normal, light), 0.0),
     max(dot(normal, half_vector), 0.0),
-    max(dot(half_vector, view), 0.0)
+    max(dot(half_vector, view), 0.0),
+    dot(tangent, view), dot(bitangent, view),
+    dot(tangent, light), dot(bitangent, light),
+    dot(tangent, half_vector), dot(bitangent, half_vector)
   );
 }
 
-fn sample_reflection(normal: vec3f, view: vec3f, roughness: f32) -> vec3f {
-  let direction = reflect(-view, normal);
+fn sample_reflection_direction(direction: vec3f, roughness: f32) -> vec3f {
   let dimensions = textureDimensions(specular_environment, 0);
   let levels = max(log2(f32(max(dimensions.x, dimensions.y))), 0.0);
   return textureSampleLevel(specular_environment, specular_environment_sampler, direction, roughness * levels).rgb;
+}
+
+fn sample_reflection(normal: vec3f, view: vec3f, roughness: f32) -> vec3f {
+  return sample_reflection_direction(reflect(-view, normal), roughness);
 }
 
 fn sample_refraction(normal: vec3f, view: vec3f, roughness: f32, ior: f32) -> vec3f {
@@ -238,7 +277,7 @@ fn calculate_properties(
     material.transmission, material.thickness, max(material.ior, 1.0),
     vec3f(0.0), clamp(material.clearcoat_factor, 0.0, 1.0),
     clamp(material.clearcoat_roughness_factor, 0.05, 1.0),
-    vec3f(0.0), 0.0
+    vec3f(0.0), 0.0, vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), 0.0
   );
   @if(VERTEX_COLORS) { p.albedo *= v_color.rgb; p.opacity *= v_color.a; }
 
@@ -283,6 +322,27 @@ fn calculate_properties(
       coat_normal = vec3f(coat_normal.xy * material.clearcoat_normal_scale, coat_normal.z);
       p.clearcoat_normal = normalize(transformed_tangent_space(tangent_space, material.clearcoat_normal_texture_transform) * coat_normal);
     }
+    @if(ANISOTROPY) {
+      var direction = vec2f(1.0, 0.0);
+      p.anisotropy_strength = clamp(material.anisotropy_strength, 0.0, 1.0);
+      @if(ANISOTROPY_TEXTURE) {
+        let anisotropy_sample = textureSample(anisotropy_texture, anisotropy_texture_sampler, get_uv(uv, uvb, 8192, material.anisotropy_texture_transform));
+        direction = anisotropy_sample.rg * 2.0 - vec2f(1.0);
+        p.anisotropy_strength *= anisotropy_sample.b;
+      }
+      if (dot(direction, direction) < 0.0001) { direction = vec2f(1.0, 0.0); }
+      direction = normalize(direction);
+      let rotation_cos = cos(material.anisotropy_rotation);
+      let rotation_sin = sin(material.anisotropy_rotation);
+      direction = vec2f(
+        rotation_cos * direction.x - rotation_sin * direction.y,
+        rotation_sin * direction.x + rotation_cos * direction.y
+      );
+      let base_tangent = normalize(tangent.xyz - p.normal * dot(p.normal, tangent.xyz));
+      let base_bitangent = normalize(cross(p.normal, base_tangent)) * tangent.w;
+      p.anisotropy_tangent = normalize(base_tangent * direction.x + base_bitangent * direction.y);
+      p.anisotropy_bitangent = normalize(cross(p.normal, p.anisotropy_tangent));
+    }
   }
   return p;
 }
@@ -298,7 +358,7 @@ fn main_color(p: PBRProperties, position: vec3f, camera_direction: vec3f) -> vec
   for (var i = 0; i < directional_count; i += 1) {
     let light = directional_lights.lights[u32(i)];
     let l = -light.direction;
-    let input = calculate_input(n, v, l);
+    let input = calculate_input(n, v, l, p.anisotropy_tangent, p.anisotropy_bitangent);
     var irradiance = light.color.rgb * light.illuminance;
     @if(SHADOWS) {
       if (light.shadow_index != -1) {
@@ -312,7 +372,7 @@ fn main_color(p: PBRProperties, position: vec3f, camera_direction: vec3f) -> vec
     let delta = light.position - position;
     let distance = length(delta);
     let l = delta / distance;
-    let input = calculate_input(n, v, l);
+    let input = calculate_input(n, v, l, p.anisotropy_tangent, p.anisotropy_bitangent);
     let attenuation = attenuate_punctual_light(distance, light.range, light.intensity, light.decay);
     var irradiance = light.color.rgb * attenuation;
     @if(SHADOWS) {
@@ -325,7 +385,7 @@ fn main_color(p: PBRProperties, position: vec3f, camera_direction: vec3f) -> vec
     let delta = light.position - position;
     let distance = length(delta);
     let l = delta / distance;
-    let input = calculate_input(n, v, l);
+    let input = calculate_input(n, v, l, p.anisotropy_tangent, p.anisotropy_bitangent);
     let attenuation = attenuate_spot_light(light, l, distance);
     var irradiance = light.color.rgb * attenuation;
     @if(SHADOWS) {
@@ -339,7 +399,19 @@ fn main_color(p: PBRProperties, position: vec3f, camera_direction: vec3f) -> vec
   ambient *= p.ambient_occlusion;
   let f0 = mix(vec3f(0.04), p.albedo, p.metallic);
   let fresnel = fresnel_schlick(max(dot(n, v), 0.0), f0) * p.reflection_strength;
-  let reflection = sample_reflection(n, v, p.roughness) * fresnel;
+  var reflection_direction = reflect(-v, n);
+  @if(ANISOTROPY && VERTEX_TANGENTS) {
+    if (p.anisotropy_strength > 0.0) {
+      var bent_normal = cross(cross(p.anisotropy_bitangent, v), p.anisotropy_bitangent);
+      if (dot(bent_normal, bent_normal) < 0.0001) { bent_normal = n; }
+      bent_normal = normalize(bent_normal);
+      let blend = pow(1.0 - p.anisotropy_strength * (1.0 - p.roughness), 4.0);
+      bent_normal = normalize(mix(bent_normal, n, blend));
+      reflection_direction = reflect(-v, bent_normal);
+      reflection_direction = normalize(mix(reflection_direction, bent_normal, p.roughness * p.roughness));
+    }
+  }
+  let reflection = sample_reflection_direction(reflection_direction, p.roughness) * fresnel;
   var sheen_reflection = vec3f(0.0);
   @if(SHEEN) {
     let grazing = pow(1.0 - max(dot(n, v), 0.0), 5.0);
