@@ -1,5 +1,6 @@
 export * from './core/index.js'
 export { default as lightBindingsShaderLib } from './bindings/light.wesl'
+export { default as materialBindingsShaderLib } from './bindings/material.wesl'
 export { default as meshBindingsShaderLib } from './bindings/mesh.wesl'
 export { default as shadowBindingsShaderLib } from './bindings/shadow.wesl'
 export { default as viewBindingsShaderLib } from './bindings/view.wesl'

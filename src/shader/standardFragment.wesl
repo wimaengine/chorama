@@ -1,3 +1,4 @@
+import chorama::bindings::material::{mainTexture, mainTexture_sampler, normal_texture, normal_texture_sampler, metallic_texture, metallic_texture_sampler, roughness_texture, roughness_texture_sampler, transmission_texture, transmission_texture_sampler, thickness_texture, thickness_texture_sampler, clearcoat_texture, clearcoat_texture_sampler, clearcoat_roughness_texture, clearcoat_roughness_texture_sampler, clearcoat_normal_texture, clearcoat_normal_texture_sampler, sheen_color_texture, sheen_color_texture_sampler, sheen_roughness_texture, sheen_roughness_texture_sampler, occlusion_texture, occlusion_texture_sampler, emissive_texture, emissive_texture_sampler, anisotropy_texture, anisotropy_texture_sampler, height_texture, height_texture_sampler};
 import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_SPOT_LIGHTS};
 import chorama::core::light::{calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
 import chorama::bindings::light::{ambient_light, directional_lights, point_lights, spot_lights};
@@ -79,36 +80,41 @@ struct PBRProperties {
 }
 
 @group(1) @binding(0) var<uniform> material: StandardMaterial;
-@group(1) @binding(1) var mainTexture: texture_2d<f32>;
-@group(1) @binding(2) var mainTexture_sampler: sampler;
-@group(1) @binding(3) var normal_texture: texture_2d<f32>;
-@group(1) @binding(4) var normal_texture_sampler: sampler;
-@group(1) @binding(5) var metallic_texture: texture_2d<f32>;
-@group(1) @binding(6) var metallic_texture_sampler: sampler;
-@group(1) @binding(7) var roughness_texture: texture_2d<f32>;
-@group(1) @binding(8) var roughness_texture_sampler: sampler;
-@group(1) @binding(9) var transmission_texture: texture_2d<f32>;
-@group(1) @binding(10) var transmission_texture_sampler: sampler;
-@group(1) @binding(11) var thickness_texture: texture_2d<f32>;
-@group(1) @binding(12) var thickness_texture_sampler: sampler;
-@group(1) @binding(13) var clearcoat_texture: texture_2d<f32>;
-@group(1) @binding(14) var clearcoat_texture_sampler: sampler;
-@group(1) @binding(15) var clearcoat_roughness_texture: texture_2d<f32>;
-@group(1) @binding(16) var clearcoat_roughness_texture_sampler: sampler;
-@group(1) @binding(17) var clearcoat_normal_texture: texture_2d<f32>;
-@group(1) @binding(18) var clearcoat_normal_texture_sampler: sampler;
-@group(1) @binding(19) var sheen_color_texture: texture_2d<f32>;
-@group(1) @binding(20) var sheen_color_texture_sampler: sampler;
-@group(1) @binding(21) var sheen_roughness_texture: texture_2d<f32>;
-@group(1) @binding(22) var sheen_roughness_texture_sampler: sampler;
-@group(1) @binding(23) var occlusion_texture: texture_2d<f32>;
-@group(1) @binding(24) var occlusion_texture_sampler: sampler;
-@group(1) @binding(25) var emissive_texture: texture_2d<f32>;
-@group(1) @binding(26) var emissive_texture_sampler: sampler;
-@group(1) @binding(27) var anisotropy_texture: texture_2d<f32>;
-@group(1) @binding(28) var anisotropy_texture_sampler: sampler;
-@group(1) @binding(29) var height_texture: texture_2d<f32>;
-@group(1) @binding(30) var height_texture_sampler: sampler;
+
+struct PBRInput {
+  ndotv: f32,
+  ndotl: f32,
+  ndoth: f32,
+  hdotv: f32,
+  tdotv: f32,
+  bdotv: f32,
+  tdotl: f32,
+  bdotl: f32,
+  tdoth: f32,
+  bdoth: f32,
+}
+
+struct PBRProperties {
+  normal: vec3f,
+  albedo: vec3f,
+  emissive: vec3f,
+  opacity: f32,
+  metallic: f32,
+  roughness: f32,
+  ambient_occlusion: f32,
+  reflection_strength: f32,
+  transmission: f32,
+  thickness: f32,
+  ior: f32,
+  clearcoat_normal: vec3f,
+  clearcoat: f32,
+  clearcoat_roughness: f32,
+  sheen_color: vec3f,
+  sheen_roughness: f32,
+  anisotropy_tangent: vec3f,
+  anisotropy_bitangent: vec3f,
+  anisotropy_strength: f32,
+}
 
 
 fn get_uv(uv: vec2f, uvb: vec2f, channel: i32, transform: mat2x3f) -> vec2f {

@@ -1,4 +1,6 @@
+import chorama::bindings::material::{mainTexture, mainTexture_sampler};
 import chorama::core::texture::octahedral_encode;
+
 
 struct PhongMaterial {
   color: vec4f,
@@ -8,8 +10,6 @@ struct PhongMaterial {
 }
 
 @group(1) @binding(0) var<uniform> material: PhongMaterial;
-@if(VERTEX_UVS) @group(1) @binding(1) var mainTexture: texture_2d<f32>;
-@if(VERTEX_UVS) @group(1) @binding(2) var mainTexture_sampler: sampler;
 
 fn calculate_geometric_normal(position: vec3f) -> vec3f {
   return normalize(cross(dpdx(position), dpdy(position)));

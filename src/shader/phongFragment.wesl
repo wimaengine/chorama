@@ -1,8 +1,10 @@
+import chorama::bindings::material::{mainTexture, mainTexture_sampler};
 import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_SPOT_LIGHTS};
 import chorama::core::light::{calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
 import chorama::bindings::light::{ambient_light, directional_lights, point_lights, spot_lights};
 @if(SHADOWS) import chorama::bindings::shadow::{shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
 @if(SHADOWS) import chorama::bindings::view::camera;
+
 
 struct PhongMaterial {
   color: vec4f,
@@ -12,8 +14,6 @@ struct PhongMaterial {
 }
 
 @group(1) @binding(0) var<uniform> material: PhongMaterial;
-@if(VERTEX_UVS) @group(1) @binding(1) var mainTexture: texture_2d<f32>;
-@if(VERTEX_UVS) @group(1) @binding(2) var mainTexture_sampler: sampler;
 
 fn calculate_geometric_normal(position: vec3f) -> vec3f {
   return normalize(cross(dpdx(position), dpdy(position)));

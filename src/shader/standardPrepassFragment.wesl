@@ -1,3 +1,4 @@
+import chorama::bindings::material::{mainTexture, mainTexture_sampler, normal_texture, normal_texture_sampler, metallic_texture, metallic_texture_sampler, roughness_texture, roughness_texture_sampler, transmission_texture, transmission_texture_sampler, thickness_texture, thickness_texture_sampler, clearcoat_texture, clearcoat_texture_sampler, clearcoat_roughness_texture, clearcoat_roughness_texture_sampler, clearcoat_normal_texture, clearcoat_normal_texture_sampler, sheen_color_texture, sheen_color_texture_sampler, sheen_roughness_texture, sheen_roughness_texture_sampler, occlusion_texture, occlusion_texture_sampler, emissive_texture, emissive_texture_sampler, anisotropy_texture, anisotropy_texture_sampler, height_texture, height_texture_sampler};
 import chorama::core::texture::octahedral_encode;
 
 struct StandardMaterial {
@@ -38,8 +39,6 @@ struct StandardMaterial {
 }
 
 @group(1) @binding(0) var<uniform> material: StandardMaterial;
-@group(1) @binding(1) var mainTexture: texture_2d<f32>;
-@group(1) @binding(2) var mainTexture_sampler: sampler;
 
 fn get_uv(channel_flag: i32, uv: vec2f, uvb: vec2f) -> vec2f {
   var selected_uv = vec2f(0.0);

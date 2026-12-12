@@ -1,11 +1,11 @@
+import chorama::bindings::material::{mainTexture, mainTexture_sampler};
+
 struct BasicMaterial {
   color: vec4f,
   alpha_cutoff: f32,
 }
 
 @group(1) @binding(0) var<uniform> material: BasicMaterial;
-@if(VERTEX_UVS) @group(1) @binding(1) var mainTexture: texture_2d<f32>;
-@if(VERTEX_UVS) @group(1) @binding(2) var mainTexture_sampler: sampler;
 
 @fragment
 fn main(

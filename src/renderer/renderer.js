@@ -1,6 +1,6 @@
 import { WebGLRenderDevice } from "../core/index.js"
 import { Object2D, Object3D, ObjectBase } from "../objects/index.js"
-import { cameraShaderLib, colorShaderLib, lightBindingsShaderLib, lightShaderLib, mathShaderLib, meshBindingsShaderLib, meshShaderLib, shadowBindingsShaderLib, shadowShaderLib, textureShaderLib, tonemapShaderLib, viewBindingsShaderLib } from "../shader/index.js"
+import { cameraShaderLib, colorShaderLib, lightBindingsShaderLib, lightShaderLib, materialBindingsShaderLib, mathShaderLib, meshBindingsShaderLib, meshShaderLib, shadowBindingsShaderLib, shadowShaderLib, textureShaderLib, tonemapShaderLib, viewBindingsShaderLib } from "../shader/index.js"
 import { Sampler, Texture } from "../texture/index.js"
 import { TextureFilter, TextureType } from "../constants/index.js"
 import { assert } from '../utils/index.js'
@@ -94,6 +94,7 @@ export class WebGLRenderer {
       .set("chorama::core::texture", textureShaderLib)
       .set("chorama::core::light", lightShaderLib)
       .set("chorama::bindings::light", lightBindingsShaderLib)
+      .set("chorama::bindings::material", materialBindingsShaderLib)
       .set("chorama::bindings::mesh", meshBindingsShaderLib)
       .set("chorama::bindings::shadow", shadowBindingsShaderLib)
       .set("chorama::bindings::view", viewBindingsShaderLib)
