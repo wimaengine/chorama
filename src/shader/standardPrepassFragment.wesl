@@ -18,6 +18,7 @@ struct StandardMaterial {
   clearcoat_normal_scale: f32,
   anisotropy_strength: f32,
   anisotropy_rotation: f32,
+  parallax_scale: f32,
   sheen_color_factor: vec4f,
   main_texture_transform: mat2x3f,
   normal_texture_transform: mat2x3f,
@@ -33,6 +34,7 @@ struct StandardMaterial {
   sheen_color_texture_transform: mat2x3f,
   sheen_roughness_texture_transform: mat2x3f,
   anisotropy_texture_transform: mat2x3f,
+  height_texture_transform: mat2x3f,
 }
 
 @group(1) @binding(0) var<uniform> material: StandardMaterial;

@@ -32,7 +32,8 @@ export const UVChannelMasks = /** @type {const} */ ({
   ClearcoatNormal: 1 << 10,
   SheenColor: 1 << 11,
   SheenRoughness: 1 << 12,
-  Anisotropy: 1 << 13
+  Anisotropy: 1 << 13,
+  Parallax: 1 << 14
 })
 
 export class StandardMaterial extends Material {
@@ -319,6 +320,21 @@ export class StandardMaterial extends Material {
   /** @type {Affine2} */
   anisotropyTextureTransform
 
+  /** @type {Texture | undefined} */
+  heightTexture
+
+  /** @type {Sampler | undefined} */
+  heightSampler
+
+  /** @type {number} */
+  heightScale
+
+  /** @type {number} */
+  heightTextureUVChannel = UVChannel.UVA
+
+  /** @type {Affine2} */
+  heightTextureTransform
+
   /**
    * @param {StandardMaterialOptions} param0 
    */
@@ -396,7 +412,12 @@ export class StandardMaterial extends Material {
     anisotropyTexture,
     anisotropySampler,
     anisotropyTextureUVChannel = UVChannel.UVA,
-    anisotropyTextureTransform = new Affine2()
+    anisotropyTextureTransform = new Affine2(),
+    heightTexture,
+    heightSampler,
+    heightScale = 0.05,
+    heightTextureUVChannel = UVChannel.UVA,
+    heightTextureTransform = new Affine2()
   } = {}) {
     super()
     this.unlit = unlit
@@ -481,6 +502,12 @@ export class StandardMaterial extends Material {
     this.anisotropySampler = anisotropySampler
     this.anisotropyTextureUVChannel = anisotropyTextureUVChannel
     this.anisotropyTextureTransform = anisotropyTextureTransform
+
+    this.heightTexture = heightTexture
+    this.heightSampler = heightSampler
+    this.heightScale = heightScale
+    this.heightTextureUVChannel = heightTextureUVChannel
+    this.heightTextureTransform = heightTextureTransform
   }
 
   /**
@@ -534,7 +561,8 @@ export class StandardMaterial extends Material {
       (this.clearcoat > 0 && this.clearcoatNormalTexture ? StandardMaterialKey.ClearcoatNormal : StandardMaterialKey.None) |
       (this.sheenColor.r > 0 || this.sheenColor.g > 0 || this.sheenColor.b > 0 ? StandardMaterialKey.Sheen : StandardMaterialKey.None) |
       (this.anisotropyStrength > 0 ? StandardMaterialKey.Anisotropy : StandardMaterialKey.None) |
-      (this.anisotropyStrength > 0 && this.anisotropyTexture ? StandardMaterialKey.AnisotropyTexture : StandardMaterialKey.None)
+      (this.anisotropyStrength > 0 && this.anisotropyTexture ? StandardMaterialKey.AnisotropyTexture : StandardMaterialKey.None) |
+      (this.heightTexture && this.heightScale > 0 ? StandardMaterialKey.Parallax : StandardMaterialKey.None)
   }
 
   /**
@@ -594,6 +622,12 @@ export class StandardMaterial extends Material {
     } else {
       fragmentShader?.defines.delete("ANISOTROPY_TEXTURE")
     }
+
+    if (this.heightTexture && this.heightScale > 0) {
+      fragmentShader?.defines.set("PARALLAX_OCCLUSION", true)
+    } else {
+      fragmentShader?.defines.delete("PARALLAX_OCCLUSION")
+    }
   }
 
   /**
@@ -643,6 +677,7 @@ export class StandardMaterial extends Material {
     floats[20] = clearcoatNormalScale
     floats[21] = this.anisotropyStrength
     floats[22] = this.anisotropyRotation
+    floats[23] = this.heightScale
     floats[24] = sheenColor.r
     floats[25] = sheenColor.g
     floats[26] = sheenColor.b
@@ -662,7 +697,8 @@ export class StandardMaterial extends Material {
       (this.clearcoatNormalTextureUVChannel === UVChannel.UVB ? UVChannelMasks.ClearcoatNormal : 0) |
       (this.sheenColorTextureUVChannel === UVChannel.UVB ? UVChannelMasks.SheenColor : 0) |
       (this.sheenRoughnessTextureUVChannel === UVChannel.UVB ? UVChannelMasks.SheenRoughness : 0) |
-      (this.anisotropyTextureUVChannel === UVChannel.UVB ? UVChannelMasks.Anisotropy : 0)
+      (this.anisotropyTextureUVChannel === UVChannel.UVB ? UVChannelMasks.Anisotropy : 0) |
+      (this.heightTextureUVChannel === UVChannel.UVB ? UVChannelMasks.Parallax : 0)
 
     const uvTransforms = [
       this.mainTextureTransform,
@@ -678,9 +714,10 @@ export class StandardMaterial extends Material {
       this.clearcoatNormalTextureTransform,
       this.sheenColorTextureTransform,
       this.sheenRoughnessTextureTransform,
-      this.anisotropyTextureTransform
+      this.anisotropyTextureTransform,
+      this.heightTextureTransform
     ]
-    const transformFloats = new Float32Array(data.buffer, data.byteOffset + 112, 112)
+    const transformFloats = new Float32Array(data.buffer, data.byteOffset + 112, 120)
 
     let offset = 0
     for (const transform of uvTransforms) {
@@ -713,7 +750,8 @@ export class StandardMaterial extends Material {
       ['sheen_roughness_texture', 0, this.sheenRoughnessTexture, this.sheenRoughnessSampler],
       ['occlusion_texture', 0, this.occlusionTexture, this.occlusionSampler],
       ['emissive_texture', 0, this.emissiveTexture, this.emissiveSampler],
-      ['anisotropy_texture', 0, this.anisotropyTexture, this.anisotropySampler]
+      ['anisotropy_texture', 0, this.anisotropyTexture, this.anisotropySampler],
+      ['height_texture', 0, this.heightTexture, this.heightSampler]
     ]
   }
 }
@@ -732,7 +770,8 @@ const StandardMaterialKey = /** @type {const} */ ({
   ClearcoatNormal: 1n << 8n,
   Sheen: 1n << 9n,
   Anisotropy: 1n << 10n,
-  AnisotropyTexture: 1n << 11n
+  AnisotropyTexture: 1n << 11n,
+  Parallax: 1n << 12n
 })
 
 
@@ -812,4 +851,9 @@ const StandardMaterialKey = /** @type {const} */ ({
  * @property {Sampler} [anisotropySampler] Sampler for the anisotropy texture.
  * @property {UVChannel} [anisotropyTextureUVChannel] UV channel for the anisotropy texture.
  * @property {Affine2} [anisotropyTextureTransform] Affine transform for the anisotropy texture coordinates.
+ * @property {Texture} [heightTexture] Linear height map used for parallax occlusion mapping.
+ * @property {Sampler} [heightSampler] Sampler for the height texture.
+ * @property {number} [heightScale] Maximum apparent height in UV-space units; defaults to 0.05.
+ * @property {UVChannel} [heightTextureUVChannel] UV channel for the height texture.
+ * @property {Affine2} [heightTextureTransform] Affine transform for the height texture coordinates.
  */

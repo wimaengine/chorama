@@ -24,6 +24,7 @@ struct StandardMaterial {
   clearcoat_normal_scale: f32,
   anisotropy_strength: f32,
   anisotropy_rotation: f32,
+  parallax_scale: f32,
   sheen_color_factor: vec4f,
   main_texture_transform: mat2x3f,
   normal_texture_transform: mat2x3f,
@@ -39,6 +40,7 @@ struct StandardMaterial {
   sheen_color_texture_transform: mat2x3f,
   sheen_roughness_texture_transform: mat2x3f,
   anisotropy_texture_transform: mat2x3f,
+  height_texture_transform: mat2x3f,
 }
 
 struct PBRInput {
@@ -105,6 +107,8 @@ struct PBRProperties {
 @group(1) @binding(26) var emissive_texture_sampler: sampler;
 @group(1) @binding(27) var anisotropy_texture: texture_2d<f32>;
 @group(1) @binding(28) var anisotropy_texture_sampler: sampler;
+@group(1) @binding(29) var height_texture: texture_2d<f32>;
+@group(1) @binding(30) var height_texture_sampler: sampler;
 
 
 fn get_uv(uv: vec2f, uvb: vec2f, channel: i32, transform: mat2x3f) -> vec2f {
@@ -261,6 +265,40 @@ fn sample_refraction(normal: vec3f, view: vec3f, roughness: f32, ior: f32) -> ve
   let dimensions = textureDimensions(specular_environment, 0);
   let levels = max(log2(f32(max(dimensions.x, dimensions.y))), 0.0);
   return textureSampleLevel(specular_environment, specular_environment_sampler, direction, roughness * levels).rgb;
+}
+
+fn parallax_occlusion_offset(base_uv: vec2f, view_direction: vec3f, normal: vec3f, tangent: vec4f) -> vec2f {
+  @if(PARALLAX_OCCLUSION && VERTEX_TANGENTS) {
+    let t = normalize(tangent.xyz - normal * dot(normal, tangent.xyz));
+    let b = normalize(cross(normal, t)) * tangent.w;
+    let view = normalize(view_direction);
+    let view_ts = vec3f(dot(view, t), dot(view, b), dot(view, normal));
+    let view_z = max(abs(view_ts.z), 0.05);
+    let layer_count = mix(8.0, 24.0, 1.0 - clamp(view_z, 0.0, 1.0));
+    let layer_depth = 1.0 / layer_count;
+    let delta_uv = view_ts.xy / view_z * (material.parallax_scale / layer_count);
+    var current_uv = base_uv;
+    var current_layer_depth = 0.0;
+    var current_height = 1.0 - textureSampleLevel(height_texture, height_texture_sampler, get_uv(current_uv, current_uv, 16384, material.height_texture_transform), 0.0).r;
+    var previous_uv = current_uv;
+    var previous_layer_depth = current_layer_depth;
+    var previous_height = current_height;
+    loop {
+      if (current_layer_depth >= current_height || current_layer_depth >= 1.0) { break; }
+      previous_uv = current_uv;
+      previous_layer_depth = current_layer_depth;
+      previous_height = current_height;
+      current_uv -= delta_uv;
+      current_layer_depth += layer_depth;
+      current_height = 1.0 - textureSampleLevel(height_texture, height_texture_sampler, get_uv(current_uv, current_uv, 16384, material.height_texture_transform), 0.0).r;
+    }
+    let after_depth = current_height - current_layer_depth;
+    let before_depth = previous_height - previous_layer_depth;
+    let blend_denominator = after_depth - before_depth;
+    let blend = clamp(after_depth / select(blend_denominator, 0.00001, abs(blend_denominator) < 0.00001), 0.0, 1.0);
+    return mix(current_uv, previous_uv, blend) - base_uv;
+  }
+  return vec2f(0.0);
 }
 
 fn calculate_properties(
@@ -457,6 +495,20 @@ fn main(
   @if(VERTEX_UVB) { uvb = vertex_uvb; }
   @if(VERTEX_NORMALS) { vertex_normal = input_normal; }
   @if(VERTEX_TANGENTS) { tangent = input_tangent; }
+  @if(PARALLAX_OCCLUSION && VERTEX_TANGENTS) {
+    var parallax_base_uv = uv;
+    var apply_parallax_to_uvb = false;
+    @if(VERTEX_UVB) {
+      apply_parallax_to_uvb = (material.uv_channels & 16384) != 0;
+      @if(!VERTEX_UVS) { apply_parallax_to_uvb = true; }
+      if (apply_parallax_to_uvb) { parallax_base_uv = uvb; }
+    }
+    var parallax_normal = geometric_normal(position);
+    @if(VERTEX_NORMALS) { parallax_normal = normalize(vertex_normal); }
+    let offset = parallax_occlusion_offset(parallax_base_uv, camera_direction, parallax_normal, tangent);
+    if (apply_parallax_to_uvb) { uvb += offset; }
+    if (!apply_parallax_to_uvb) { uv += offset; }
+  }
   var properties = calculate_properties(v_color, uv, uvb, position, vertex_normal, tangent);
   @if(ALPHA_MASK_MODE) {
     if (properties.opacity < material.alpha_cutoff) { discard; }
