@@ -1,6 +1,6 @@
 import { Material } from "./material.js"
-import { AlphaMaskMode, OpaqueMode, TransparentMode } from "./alphablend.js"
 import { BlendParams } from "../core/index.js"
+import { AlphaMaskMode, OpaqueMode, TransparentMode } from "./alphablend.js"
 import { CullFace, FrontFaceDirection } from "../constants/index.js"
 import { basicVertex, normalFragment, normalPrepass} from "../shader/index.js"
 import { ShaderSourceType } from "../core/shader.js"
@@ -19,30 +19,6 @@ export class NormalMaterial extends Material {
 
   constructor() {
     super()
-  }
-
-  /**
-   * @override
-   * @returns {[string, ShaderSourceType]}
-   */
-  vertex() {
-    return [basicVertex, ShaderSourceType.WESL]
-  }
-
-  /**
-   * @override
-   * @returns {[string, ShaderSourceType]}
-   */
-  fragment() {
-    return [normalFragment, ShaderSourceType.WESL]
-  }
-
-  /**
-   * @override
-   * @returns {[string, ShaderSourceType]}
-   */
-  prepassFragment() {
-    return [normalPrepass, ShaderSourceType.WESL]
   }
 
   /**
@@ -74,16 +50,47 @@ export class NormalMaterial extends Material {
     return bits
   }
 
+
   /**
    * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  static vertex() {
+    return [basicVertex, ShaderSourceType.WESL]
+  }
+
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  static fragment() {
+    return [normalFragment, ShaderSourceType.WESL]
+  }
+
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  static prepassFragment() {
+    return [normalPrepass, ShaderSourceType.WESL]
+  }
+
+  /**
+   * @override
+   * @param {bigint} pipelineBits
    * @param {import("./material.js").MaterialSpecializeDescriptor} descriptor
    */
-  specialize(descriptor) {
-    const alphaBlendMode = this.alphaBlendMode()
-    const isTransparent = alphaBlendMode instanceof TransparentMode
-    descriptor.cullFace = this.cullFace
-    descriptor.frontFace = this.frontFace
-    descriptor.depthWrite = isTransparent ? false : this.depthWrite
+  static specialize(pipelineBits, descriptor) {
+    const cullBits = pipelineBits & NormalMaterialKey.CullFaceBoth
+    if (cullBits === NormalMaterialKey.CullFaceFront) descriptor.cullFace = CullFace.Front
+    else if (cullBits === NormalMaterialKey.CullFaceBack) descriptor.cullFace = CullFace.Back
+    else if (cullBits === NormalMaterialKey.CullFaceBoth) descriptor.cullFace = CullFace.FrontAndBack
+    else descriptor.cullFace = CullFace.None
+    descriptor.frontFace = pipelineBits & NormalMaterialKey.FrontFaceCW ? FrontFaceDirection.CW : FrontFaceDirection.CCW
+    const isDepthWrite = Boolean(pipelineBits & NormalMaterialKey.DepthWrite)
+    const isMask = Boolean(pipelineBits & NormalMaterialKey.AlphaBlendMask)
+    const isTransparent = Boolean(pipelineBits & NormalMaterialKey.AlphaBlendTransparent)
+    descriptor.depthWrite = isDepthWrite && !isTransparent
     const target = descriptor.fragment?.targets?.[0]
     if (target) {
       target.blend = isTransparent ? {
@@ -91,11 +98,12 @@ export class NormalMaterial extends Material {
         alpha: BlendParams.PremultiplyAlpha
       } : undefined
     }
-    if (alphaBlendMode instanceof AlphaMaskMode) descriptor.fragment?.source?.defines.set("ALPHA_MASK_MODE", true)
-    else descriptor.fragment?.source?.defines.delete("ALPHA_MASK_MODE")
-    if (isTransparent) descriptor.fragment?.source?.defines.set("ALPHA_TRANSPARENT_MODE", true)
+    const defines = descriptor.fragment?.source?.defines
+    if (isMask) defines?.set("ALPHA_MASK_MODE", true)
+    else defines?.delete("ALPHA_MASK_MODE")
+    if (isTransparent) defines?.set("ALPHA_TRANSPARENT_MODE", true)
+    else defines?.delete("ALPHA_TRANSPARENT_MODE")
   }
-
 }
 
 const NormalMaterialKey = /** @type {const} */ ({

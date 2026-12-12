@@ -171,16 +171,18 @@ export function createMeshMaterialRenderItem({
   const viewBindGroupLayout = viewBindGroup.layout
   const gpuMesh = caches.getMesh(device, mesh, attributes)
   const meshBits = createPipelineBitsFromMesh(mesh, object)
-  const pipelineKey = createPipelineKey(gpuMesh.layoutHash, meshBits, material.getPipelineBits(), viewPipelineBits)
+  const materialBits = material.getPipelineBits()
+  const pipelineKey = createPipelineKey(gpuMesh.layoutHash, meshBits, materialBits, viewPipelineBits)
   const materialName = material.constructor.name
+  const materialClass = /** @type {typeof import("../../../material/index.js").Material} */ (material.constructor)
   const pipelineId = pipelines.getOrSetCompute(materialName, pipelineKey, () => {
     const keyMeshBits = pipelineKey >> GeneralPipelineKeyShiftBits.MeshBits
     const meshLayout = caches.getMeshVertexLayout(gpuMesh.layoutHash)
     const { defines, includes } = renderer
     assert(meshLayout, "Mesh layout not available")
     const shaderdefs = getShaderDefs(meshLayout, keyMeshBits, defines)
-    const [vertexSource, vertexSourceType] = material.vertex()
-    const [fragmentSource, fragmentSourceType] = material.fragment()
+    const [vertexSource, vertexSourceType] = materialClass.vertex()
+    const [fragmentSource, fragmentSourceType] = materialClass.fragment()
     const vertexShader = new Shader({
       source: vertexSource,
       sourceType: vertexSourceType,
@@ -206,7 +208,7 @@ export function createMeshMaterialRenderItem({
         targets: [{ format: TextureFormat.RGBA8Unorm }]
       }
     }
-    material.specialize(descriptor)
+    materialClass.specialize(materialBits, descriptor)
     let morphTargetBindGroupLayout
     if (keyMeshBits & MeshKey.MorphTargets) {
       morphTargetBindGroupLayout = morphTargetTextures.getBindGroupLayout(device)

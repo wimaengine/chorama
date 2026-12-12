@@ -1,6 +1,6 @@
 import { Material } from "./material.js"
-import { AlphaMaskMode, OpaqueMode, TransparentMode } from "./alphablend.js"
 import { BlendParams } from "../core/index.js"
+import { AlphaMaskMode, OpaqueMode, TransparentMode } from "./alphablend.js"
 import { basicVertex, depthFragment, depthPrepassFragment } from "../shader/index.js"
 import { Texture } from "../texture/index.js"
 import { Sampler } from "../texture/sampler.js"
@@ -46,31 +46,6 @@ export class DepthMaterial extends Material {
       magnificationFilter: TextureFilter.Nearest
     })
   }
-
-  /**
-   * @override
-   * @returns {[string, ShaderSourceType]}
-   */
-  vertex() {
-    return [basicVertex, ShaderSourceType.WESL]
-  }
-
-  /**
-   * @override
-   * @returns {[string, ShaderSourceType]}
-   */
-  fragment() {
-    return [depthFragment, ShaderSourceType.WESL]
-  }
-
-  /**
-   * @override
-   * @returns {[string, ShaderSourceType]}
-   */
-  prepassFragment() {
-    return [depthPrepassFragment, ShaderSourceType.WESL]
-  }
-
   /**
    * @override
    * @returns {import("./alphablend.js").AlphaBlend}
@@ -104,27 +79,6 @@ export class DepthMaterial extends Material {
     return bits
   }
 
-  /**
-   * @override
-   * @param {import("./material.js").MaterialSpecializeDescriptor} descriptor
-   */
-  specialize(descriptor) {
-    const alphaBlendMode = this.alphaBlendMode()
-    const isTransparent = alphaBlendMode instanceof TransparentMode
-    descriptor.cullFace = this.cullFace
-    descriptor.frontFace = this.frontFace
-    descriptor.depthWrite = isTransparent ? false : this.depthWrite
-    const target = descriptor.fragment?.targets?.[0]
-    if (target) {
-      target.blend = isTransparent ? {
-        color: BlendParams.AlphaBlend,
-        alpha: BlendParams.PremultiplyAlpha
-      } : undefined
-    }
-    if (alphaBlendMode instanceof AlphaMaskMode) descriptor.fragment?.source?.defines.set("ALPHA_MASK_MODE", true)
-    else descriptor.fragment?.source?.defines.delete("ALPHA_MASK_MODE")
-    if (isTransparent) descriptor.fragment?.source?.defines.set("ALPHA_TRANSPARENT_MODE", true)
-  }
 
   /**
    * @override
@@ -132,6 +86,60 @@ export class DepthMaterial extends Material {
    */
   getTextures() {
     return [['depth_texture', 0, this.depth, this.mainSampler]]
+  }
+
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  static vertex() {
+    return [basicVertex, ShaderSourceType.WESL]
+  }
+
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  static fragment() {
+    return [depthFragment, ShaderSourceType.WESL]
+  }
+
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  static prepassFragment() {
+    return [depthPrepassFragment, ShaderSourceType.WESL]
+  }
+
+  /**
+   * @override
+   * @param {bigint} pipelineBits
+   * @param {import("./material.js").MaterialSpecializeDescriptor} descriptor
+   */
+  static specialize(pipelineBits, descriptor) {
+    const cullBits = pipelineBits & DepthMaterialKey.CullFaceBoth
+    if (cullBits === DepthMaterialKey.CullFaceFront) descriptor.cullFace = CullFace.Front
+    else if (cullBits === DepthMaterialKey.CullFaceBack) descriptor.cullFace = CullFace.Back
+    else if (cullBits === DepthMaterialKey.CullFaceBoth) descriptor.cullFace = CullFace.FrontAndBack
+    else descriptor.cullFace = CullFace.None
+    descriptor.frontFace = pipelineBits & DepthMaterialKey.FrontFaceCW ? FrontFaceDirection.CW : FrontFaceDirection.CCW
+    const isDepthWrite = Boolean(pipelineBits & DepthMaterialKey.DepthWrite)
+    const isMask = Boolean(pipelineBits & DepthMaterialKey.AlphaBlendMask)
+    const isTransparent = Boolean(pipelineBits & DepthMaterialKey.AlphaBlendTransparent)
+    descriptor.depthWrite = isDepthWrite && !isTransparent
+    const target = descriptor.fragment?.targets?.[0]
+    if (target) {
+      target.blend = isTransparent ? {
+        color: BlendParams.AlphaBlend,
+        alpha: BlendParams.PremultiplyAlpha
+      } : undefined
+    }
+    const defines = descriptor.fragment?.source?.defines
+    if (isMask) defines?.set("ALPHA_MASK_MODE", true)
+    else defines?.delete("ALPHA_MASK_MODE")
+    if (isTransparent) defines?.set("ALPHA_TRANSPARENT_MODE", true)
+    else defines?.delete("ALPHA_TRANSPARENT_MODE")
   }
 }
 

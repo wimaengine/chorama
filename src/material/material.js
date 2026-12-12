@@ -2,7 +2,7 @@ import {
   CullFace,
   FrontFaceDirection
 } from "../constants/index.js"
-import { abstractClass, abstractMethod } from "../utils/index.js"
+import { abstractClass } from "../utils/index.js"
 import { OpaqueMode } from "./alphablend.js"
 /**
  * @import { ShaderSourceType } from "../core/shader.js"
@@ -25,36 +25,6 @@ export class Material {
     abstractClass(this, Material)
   }
   /**
-   * @returns {[string, ShaderSourceType]}
-   */
-  vertex() {
-    abstractMethod(this, Material, Material.prototype.vertex)
-  }
-
-  /**
-   * @returns {[string, ShaderSourceType]}
-   */
-  fragment() {
-    abstractMethod(this, Material, Material.prototype.fragment)
-  }
-
-  /**
-   * Returns the vertex shader used by camera and shadow prepasses.
-   * @returns {[string, ShaderSourceType]}
-   */
-  prepassVertex() {
-    return this.vertex()
-  }
-
-  /**
-   * Returns the fragment shader used by camera and shadow prepasses.
-   * @returns {[string, ShaderSourceType]}
-   */
-  prepassFragment() {
-    return this.fragment()
-  }
-
-  /**
    * @returns {[string, number, import("../texture/index.js").Texture | undefined, import("../texture/index.js").Sampler | undefined][]}
    */
   getTextures() {
@@ -75,10 +45,31 @@ export class Material {
     return 0n
   }
 
+  /** @returns {[string, ShaderSourceType]} */
+  static vertex() {
+    throw `Implement \`${this.name}.vertex()\``
+  }
+
+  /** @returns {[string, ShaderSourceType]} */
+  static fragment() {
+    throw `Implement \`${this.name}.fragment()\``
+  }
+
+  /** @returns {[string, ShaderSourceType]} */
+  static prepassVertex() {
+    return this.vertex()
+  }
+
+  /** @returns {[string, ShaderSourceType]} */
+  static prepassFragment() {
+    return this.fragment()
+  }
+
   /**
+   * @param {bigint} _pipelineBits
    * @param {MaterialSpecializeDescriptor} _descriptor
    */
-  specialize(_descriptor) {}
+  static specialize(_pipelineBits, _descriptor) {}
 }
 
 /**

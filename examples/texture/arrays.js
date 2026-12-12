@@ -46,7 +46,7 @@ class TextureArrayMaterial extends Material {
    * @override
    * @returns {[string, ShaderSourceType]}
    */
-  vertex(){
+  static vertex(){
     return [`
     struct Camera {
       view: mat4x4<f32>,
@@ -90,7 +90,7 @@ class TextureArrayMaterial extends Material {
    * @override
    * @returns {[string, ShaderSourceType]}
    */
-  prepassFragment() {
+  static prepassFragment() {
     return [basicPrepassFragment, ShaderSourceType.WESL]
   }
 
@@ -98,7 +98,7 @@ class TextureArrayMaterial extends Material {
    * @override
    * @returns {[string, ShaderSourceType]}
    */
-  fragment(){
+  static fragment(){
     return [`
     struct MaterialBlock {
       layer: u32,

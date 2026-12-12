@@ -12,7 +12,6 @@ import {
   Color,
   CullFace,
   FrontFaceDirection,
-  BlendParams,
   DirectionalLight,
   GLTFLoader,
   LightPlugin,
@@ -58,7 +57,7 @@ class ShieldMaterial extends Material {
    * @override
    * @returns {[string, ShaderSourceType]}
    */
-  vertex() {
+  static vertex() {
     return [basicVertex, ShaderSourceType.WESL]
   }
 
@@ -66,7 +65,7 @@ class ShieldMaterial extends Material {
    * @override
    * @returns {[string, ShaderSourceType]}
    */
-  fragment() {
+  static fragment() {
     return [`
       import chorama::bindings::view::{pre_pass_depth, pre_pass_depth_sampler};
 
@@ -104,7 +103,7 @@ class ShieldMaterial extends Material {
    * @override
    * @returns {[string, ShaderSourceType]}
    */
-  prepassFragment() {
+  static prepassFragment() {
     return [depthPrepassFragment, ShaderSourceType.WESL]
   }
 
@@ -113,24 +112,6 @@ class ShieldMaterial extends Material {
    */
   alphaBlendMode() {
     return new TransparentMode()
-  }
-
-  /**
-   * @override
-   * @param {import("chorama").MaterialSpecializeDescriptor} descriptor
-   */
-  specialize(descriptor) {
-    descriptor.cullFace = this.cullFace
-    descriptor.frontFace = this.frontFace
-    descriptor.depthWrite = false
-    const target = descriptor.fragment?.targets?.[0]
-    if (target) {
-      target.blend = {
-        color: BlendParams.AlphaBlend,
-        alpha: BlendParams.PremultiplyAlpha
-      }
-    }
-    descriptor.fragment?.source?.defines.set("ALPHA_TRANSPARENT_MODE", true)
   }
 
   /**

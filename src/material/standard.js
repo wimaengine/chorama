@@ -512,30 +512,6 @@ export class StandardMaterial extends Material {
 
   /**
    * @override
-   * @returns {[string, ShaderSourceType]}
-   */
-  vertex() {
-    return [basicVertex, ShaderSourceType.WESL]
-  }
-
-  /**
-   * @override
-   * @returns {[string, ShaderSourceType]}
-   */
-  fragment() {
-    return [standardFragment, ShaderSourceType.WESL]
-  }
-
-  /**
-   * @override
-   * @returns {[string, ShaderSourceType]}
-   */
-  prepassFragment() {
-    return [standardPrepassFragment, ShaderSourceType.WESL]
-  }
-
-  /**
-   * @override
    * @returns {import("./alphablend.js").AlphaBlend}
    */
   alphaBlendMode() {
@@ -563,71 +539,6 @@ export class StandardMaterial extends Material {
       (this.anisotropyStrength > 0 ? StandardMaterialKey.Anisotropy : StandardMaterialKey.None) |
       (this.anisotropyStrength > 0 && this.anisotropyTexture ? StandardMaterialKey.AnisotropyTexture : StandardMaterialKey.None) |
       (this.heightTexture && this.heightScale > 0 ? StandardMaterialKey.Parallax : StandardMaterialKey.None)
-  }
-
-  /**
-   * @override
-   * @param {import("./material.js").MaterialSpecializeDescriptor} descriptor
-   */
-  specialize(descriptor) {
-    const alphaBlendMode = this.alphaBlendMode()
-    const isTransparent = alphaBlendMode instanceof TransparentMode
-    descriptor.cullFace = this.cullFace
-    descriptor.frontFace = this.frontFace
-    descriptor.depthWrite = isTransparent ? false : this.depthWrite
-    const target = descriptor.fragment?.targets?.[0]
-    if (target) {
-      target.blend = isTransparent ? {
-        color: BlendParams.AlphaBlend,
-        alpha: BlendParams.PremultiplyAlpha
-      } : undefined
-    }
-    if (alphaBlendMode instanceof AlphaMaskMode) descriptor.fragment?.source?.defines.set("ALPHA_MASK_MODE", true)
-    else descriptor.fragment?.source?.defines.delete("ALPHA_MASK_MODE")
-    if (isTransparent) descriptor.fragment?.source?.defines.set("ALPHA_TRANSPARENT_MODE", true)
-
-    const fragmentShader = descriptor.fragment?.source
-    if (this.unlit) {
-      fragmentShader?.defines.set("UNLIT", true)
-    } else {
-      fragmentShader?.defines.delete("UNLIT")
-    }
-
-    if (this.clearcoat > 0) {
-      fragmentShader?.defines.set("CLEARCOAT", true)
-    } else {
-      fragmentShader?.defines.delete("CLEARCOAT")
-    }
-
-    if (this.clearcoat > 0 && this.clearcoatNormalTexture) {
-      fragmentShader?.defines.set("CLEARCOAT_NORMAL", true)
-    } else {
-      fragmentShader?.defines.delete("CLEARCOAT_NORMAL")
-    }
-
-    if (this.sheenColor.r > 0 || this.sheenColor.g > 0 || this.sheenColor.b > 0) {
-      fragmentShader?.defines.set("SHEEN", true)
-    } else {
-      fragmentShader?.defines.delete("SHEEN")
-    }
-
-    if (this.anisotropyStrength > 0) {
-      fragmentShader?.defines.set("ANISOTROPY", true)
-    } else {
-      fragmentShader?.defines.delete("ANISOTROPY")
-    }
-
-    if (this.anisotropyStrength > 0 && this.anisotropyTexture) {
-      fragmentShader?.defines.set("ANISOTROPY_TEXTURE", true)
-    } else {
-      fragmentShader?.defines.delete("ANISOTROPY_TEXTURE")
-    }
-
-    if (this.heightTexture && this.heightScale > 0) {
-      fragmentShader?.defines.set("PARALLAX_OCCLUSION", true)
-    } else {
-      fragmentShader?.defines.delete("PARALLAX_OCCLUSION")
-    }
   }
 
   /**
@@ -753,6 +664,74 @@ export class StandardMaterial extends Material {
       ['anisotropy_texture', 0, this.anisotropyTexture, this.anisotropySampler],
       ['height_texture', 0, this.heightTexture, this.heightSampler]
     ]
+  }
+
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  static vertex() {
+    return [basicVertex, ShaderSourceType.WESL]
+  }
+
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  static fragment() {
+    return [standardFragment, ShaderSourceType.WESL]
+  }
+
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  static prepassFragment() {
+    return [standardPrepassFragment, ShaderSourceType.WESL]
+  }
+
+  /**
+   * @override
+   * @param {bigint} pipelineBits
+   * @param {import("./material.js").MaterialSpecializeDescriptor} descriptor
+   */
+  static specialize(pipelineBits, descriptor) {
+    const cullBits = pipelineBits & StandardMaterialKey.CullFaceBoth
+    if (cullBits === StandardMaterialKey.CullFaceFront) descriptor.cullFace = CullFace.Front
+    else if (cullBits === StandardMaterialKey.CullFaceBack) descriptor.cullFace = CullFace.Back
+    else if (cullBits === StandardMaterialKey.CullFaceBoth) descriptor.cullFace = CullFace.FrontAndBack
+    else descriptor.cullFace = CullFace.None
+    descriptor.frontFace = pipelineBits & StandardMaterialKey.FrontFaceCW ? FrontFaceDirection.CW : FrontFaceDirection.CCW
+    const isDepthWrite = Boolean(pipelineBits & StandardMaterialKey.DepthWrite)
+    const isMask = Boolean(pipelineBits & StandardMaterialKey.AlphaBlendMask)
+    const isTransparent = Boolean(pipelineBits & StandardMaterialKey.AlphaBlendTransparent)
+    descriptor.depthWrite = isDepthWrite && !isTransparent
+    const target = descriptor.fragment?.targets?.[0]
+    if (target) {
+      target.blend = isTransparent ? {
+        color: BlendParams.AlphaBlend,
+        alpha: BlendParams.PremultiplyAlpha
+      } : undefined
+    }
+    const defines = descriptor.fragment?.source?.defines
+    if (isMask) defines?.set("ALPHA_MASK_MODE", true)
+    else defines?.delete("ALPHA_MASK_MODE")
+    if (isTransparent) defines?.set("ALPHA_TRANSPARENT_MODE", true)
+    else defines?.delete("ALPHA_TRANSPARENT_MODE")
+    if (pipelineBits & StandardMaterialKey.Unlit) defines?.set("UNLIT", true)
+    else defines?.delete("UNLIT")
+    if (pipelineBits & StandardMaterialKey.Clearcoat) defines?.set("CLEARCOAT", true)
+    else defines?.delete("CLEARCOAT")
+    if (pipelineBits & StandardMaterialKey.ClearcoatNormal) defines?.set("CLEARCOAT_NORMAL", true)
+    else defines?.delete("CLEARCOAT_NORMAL")
+    if (pipelineBits & StandardMaterialKey.Sheen) defines?.set("SHEEN", true)
+    else defines?.delete("SHEEN")
+    if (pipelineBits & StandardMaterialKey.Anisotropy) defines?.set("ANISOTROPY", true)
+    else defines?.delete("ANISOTROPY")
+    if (pipelineBits & StandardMaterialKey.AnisotropyTexture) defines?.set("ANISOTROPY_TEXTURE", true)
+    else defines?.delete("ANISOTROPY_TEXTURE")
+    if (pipelineBits & StandardMaterialKey.Parallax) defines?.set("PARALLAX_OCCLUSION", true)
+    else defines?.delete("PARALLAX_OCCLUSION")
   }
 }
 

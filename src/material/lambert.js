@@ -1,6 +1,6 @@
 import { Material } from "./material.js"
-import { AlphaMaskMode, OpaqueMode, TransparentMode } from "./alphablend.js"
 import { BlendParams } from "../core/index.js"
+import { AlphaMaskMode, OpaqueMode, TransparentMode } from "./alphablend.js"
 import { CullFace, FrontFaceDirection } from "../constants/index.js"
 import { Color } from "../math/index.js"
 import { basicVertex, lambertFragment, lambertPrepassFragment } from "../shader/index.js"
@@ -50,30 +50,6 @@ export class LambertMaterial extends Material {
 
   /**
    * @override
-   * @returns {[string, ShaderSourceType]}
-   */
-  vertex() {
-    return [basicVertex, ShaderSourceType.WESL]
-  }
-
-  /**
-   * @override
-   * @returns {[string, ShaderSourceType]}
-   */
-  fragment() {
-    return [lambertFragment, ShaderSourceType.WESL]
-  }
-
-  /**
-   * @override
-   * @returns {[string, ShaderSourceType]}
-   */
-  prepassFragment() {
-    return [lambertPrepassFragment, ShaderSourceType.WESL]
-  }
-
-  /**
-   * @override
    * @returns {import("./alphablend.js").AlphaBlend}
    */
   alphaBlendMode() {
@@ -111,15 +87,53 @@ export class LambertMaterial extends Material {
   }
 
   /**
+   * @returns {[string, number, Texture | undefined, Sampler | undefined][]}
    * @override
+   */
+  getTextures() {
+    return [['mainTexture', 0, this.mainTexture, this.mainSampler]]
+  }
+
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  static vertex() {
+    return [basicVertex, ShaderSourceType.WESL]
+  }
+
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  static fragment() {
+    return [lambertFragment, ShaderSourceType.WESL]
+  }
+
+  /**
+   * @override
+   * @returns {[string, ShaderSourceType]}
+   */
+  static prepassFragment() {
+    return [lambertPrepassFragment, ShaderSourceType.WESL]
+  }
+
+  /**
+   * @override
+   * @param {bigint} pipelineBits
    * @param {import("./material.js").MaterialSpecializeDescriptor} descriptor
    */
-  specialize(descriptor) {
-    const alphaBlendMode = this.alphaBlendMode()
-    const isTransparent = alphaBlendMode instanceof TransparentMode
-    descriptor.cullFace = this.cullFace
-    descriptor.frontFace = this.frontFace
-    descriptor.depthWrite = isTransparent ? false : this.depthWrite
+  static specialize(pipelineBits, descriptor) {
+    const cullBits = pipelineBits & LambertMaterialKey.CullFaceBoth
+    if (cullBits === LambertMaterialKey.CullFaceFront) descriptor.cullFace = CullFace.Front
+    else if (cullBits === LambertMaterialKey.CullFaceBack) descriptor.cullFace = CullFace.Back
+    else if (cullBits === LambertMaterialKey.CullFaceBoth) descriptor.cullFace = CullFace.FrontAndBack
+    else descriptor.cullFace = CullFace.None
+    descriptor.frontFace = pipelineBits & LambertMaterialKey.FrontFaceCW ? FrontFaceDirection.CW : FrontFaceDirection.CCW
+    const isDepthWrite = Boolean(pipelineBits & LambertMaterialKey.DepthWrite)
+    const isMask = Boolean(pipelineBits & LambertMaterialKey.AlphaBlendMask)
+    const isTransparent = Boolean(pipelineBits & LambertMaterialKey.AlphaBlendTransparent)
+    descriptor.depthWrite = isDepthWrite && !isTransparent
     const target = descriptor.fragment?.targets?.[0]
     if (target) {
       target.blend = isTransparent ? {
@@ -127,17 +141,11 @@ export class LambertMaterial extends Material {
         alpha: BlendParams.PremultiplyAlpha
       } : undefined
     }
-    if (alphaBlendMode instanceof AlphaMaskMode) descriptor.fragment?.source?.defines.set("ALPHA_MASK_MODE", true)
-    else descriptor.fragment?.source?.defines.delete("ALPHA_MASK_MODE")
-    if (isTransparent) descriptor.fragment?.source?.defines.set("ALPHA_TRANSPARENT_MODE", true)
-  }
-
-  /**
-   * @returns {[string, number, Texture | undefined, Sampler | undefined][]}
-   * @override
-   */
-  getTextures() {
-    return [['mainTexture', 0, this.mainTexture, this.mainSampler]]
+    const defines = descriptor.fragment?.source?.defines
+    if (isMask) defines?.set("ALPHA_MASK_MODE", true)
+    else defines?.delete("ALPHA_MASK_MODE")
+    if (isTransparent) defines?.set("ALPHA_TRANSPARENT_MODE", true)
+    else defines?.delete("ALPHA_TRANSPARENT_MODE")
   }
 }
 
