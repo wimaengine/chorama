@@ -7,10 +7,6 @@ import { assert } from "../../../utils/index.js"
 import { SpriteBindGroups, SpriteInstanceBindGroups, SpritePipelines } from "../resources/index.js"
 
 export class PrepareSpritePipelinesNode {
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */

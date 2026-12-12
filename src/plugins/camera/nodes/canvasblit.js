@@ -12,9 +12,6 @@ import { CameraColorTargets, CanvasBlitPipeline } from "../resources/index.js"
 import { blitFragment, fullscreenVertex } from "../../../shader/index.js"
 
 export class CanvasBlitNode {
-  subgraph() {
-    return undefined
-  }
   /**
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */

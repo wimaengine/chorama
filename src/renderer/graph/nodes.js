@@ -11,10 +11,6 @@ import { snapUp } from "../../math/index.js"
 import { BoneTextureResource } from "../../plugins/meshmaterial/resources/index.js"
 
 export class SortViewsNode {
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {RenderGraphContext} context
    */
@@ -57,10 +53,6 @@ export class SortViewsNode {
 }
 
 export class PrepareMeshInstanceBindGroupsNode {
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {RenderGraphContext} context
    */

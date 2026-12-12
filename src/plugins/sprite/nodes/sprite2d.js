@@ -12,10 +12,6 @@ import { assert } from "../../../utils/index.js"
 import { SpriteBindGroups, SpritePipelines } from "../resources/index.js"
 
 export class Sprite2dNode {
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */

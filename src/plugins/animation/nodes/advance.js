@@ -6,10 +6,6 @@ export class AnimationAdvanceNode {
    */
   #lastNow
 
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */

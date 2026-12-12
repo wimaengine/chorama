@@ -8,10 +8,6 @@ import { SkyboxPipeline, SkyBoxUniforms } from "../resources/index.js"
 /** @import { Texture } from "../../../texture/index.js" */
 
 export class SkyBoxNode {
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */

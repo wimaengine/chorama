@@ -83,10 +83,6 @@ function renderItems(view, viewIndex, device, renderer, colorTargets, viewBindGr
 }
 
 export class CameraOpaquePass2DNode {
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */

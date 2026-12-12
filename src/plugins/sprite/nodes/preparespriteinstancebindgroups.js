@@ -3,10 +3,6 @@ import { assert } from "../../../utils/index.js"
 import { SpriteInstanceBindGroups, SpriteInstancePhaseBindGroup } from "../resources/index.js"
 
 export class PrepareSpriteInstanceBindGroupsNode {
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */

@@ -10,10 +10,6 @@ import { FogPipeline, FogUniform } from "../resources/index.js"
  * Fog postprocess node.
  */
 export class FogNode {
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */

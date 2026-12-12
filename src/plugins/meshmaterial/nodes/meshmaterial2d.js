@@ -13,10 +13,6 @@ import { BoneTextureResource, MeshMaterialBindGroups, MeshMaterialPipelines, Mes
 import { createMeshMaterialRenderItem } from "./utils.js"
 
 export class MeshMaterial2DNode {
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */

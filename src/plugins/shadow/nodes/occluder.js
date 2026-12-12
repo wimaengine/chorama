@@ -17,10 +17,6 @@ import { ShadowPipelines } from "../resources/index.js"
 import { BoneTextureResource, MeshMaterialBindGroups, MorphTargetTextures } from "../../meshmaterial/resources/index.js"
 
 export class ShadowOccluderNode {
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */

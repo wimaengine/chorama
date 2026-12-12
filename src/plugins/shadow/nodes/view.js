@@ -12,10 +12,6 @@ import {
 import { assert, ViewRectangle } from "../../../utils/index.js"
 
 export class ShadowViewNode {
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {import("../../../renderer").RenderGraphContext} graphcontext
    */

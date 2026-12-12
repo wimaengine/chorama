@@ -3,10 +3,6 @@ import { TextureFormat, TextureType } from "../../../constants/index.js"
 import { MaterialUniforms, MeshMaterialBindGroups, MeshMaterials } from "../resources/index.js"
 
 export class PrepareMaterialBindGroupsNode {
-  subgraph() {
-    return undefined
-  }
-
   /** @param {import("../../../renderer/graph/index.js").RenderGraphContext} context */
   execute(context) {
     const { renderer, renderDevice } = context

@@ -16,10 +16,6 @@ import { createMeshMaterialRenderItem } from "./utils.js"
 export { MeshKey, GeneralPipelineKeyShiftBits, createMeshMaterialRenderItem } from "./utils.js"
 
 export class MeshMaterial3DNode {
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */

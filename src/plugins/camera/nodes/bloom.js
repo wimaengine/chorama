@@ -10,10 +10,6 @@ import { BloomPipeline, BloomUniform, CameraColorTargets, GaussianBlurPipeline }
 const BLOOM_PYRAMID_LEVELS = 5
 
 export class BloomNode {
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */

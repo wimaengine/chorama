@@ -9,10 +9,6 @@ import { PrePassTextures } from "../resources/index.js"
 import { assert } from "../../../utils/index.js"
 
 export class PrepareCameraViewBindGroupsNode {
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */

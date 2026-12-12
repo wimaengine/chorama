@@ -59,10 +59,6 @@ function renderItems(view, viewIndex, device, renderer, viewBindGroups, shadowMa
 }
 
 export class ShadowOpaquePassNode {
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */

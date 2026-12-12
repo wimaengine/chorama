@@ -10,10 +10,6 @@ import { fullscreenVertex, tonemappingFragment } from "../../../shader/index.js"
 import { CameraColorTargets, TonemappingPipeline, TonemappingUniform } from "../resources/index.js"
 
 export class TonemappingNode {
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */

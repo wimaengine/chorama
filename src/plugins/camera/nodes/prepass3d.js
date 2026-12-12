@@ -12,10 +12,6 @@ import { MeshMaterialBindGroups, MorphTargetTextures } from "../../meshmaterial/
 import { getMipLevelSize } from "../../../core/webgl/utils.js"
 
 export class CameraPrePass3DNode {
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */

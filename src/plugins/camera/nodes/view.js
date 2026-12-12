@@ -9,10 +9,6 @@ import { CameraColorTargets, PrePassTextures } from "../resources/index.js"
 import { FogUniform } from "../resources/index.js"
 
 export class CameraViewNode {
-  subgraph() {
-    return undefined
-  }
-
   /**
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */

@@ -28,7 +28,6 @@ export function addRenderGraphGuiAddon({
   const header = document.createElement("div")
   const body = document.createElement("div")
   const graphHeader = document.createElement("div")
-  const backButton = document.createElement("button")
   const graphTitle = document.createElement("div")
   const graphSvg = createSvgElement("svg")
   const orderList = document.createElement("ol")
@@ -47,7 +46,7 @@ export function addRenderGraphGuiAddon({
   }
   /** 
    * @type {{
-   * nodes:{id:number;name:string;hasSubgraph:boolean;subgraph:any}[];
+   * nodes:{id:number;name:string}[];
    * edges:{from:number;to:number}[];
    * executionOrderIds:number[];
    * executionOrder:string[];
@@ -61,28 +60,13 @@ export function addRenderGraphGuiAddon({
   const panelState = {
     visible,
     refresh: () => renderSnapshot(),
-    back: () => {
-      if (graphStack.length <= 1) return
-      graphStack.pop()
-      graphViewState.scale = 1
-      graphViewState.panX = 0
-      graphViewState.panY = 0
-      renderSnapshot()
-    },
     resetView: () => {
       graphViewState.scale = 1
       graphViewState.panX = 0
       graphViewState.panY = 0
-      drawGraph(graphSvg, graphData, graphViewState, {
-        onSubgraphNodeClick: openSubgraph
-      })
+      drawGraph(graphSvg, graphData, graphViewState)
     }
   }
-  /** @type {{name:string;graph:any}[]} */
-  const graphStack = [{
-    name: "Root",
-    graph: renderer.renderGraph
-  }]
 
   container.style.position = "fixed"
   container.style.left = `${position.x}px`
@@ -114,18 +98,8 @@ export function addRenderGraphGuiAddon({
   graphHeader.style.alignItems = "center"
   graphHeader.style.gap = "8px"
 
-  backButton.type = "button"
-  backButton.textContent = "Back"
-  backButton.style.font = "11px Menlo, Monaco, Consolas, monospace"
-  backButton.style.background = "#252525"
-  backButton.style.color = "#ddd"
-  backButton.style.border = "1px solid #3a3a3a"
-  backButton.style.padding = "2px 8px"
-  backButton.style.borderRadius = "4px"
-  backButton.style.cursor = "pointer"
-
   graphTitle.style.opacity = "0.85"
-  graphTitle.textContent = "Graph (hover/click green nodes to open subgraph)"
+  graphTitle.textContent = "Graph"
   graphSvg.style.width = "100%"
   graphSvg.style.height = "240px"
   graphSvg.style.background = "#101010"
@@ -137,7 +111,7 @@ export function addRenderGraphGuiAddon({
   orderTitle.textContent = "Execution order"
   orderList.style.margin = "0 0 0 20px"
   orderList.style.padding = "0"
-  graphHeader.append(backButton, graphTitle)
+  graphHeader.append(graphTitle)
   body.append(graphHeader, graphSvg, orderTitle, orderList)
   container.append(header, body)
   document.body.append(container)
@@ -147,15 +121,11 @@ export function addRenderGraphGuiAddon({
     container.style.display = value ? "block" : "none"
   })
   folder.add(panelState, "refresh").name("Refresh")
-  folder.add(panelState, "back").name("Back")
   folder.add(panelState, "resetView").name("Reset View")
 
   enableDrag(container, header)
-  backButton.addEventListener("click", panelState.back)
   const disableGraphNavigation = enableGraphNavigation(graphSvg, graphViewState, () => {
-    drawGraph(graphSvg, graphData, graphViewState, {
-      onSubgraphNodeClick: openSubgraph
-    })
+    drawGraph(graphSvg, graphData, graphViewState)
   })
   renderSnapshot()
 
@@ -169,18 +139,11 @@ export function addRenderGraphGuiAddon({
   }
 
   function renderSnapshot() {
-    const current = graphStack[graphStack.length - 1]
-    const graph = readGraph(current.graph)
+    const graph = readGraph(renderer.renderGraph)
     graphData = graph
-    graphTitle.textContent = `Graph: ${graphStack.map((entry) => entry.name).join(" / ")}`
-    const canGoBack = graphStack.length > 1
-    backButton.disabled = !canGoBack
-    backButton.style.opacity = canGoBack ? "1" : "0.5"
-    backButton.style.cursor = canGoBack ? "pointer" : "default"
+    graphTitle.textContent = "Graph"
     orderList.innerHTML = ""
-    drawGraph(graphSvg, graphData, graphViewState, {
-      onSubgraphNodeClick: openSubgraph
-    })
+    drawGraph(graphSvg, graphData, graphViewState)
 
     for (let i = 0; i < graph.executionOrder.length; i++) {
       const name = graph.executionOrder[i]
@@ -191,20 +154,6 @@ export function addRenderGraphGuiAddon({
     }
   }
 
-  /**
-   * @param {{id:number;name:string;hasSubgraph:boolean;subgraph:any}} node
-   */
-  function openSubgraph(node) {
-    if (!node.hasSubgraph || !node.subgraph) return
-    graphStack.push({
-      name: node.name,
-      graph: node.subgraph
-    })
-    graphViewState.scale = 1
-    graphViewState.panX = 0
-    graphViewState.panY = 0
-    renderSnapshot()
-  }
 }
 
 /**
@@ -215,9 +164,7 @@ function readGraph(graph) {
     const snapshot = graph.inspect()
     const nodes = snapshot.nodes.map((node) => ({
       id: node.id,
-      name: node.name,
-      subgraph: node.subgraph,
-      hasSubgraph: node.subgraph !== undefined
+      name: node.name
     }))
 
     return {
@@ -239,7 +186,7 @@ function readGraph(graph) {
 /**
  * @param {SVGSVGElement} svg
  * @param {{
- *   nodes:{id:number;name:string;hasSubgraph:boolean;subgraph:any}[];
+ *   nodes:{id:number;name:string}[];
  *   edges:{from:number;to:number}[];
  *   executionOrderIds:number[];
  * }} graph
@@ -249,11 +196,8 @@ function readGraph(graph) {
  *   panY:number;
  *   markerId:string;
  * }} view
- * @param {{
- *   onSubgraphNodeClick: (node:{id:number;name:string;hasSubgraph:boolean;subgraph:any}) => void
- * }} callbacks
  */
-function drawGraph(svg, graph, view, callbacks) {
+function drawGraph(svg, graph, view) {
   while (svg.firstChild) {
     svg.removeChild(svg.firstChild)
   }
@@ -386,8 +330,8 @@ function drawGraph(svg, graph, view, callbacks) {
     box.setAttribute("width", `${nodeWidth}`)
     box.setAttribute("height", `${nodeHeight}`)
     box.setAttribute("rx", "4")
-    const baseFill = node.hasSubgraph ? "#243022" : "#222"
-    const baseStroke = node.hasSubgraph ? "#88c26f" : "#4b7ecc"
+    const baseFill = "#222"
+    const baseStroke = "#4b7ecc"
     box.setAttribute("fill", baseFill)
     box.setAttribute("stroke", baseStroke)
     box.setAttribute("stroke-width", "1")
@@ -399,27 +343,8 @@ function drawGraph(svg, graph, view, callbacks) {
     label.setAttribute("fill", "#f1f1f1")
     label.setAttribute("font-size", "11")
     label.setAttribute("font-family", "Menlo, Monaco, Consolas, monospace")
-    label.textContent = node.hasSubgraph ? `${truncate(node.name, 18)} >` : truncate(node.name, 20)
+    label.textContent = truncate(node.name, 20)
     nodeGroup.append(label)
-
-    if (node.hasSubgraph) {
-      nodeGroup.style.cursor = "pointer"
-      nodeGroup.addEventListener("mouseenter", () => {
-        box.setAttribute("fill", "#2e3c2b")
-        box.setAttribute("stroke", "#b7e391")
-      })
-      nodeGroup.addEventListener("mouseleave", () => {
-        box.setAttribute("fill", baseFill)
-        box.setAttribute("stroke", baseStroke)
-      })
-      nodeGroup.addEventListener("mousedown", (event) => {
-        event.stopPropagation()
-      })
-      nodeGroup.addEventListener("click", (event) => {
-        event.stopPropagation()
-        callbacks.onSubgraphNodeClick(node)
-      })
-    }
 
     scene.append(nodeGroup)
   }

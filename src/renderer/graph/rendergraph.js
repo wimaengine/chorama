@@ -4,7 +4,6 @@ import { assert } from "../../utils/index.js"
 /**
  * @typedef RenderGraphNode
  * @property {(context: RenderGraphContext) => void} execute
- * @property {() => RenderGraph | undefined} subgraph
  */
 
 /**
@@ -115,7 +114,7 @@ export class RenderGraph {
       namesById.set(id, name)
     }
 
-    /** @type {{ id: number; name: string; node: RenderGraphNode; subgraph: RenderGraph | undefined; incoming: number[]; outgoing: number[] }[]} */
+    /** @type {{ id: number; name: string; node: RenderGraphNode; incoming: number[]; outgoing: number[] }[]} */
     const resultNodes = []
 
     for (let id = 0; id < nodes.length; id++) {
@@ -135,15 +134,10 @@ export class RenderGraph {
         if (edge.from === id) outgoing.push(edge.to)
       }
 
-      const subgraph = typeof node.weight.subgraph === "function" ?
-        node.weight.subgraph() :
-        undefined
-
       resultNodes.push({
         id,
         name: namesById.get(id) ?? `Node_${id}`,
         node: node.weight,
-        subgraph,
         incoming,
         outgoing
       })
