@@ -29,7 +29,9 @@ export const UVChannelMasks = /** @type {const} */ ({
   Thickness: 1 << 7,
   Clearcoat: 1 << 8,
   ClearcoatRoughness: 1 << 9,
-  ClearcoatNormal: 1 << 10
+  ClearcoatNormal: 1 << 10,
+  SheenColor: 1 << 11,
+  SheenRoughness: 1 << 12
 })
 
 export class StandardMaterial extends Material {
@@ -268,6 +270,36 @@ export class StandardMaterial extends Material {
   /** @type {number} */
   clearcoatNormalScale
 
+  /** @type {Color} */
+  sheenColor
+
+  /** @type {number} */
+  sheenRoughness
+
+  /** @type {Texture | undefined} */
+  sheenColorTexture
+
+  /** @type {Sampler | undefined} */
+  sheenColorSampler
+
+  /** @type {number} */
+  sheenColorTextureUVChannel = UVChannel.UVA
+
+  /** @type {Affine2} */
+  sheenColorTextureTransform
+
+  /** @type {Texture | undefined} */
+  sheenRoughnessTexture
+
+  /** @type {Sampler | undefined} */
+  sheenRoughnessSampler
+
+  /** @type {number} */
+  sheenRoughnessTextureUVChannel = UVChannel.UVA
+
+  /** @type {Affine2} */
+  sheenRoughnessTextureTransform
+
   /**
    * @param {StandardMaterialOptions} param0 
    */
@@ -329,7 +361,17 @@ export class StandardMaterial extends Material {
     clearcoatNormalSampler,
     clearcoatNormalTextureUVChannel = UVChannel.UVA,
     clearcoatNormalTextureTransform = new Affine2(),
-    clearcoatNormalScale = 1
+    clearcoatNormalScale = 1,
+    sheenColor = new Color(0, 0, 0),
+    sheenRoughness = 0,
+    sheenColorTexture,
+    sheenColorSampler,
+    sheenColorTextureUVChannel = UVChannel.UVA,
+    sheenColorTextureTransform = new Affine2(),
+    sheenRoughnessTexture,
+    sheenRoughnessSampler,
+    sheenRoughnessTextureUVChannel = UVChannel.UVA,
+    sheenRoughnessTextureTransform = new Affine2()
   } = {}) {
     super()
     this.unlit = unlit
@@ -396,6 +438,17 @@ export class StandardMaterial extends Material {
     this.clearcoatNormalTextureUVChannel = clearcoatNormalTextureUVChannel
     this.clearcoatNormalTextureTransform = clearcoatNormalTextureTransform
     this.clearcoatNormalScale = clearcoatNormalScale
+
+    this.sheenColor = sheenColor
+    this.sheenRoughness = sheenRoughness
+    this.sheenColorTexture = sheenColorTexture
+    this.sheenColorSampler = sheenColorSampler
+    this.sheenColorTextureUVChannel = sheenColorTextureUVChannel
+    this.sheenColorTextureTransform = sheenColorTextureTransform
+    this.sheenRoughnessTexture = sheenRoughnessTexture
+    this.sheenRoughnessSampler = sheenRoughnessSampler
+    this.sheenRoughnessTextureUVChannel = sheenRoughnessTextureUVChannel
+    this.sheenRoughnessTextureTransform = sheenRoughnessTextureTransform
   }
 
   /**
@@ -446,7 +499,8 @@ export class StandardMaterial extends Material {
     return bits |
       (this.unlit ? StandardMaterialKey.Unlit : StandardMaterialKey.None) |
       (this.clearcoat > 0 ? StandardMaterialKey.Clearcoat : StandardMaterialKey.None) |
-      (this.clearcoat > 0 && this.clearcoatNormalTexture ? StandardMaterialKey.ClearcoatNormal : StandardMaterialKey.None)
+      (this.clearcoat > 0 && this.clearcoatNormalTexture ? StandardMaterialKey.ClearcoatNormal : StandardMaterialKey.None) |
+      (this.sheenColor.r > 0 || this.sheenColor.g > 0 || this.sheenColor.b > 0 ? StandardMaterialKey.Sheen : StandardMaterialKey.None)
   }
 
   /**
@@ -488,6 +542,12 @@ export class StandardMaterial extends Material {
     } else {
       fragmentShader?.defines.delete("CLEARCOAT_NORMAL")
     }
+
+    if (this.sheenColor.r > 0 || this.sheenColor.g > 0 || this.sheenColor.b > 0) {
+      fragmentShader?.defines.set("SHEEN", true)
+    } else {
+      fragmentShader?.defines.delete("SHEEN")
+    }
   }
 
   /**
@@ -508,10 +568,12 @@ export class StandardMaterial extends Material {
       ior,
       clearcoat,
       clearcoatRoughness,
-      clearcoatNormalScale
+      clearcoatNormalScale,
+      sheenColor,
+      sheenRoughness
     } = this
     const alphaCutoff = this.alphaBlend instanceof AlphaMaskMode ? this.alphaBlend.cutoff : 0.5
-    const floats = new Float32Array(data.buffer, data.byteOffset, 21)
+    const floats = new Float32Array(data.buffer, data.byteOffset, 28)
 
     floats[0] = color.r
     floats[1] = color.g
@@ -533,6 +595,10 @@ export class StandardMaterial extends Material {
     floats[18] = clearcoat
     floats[19] = clearcoatRoughness
     floats[20] = clearcoatNormalScale
+    floats[24] = sheenColor.r
+    floats[25] = sheenColor.g
+    floats[26] = sheenColor.b
+    floats[27] = sheenRoughness
 
     new Int32Array(data.buffer, data.byteOffset + 64, 1)[0] =
       (this.mainTextureUVChannel === UVChannel.UVB ? UVChannelMasks.Main : 0) |
@@ -545,7 +611,9 @@ export class StandardMaterial extends Material {
       (this.thicknessTextureUVChannel === UVChannel.UVB ? UVChannelMasks.Thickness : 0) |
       (this.clearcoatTextureUVChannel === UVChannel.UVB ? UVChannelMasks.Clearcoat : 0) |
       (this.clearcoatRoughnessTextureUVChannel === UVChannel.UVB ? UVChannelMasks.ClearcoatRoughness : 0) |
-      (this.clearcoatNormalTextureUVChannel === UVChannel.UVB ? UVChannelMasks.ClearcoatNormal : 0)
+      (this.clearcoatNormalTextureUVChannel === UVChannel.UVB ? UVChannelMasks.ClearcoatNormal : 0) |
+      (this.sheenColorTextureUVChannel === UVChannel.UVB ? UVChannelMasks.SheenColor : 0) |
+      (this.sheenRoughnessTextureUVChannel === UVChannel.UVB ? UVChannelMasks.SheenRoughness : 0)
 
     const uvTransforms = [
       this.mainTextureTransform,
@@ -558,9 +626,11 @@ export class StandardMaterial extends Material {
       this.thicknessTextureTransform,
       this.clearcoatTextureTransform,
       this.clearcoatRoughnessTextureTransform,
-      this.clearcoatNormalTextureTransform
+      this.clearcoatNormalTextureTransform,
+      this.sheenColorTextureTransform,
+      this.sheenRoughnessTextureTransform
     ]
-    const transformFloats = new Float32Array(data.buffer, data.byteOffset + 96, 88)
+    const transformFloats = new Float32Array(data.buffer, data.byteOffset + 112, 104)
 
     let offset = 0
     for (const transform of uvTransforms) {
@@ -589,6 +659,8 @@ export class StandardMaterial extends Material {
       ['clearcoat_texture', 0, this.clearcoatTexture, this.clearcoatSampler],
       ['clearcoat_roughness_texture', 0, this.clearcoatRoughnessTexture, this.clearcoatRoughnessSampler],
       ['clearcoat_normal_texture', 0, this.clearcoatNormalTexture, this.clearcoatNormalSampler],
+      ['sheen_color_texture', 0, this.sheenColorTexture, this.sheenColorSampler],
+      ['sheen_roughness_texture', 0, this.sheenRoughnessTexture, this.sheenRoughnessSampler],
       ['occlusion_texture', 0, this.occlusionTexture, this.occlusionSampler],
       ['emissive_texture', 0, this.emissiveTexture, this.emissiveSampler]
     ]
@@ -606,7 +678,8 @@ const StandardMaterialKey = /** @type {const} */ ({
   AlphaBlendTransparent: 2n << 4n,
   Unlit: 1n << 6n,
   Clearcoat: 1n << 7n,
-  ClearcoatNormal: 1n << 8n
+  ClearcoatNormal: 1n << 8n,
+  Sheen: 1n << 9n
 })
 
 
@@ -670,4 +743,14 @@ const StandardMaterialKey = /** @type {const} */ ({
  * @property {UVChannel} [clearcoatNormalTextureUVChannel] UV channel for the clearcoat normal texture.
  * @property {Affine2} [clearcoatNormalTextureTransform] Affine transform for the clearcoat normal texture coordinates.
  * @property {number} [clearcoatNormalScale] Scale applied to the clearcoat normal map XY components.
+ * @property {Color} [sheenColor] Sheen layer color in linear space.
+ * @property {number} [sheenRoughness] Sheen layer roughness, typically between 0 and 1.
+ * @property {Texture} [sheenColorTexture] sRGB texture whose RGB channels modulate sheen color.
+ * @property {Sampler} [sheenColorSampler] Sampler for the sheen color texture.
+ * @property {UVChannel} [sheenColorTextureUVChannel] UV channel for the sheen color texture.
+ * @property {Affine2} [sheenColorTextureTransform] Affine transform for the sheen color texture coordinates.
+ * @property {Texture} [sheenRoughnessTexture] Texture whose alpha channel modulates sheen roughness.
+ * @property {Sampler} [sheenRoughnessSampler] Sampler for the sheen roughness texture.
+ * @property {UVChannel} [sheenRoughnessTextureUVChannel] UV channel for the sheen roughness texture.
+ * @property {Affine2} [sheenRoughnessTextureTransform] Affine transform for the sheen roughness texture coordinates.
  */

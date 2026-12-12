@@ -16,7 +16,20 @@ struct StandardMaterial {
   clearcoat_factor: f32,
   clearcoat_roughness_factor: f32,
   clearcoat_normal_scale: f32,
+  sheen_color_factor: vec4f,
   main_texture_transform: mat2x3f,
+  normal_texture_transform: mat2x3f,
+  metallic_texture_transform: mat2x3f,
+  roughness_texture_transform: mat2x3f,
+  occlusion_texture_transform: mat2x3f,
+  emissive_texture_transform: mat2x3f,
+  transmission_texture_transform: mat2x3f,
+  thickness_texture_transform: mat2x3f,
+  clearcoat_texture_transform: mat2x3f,
+  clearcoat_roughness_texture_transform: mat2x3f,
+  clearcoat_normal_texture_transform: mat2x3f,
+  sheen_color_texture_transform: mat2x3f,
+  sheen_roughness_texture_transform: mat2x3f,
 }
 
 @group(1) @binding(0) var<uniform> material: StandardMaterial;

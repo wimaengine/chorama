@@ -22,6 +22,7 @@ struct StandardMaterial {
   clearcoat_factor: f32,
   clearcoat_roughness_factor: f32,
   clearcoat_normal_scale: f32,
+  sheen_color_factor: vec4f,
   main_texture_transform: mat2x3f,
   normal_texture_transform: mat2x3f,
   metallic_texture_transform: mat2x3f,
@@ -33,6 +34,8 @@ struct StandardMaterial {
   clearcoat_texture_transform: mat2x3f,
   clearcoat_roughness_texture_transform: mat2x3f,
   clearcoat_normal_texture_transform: mat2x3f,
+  sheen_color_texture_transform: mat2x3f,
+  sheen_roughness_texture_transform: mat2x3f,
 }
 
 struct PBRInput {
@@ -57,6 +60,8 @@ struct PBRProperties {
   clearcoat_normal: vec3f,
   clearcoat: f32,
   clearcoat_roughness: f32,
+  sheen_color: vec3f,
+  sheen_roughness: f32,
 }
 
 @group(1) @binding(0) var<uniform> material: StandardMaterial;
@@ -78,10 +83,14 @@ struct PBRProperties {
 @group(1) @binding(16) var clearcoat_roughness_texture_sampler: sampler;
 @group(1) @binding(17) var clearcoat_normal_texture: texture_2d<f32>;
 @group(1) @binding(18) var clearcoat_normal_texture_sampler: sampler;
-@group(1) @binding(19) var occlusion_texture: texture_2d<f32>;
-@group(1) @binding(20) var occlusion_texture_sampler: sampler;
-@group(1) @binding(21) var emissive_texture: texture_2d<f32>;
-@group(1) @binding(22) var emissive_texture_sampler: sampler;
+@group(1) @binding(19) var sheen_color_texture: texture_2d<f32>;
+@group(1) @binding(20) var sheen_color_texture_sampler: sampler;
+@group(1) @binding(21) var sheen_roughness_texture: texture_2d<f32>;
+@group(1) @binding(22) var sheen_roughness_texture_sampler: sampler;
+@group(1) @binding(23) var occlusion_texture: texture_2d<f32>;
+@group(1) @binding(24) var occlusion_texture_sampler: sampler;
+@group(1) @binding(25) var emissive_texture: texture_2d<f32>;
+@group(1) @binding(26) var emissive_texture_sampler: sampler;
 
 
 fn get_uv(uv: vec2f, uvb: vec2f, channel: i32, transform: mat2x3f) -> vec2f {
@@ -128,6 +137,35 @@ fn geometry_schlick(ndotv: f32, roughness: f32) -> f32 {
   return ndotv / (ndotv * (1.0 - k) + k);
 }
 
+fn sheen_distribution(ndoth: f32, roughness: f32) -> f32 {
+  let alpha_g = max(roughness * roughness, 0.0001);
+  let inv_r = 1.0 / alpha_g;
+  let sin2h = max(1.0 - ndoth * ndoth, 0.0);
+  return (2.0 + inv_r) * pow(sin2h, inv_r * 0.5) / (2.0 * 3.14159265359);
+}
+
+fn sheen_lambda(cos_theta: f32, alpha_g: f32) -> f32 {
+  let one_minus_alpha_sq = (1.0 - alpha_g) * (1.0 - alpha_g);
+  let a = mix(21.5473, 25.3245, one_minus_alpha_sq);
+  let b = mix(3.82987, 3.32435, one_minus_alpha_sq);
+  let c = mix(0.19823, 0.16801, one_minus_alpha_sq);
+  let d = mix(-1.97760, -1.27393, one_minus_alpha_sq);
+  let e = mix(-4.32054, -4.85967, one_minus_alpha_sq);
+  let x = abs(cos_theta);
+  let l = a / (1.0 + b * pow(x, c)) + d * x + e;
+  if (x < 0.5) { return exp(l); }
+  let l_half = a / (1.0 + b * pow(0.5, c)) + d * 0.5 + e;
+  let l_complement = a / (1.0 + b * pow(1.0 - x, c)) + d * (1.0 - x) + e;
+  return exp(2.0 * l_half - l_complement);
+}
+
+fn sheen_visibility(ndotv: f32, ndotl: f32, roughness: f32) -> f32 {
+  let alpha_g = max(roughness * roughness, 0.0001);
+  let lambda_v = sheen_lambda(ndotv, alpha_g);
+  let lambda_l = sheen_lambda(ndotl, alpha_g);
+  return 1.0 / max((1.0 + lambda_v + lambda_l) * 4.0 * ndotv * ndotl, 0.0001);
+}
+
 fn brdf(properties: PBRProperties, input: PBRInput) -> vec3f {
   let f0 = mix(vec3f(0.04), properties.albedo, properties.metallic);
   let fresnel = fresnel_schlick(input.hdotv, f0);
@@ -139,7 +177,12 @@ fn brdf(properties: PBRProperties, input: PBRInput) -> vec3f {
 }
 
 fn direct_brdf(properties: PBRProperties, input: PBRInput, view: vec3f, light: vec3f) -> vec3f {
-  let base = brdf(properties, input) * input.ndotl;
+  var base = brdf(properties, input) * input.ndotl;
+  @if(SHEEN) {
+    let distribution = sheen_distribution(input.ndoth, properties.sheen_roughness);
+    let visibility = sheen_visibility(input.ndotv, input.ndotl, properties.sheen_roughness);
+    base += properties.sheen_color * distribution * visibility * input.ndotl;
+  }
   @if(CLEARCOAT) {
     let normal = normalize(properties.clearcoat_normal);
     let half_vector = normalize(view + light);
@@ -194,7 +237,8 @@ fn calculate_properties(
     material.metallic, material.roughness, 1.0, material.reflection_strength,
     material.transmission, material.thickness, max(material.ior, 1.0),
     vec3f(0.0), clamp(material.clearcoat_factor, 0.0, 1.0),
-    clamp(material.clearcoat_roughness_factor, 0.05, 1.0)
+    clamp(material.clearcoat_roughness_factor, 0.05, 1.0),
+    vec3f(0.0), 0.0
   );
   @if(VERTEX_COLORS) { p.albedo *= v_color.rgb; p.opacity *= v_color.a; }
 
@@ -206,6 +250,11 @@ fn calculate_properties(
   let occlusion = textureSample(occlusion_texture, occlusion_texture_sampler, get_uv(uv, uvb, 16, material.occlusion_texture_transform)).r;
   p.ambient_occlusion = mix(1.0, occlusion, material.ambient_occlusion_strength);
   p.emissive *= quick_sRGB_to_linear(textureSample(emissive_texture, emissive_texture_sampler, get_uv(uv, uvb, 32, material.emissive_texture_transform)).rgb);
+  @if(SHEEN) {
+    p.sheen_color = material.sheen_color_factor.rgb * quick_sRGB_to_linear(textureSample(sheen_color_texture, sheen_color_texture_sampler, get_uv(uv, uvb, 2048, material.sheen_color_texture_transform)).rgb);
+    p.sheen_roughness = material.sheen_color_factor.a * textureSample(sheen_roughness_texture, sheen_roughness_texture_sampler, get_uv(uv, uvb, 4096, material.sheen_roughness_texture_transform)).a;
+    p.sheen_roughness = clamp(p.sheen_roughness, 0.07, 1.0);
+  }
   @if(CLEARCOAT) {
     p.clearcoat *= textureSample(clearcoat_texture, clearcoat_texture_sampler, get_uv(uv, uvb, 256, material.clearcoat_texture_transform)).r;
     p.clearcoat_roughness *= textureSample(clearcoat_roughness_texture, clearcoat_roughness_texture_sampler, get_uv(uv, uvb, 512, material.clearcoat_roughness_texture_transform)).g;
@@ -291,6 +340,11 @@ fn main_color(p: PBRProperties, position: vec3f, camera_direction: vec3f) -> vec
   let f0 = mix(vec3f(0.04), p.albedo, p.metallic);
   let fresnel = fresnel_schlick(max(dot(n, v), 0.0), f0) * p.reflection_strength;
   let reflection = sample_reflection(n, v, p.roughness) * fresnel;
+  var sheen_reflection = vec3f(0.0);
+  @if(SHEEN) {
+    let grazing = pow(1.0 - max(dot(n, v), 0.0), 5.0);
+    sheen_reflection = sample_reflection(n, v, p.sheen_roughness) * p.sheen_color * grazing;
+  }
   var refraction = sample_refraction(n, v, p.roughness, p.ior);
   let transmission = p.transmission * exp(-p.thickness) * (1.0 - max(max(fresnel.r, fresnel.g), fresnel.b));
   var emissive_exitance = p.emissive * material.emissive_intensity;
@@ -304,11 +358,11 @@ fn main_color(p: PBRProperties, position: vec3f, camera_direction: vec3f) -> vec
     surface_exitance = emissive_exitance + ambient_exitance + direct;
     refraction *= 1.0 - coat_weight;
     let color = mix(surface_exitance, refraction, transmission);
-    let base_reflection = reflection * (1.0 - coat_weight);
+    let base_reflection = (reflection + sheen_reflection) * (1.0 - coat_weight);
     let coat_reflection = sample_reflection(normalize(p.clearcoat_normal), v, p.clearcoat_roughness) * coat_weight;
     return vec4f(color + base_reflection + coat_reflection, p.opacity);
   }
-  return vec4f(mix(surface_exitance, refraction, transmission) + reflection, p.opacity);
+  return vec4f(mix(surface_exitance, refraction, transmission) + reflection + sheen_reflection, p.opacity);
 }
 
 @fragment
