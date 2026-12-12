@@ -313,6 +313,26 @@ export class GLTFLoader extends Loader {
         }
       }
 
+      const anisotropyExtension = extensions["KHR_materials_anisotropy"]
+      if (anisotropyExtension) {
+        material.anisotropyStrength = anisotropyExtension.anisotropyStrength ?? material.anisotropyStrength
+        material.anisotropyRotation = anisotropyExtension.anisotropyRotation ?? material.anisotropyRotation
+
+        const anisotropyTexture = anisotropyExtension.anisotropyTexture
+        if (anisotropyTexture) {
+          material.anisotropyTextureUVChannel = getUVChannel(anisotropyTexture)
+          material.anisotropyTextureTransform = getTextureTransform(anisotropyTexture)
+          const texture = textures[anisotropyTexture.index]
+
+          if (texture) {
+            material.anisotropyTexture = texture[0]
+            material.anisotropySampler = texture[1]
+          } else {
+            console.warn("gltf: invalid anisotropy texture on material")
+          }
+        }
+      }
+
       const transmissionExtension = extensions["KHR_materials_transmission"]
       if (transmissionExtension) {
         material.transmission = transmissionExtension.transmissionFactor ?? material.transmission
