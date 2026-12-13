@@ -61,7 +61,7 @@ export class Shader {
       const weslSrc = Object.fromEntries(includes)
       weslSrc["main"] = source
       const linked = await link({
-        rootModuleName: "main",
+        rootModuleName: "chorama::main",
         packageName: "chorama",
         weslSrc,
         conditions: /** @type {Record<string, boolean>} */ (Object.fromEntries(

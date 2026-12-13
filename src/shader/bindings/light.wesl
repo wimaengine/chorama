@@ -1,5 +1,5 @@
 import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_SPOT_LIGHTS};
-import chorama::core::light::{AmbientLight, DirectionalLight, PointLight, SpotLight};
+import package::core::light::{AmbientLight, DirectionalLight, PointLight, SpotLight};
 
 struct DirectionalLights {
   count: i32,

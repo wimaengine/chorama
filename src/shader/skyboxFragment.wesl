@@ -1,5 +1,5 @@
-import chorama::bindings::view::camera;
-import chorama::core::math::inverse_mat4;
+import package::bindings::view::camera;
+import package::core::math::inverse_mat4;
 
 struct SkyBoxBlock {
   model: mat4x4f,

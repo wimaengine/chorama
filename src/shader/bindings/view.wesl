@@ -1,4 +1,4 @@
-import chorama::core::camera::Camera;
+import package::core::camera::Camera;
 
 @group(0) @binding(0) var<uniform> camera: Camera;
 @group(0) @binding(1) var diffuse_environment: texture_cube<f32>;

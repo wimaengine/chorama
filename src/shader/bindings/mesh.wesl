@@ -1,4 +1,4 @@
-import chorama::core::mesh::MeshInstance;
+import package::core::mesh::MeshInstance;
 
 @group(2) @binding(0) var<uniform> mesh_instance: MeshInstance;
 @group(2) @binding(1) var bone_transforms: texture_2d_array<f32>;

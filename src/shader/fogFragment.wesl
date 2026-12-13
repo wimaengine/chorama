@@ -1,6 +1,6 @@
-import chorama::core::math::linearize_depth;
-import chorama::core::camera::reconstruct_world_position;
-import chorama::bindings::view::camera;
+import package::core::math::linearize_depth;
+import package::core::camera::reconstruct_world_position;
+import package::bindings::view::camera;
 
 struct FogBlock {
   fogColor: vec4f,

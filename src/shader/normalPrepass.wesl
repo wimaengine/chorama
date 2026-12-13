@@ -1,4 +1,4 @@
-import chorama::core::texture::octahedral_encode;
+import package::core::texture::octahedral_encode;
 
 fn calculate_geometric_normal(position: vec3f) -> vec3f {
   return normalize(cross(dpdx(position), dpdy(position)));

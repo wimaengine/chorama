@@ -1,9 +1,9 @@
-import chorama::bindings::material::{mainTexture, mainTexture_sampler};
+import package::bindings::material::{mainTexture, mainTexture_sampler};
 import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_SPOT_LIGHTS};
-import chorama::core::light::{calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
-import chorama::bindings::light::{ambient_light, directional_lights, point_lights, spot_lights};
-@if(SHADOWS) import chorama::bindings::shadow::{shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
-@if(SHADOWS) import chorama::bindings::view::camera;
+import package::core::light::{calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
+import package::bindings::light::{ambient_light, directional_lights, point_lights, spot_lights};
+@if(SHADOWS) import package::bindings::shadow::{shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
+@if(SHADOWS) import package::bindings::view::camera;
 
 
 struct LambertMaterial {

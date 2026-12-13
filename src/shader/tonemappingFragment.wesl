@@ -1,5 +1,5 @@
-import chorama::core::color::{color_grade, quick_linear_to_sRGB};
-import chorama::core::tonemap::{TonemappingBlock, reinhard_tonemapping, hable_tonemapping, aces_filmic_tonemapping, agx_tonemapping, khronos_pbr_neutral_tonemapping};
+import package::core::color::{color_grade, quick_linear_to_sRGB};
+import package::core::tonemap::{TonemappingBlock, reinhard_tonemapping, hable_tonemapping, aces_filmic_tonemapping, agx_tonemapping, khronos_pbr_neutral_tonemapping};
 
 @group(0) @binding(0) var<uniform> tonemapping: TonemappingBlock;
 @group(0) @binding(1) var mainTexture: texture_2d<f32>;

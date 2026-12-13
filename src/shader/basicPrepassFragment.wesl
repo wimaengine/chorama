@@ -1,5 +1,5 @@
-import chorama::bindings::material::{mainTexture, mainTexture_sampler};
-import chorama::core::texture::octahedral_encode;
+import package::bindings::material::{mainTexture, mainTexture_sampler};
+import package::core::texture::octahedral_encode;
 
 
 struct BasicMaterial {

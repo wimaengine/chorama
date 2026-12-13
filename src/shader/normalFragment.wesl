@@ -1,4 +1,4 @@
-import chorama::bindings::material::{mainTexture, mainTexture_sampler};
+import package::bindings::material::{mainTexture, mainTexture_sampler};
 
 struct NormalMaterial {
   padding: vec4f,

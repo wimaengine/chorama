@@ -1,11 +1,11 @@
-import chorama::bindings::material::{mainTexture, mainTexture_sampler, normal_texture, normal_texture_sampler, metallic_texture, metallic_texture_sampler, roughness_texture, roughness_texture_sampler, transmission_texture, transmission_texture_sampler, thickness_texture, thickness_texture_sampler, clearcoat_texture, clearcoat_texture_sampler, clearcoat_roughness_texture, clearcoat_roughness_texture_sampler, clearcoat_normal_texture, clearcoat_normal_texture_sampler, sheen_color_texture, sheen_color_texture_sampler, sheen_roughness_texture, sheen_roughness_texture_sampler, occlusion_texture, occlusion_texture_sampler, emissive_texture, emissive_texture_sampler, anisotropy_texture, anisotropy_texture_sampler, height_texture, height_texture_sampler};
+import package::bindings::material::{mainTexture, mainTexture_sampler, normal_texture, normal_texture_sampler, metallic_texture, metallic_texture_sampler, roughness_texture, roughness_texture_sampler, transmission_texture, transmission_texture_sampler, thickness_texture, thickness_texture_sampler, clearcoat_texture, clearcoat_texture_sampler, clearcoat_roughness_texture, clearcoat_roughness_texture_sampler, clearcoat_normal_texture, clearcoat_normal_texture_sampler, sheen_color_texture, sheen_color_texture_sampler, sheen_roughness_texture, sheen_roughness_texture_sampler, occlusion_texture, occlusion_texture_sampler, emissive_texture, emissive_texture_sampler, anisotropy_texture, anisotropy_texture_sampler, height_texture, height_texture_sampler};
 import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_SPOT_LIGHTS};
-import chorama::core::light::{calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
-import chorama::bindings::light::{ambient_light, directional_lights, point_lights, spot_lights};
-@if(SHADOWS) import chorama::bindings::shadow::{shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
-import chorama::core::color::quick_sRGB_to_linear;
-@if(SHADOWS) import chorama::bindings::view::camera;
-import chorama::bindings::view::{diffuse_environment, diffuse_environment_sampler, specular_environment, specular_environment_sampler};
+import package::core::light::{calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
+import package::bindings::light::{ambient_light, directional_lights, point_lights, spot_lights};
+@if(SHADOWS) import package::bindings::shadow::{shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
+import package::core::color::quick_sRGB_to_linear;
+@if(SHADOWS) import package::bindings::view::camera;
+import package::bindings::view::{diffuse_environment, diffuse_environment_sampler, specular_environment, specular_environment_sampler};
 
 struct StandardMaterial {
   color: vec4f,
