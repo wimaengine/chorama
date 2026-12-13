@@ -1,7 +1,7 @@
 import package::bindings::material::{mainTexture, mainTexture_sampler};
-import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_SPOT_LIGHTS};
+import constants::MAX_DIRECTIONAL_LIGHTS;
 import package::core::light::{calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
-import package::bindings::light::{ambient_light, directional_lights, point_lights, spot_lights};
+import package::bindings::light::{ambient_light, directional_lights, get_cluster_item_count, get_cluster_item};
 @if(SHADOWS) import package::bindings::shadow::{shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
 @if(SHADOWS) import package::bindings::view::camera;
 
@@ -48,8 +48,7 @@ fn main(
   @if(VERTEX_NORMALS) { normal = normalize(v_normal); }
   let view_direction = normalize(cam_direction);
   let directional_count = min(directional_lights.count, i32(MAX_DIRECTIONAL_LIGHTS));
-  let point_count = min(point_lights.count, i32(MAX_POINT_LIGHTS));
-  let spot_count = min(spot_lights.count, i32(MAX_SPOT_LIGHTS));
+  let cluster_item_count = get_cluster_item_count();
   var total_exitance = vec3f(0.0);
 
   for (var i = 0; i < directional_count; i += 1) {
@@ -67,33 +66,27 @@ fn main(
     let specular = pow(specular_brightness, material.specularShininess) * irradiance * material.specularStrength;
     total_exitance += diffuse + specular;
   }
-  for (var i = 0; i < point_count; i += 1) {
-    let light = point_lights.lights[u32(i)];
+  for (var i = 0; i < cluster_item_count; i += 1) {
+    let light = get_cluster_item(u32(i));
     let distance_vector = light.position - v_position;
     let distance = length(distance_vector);
     let direction = distance_vector / distance;
-    let attenuation = attenuate_punctual_light(distance, light.range, light.intensity, light.decay);
-    let brightness = calculate_brightness(normal, direction);
-    var irradiance = light.color.rgb * attenuation;
-    @if(SHADOWS) {
-      if (light.shadow_index != -1) { irradiance *= shadow_contribution_cube(light.shadow_index, v_position, brightness); }
+    var attenuation = 0.0;
+    if (light.kind == 0) {
+      attenuation = attenuate_punctual_light(distance, light.range, light.intensity, light.decay);
+    } else if (light.kind == 1) {
+      attenuation = attenuate_spot_light(light, direction, distance);
     }
-    let reflection_direction = reflect(direction, normal);
-    let diffuse = base_color * brightness * irradiance;
-    let specular_brightness = calculate_brightness(reflection_direction, -view_direction);
-    let specular = pow(specular_brightness, material.specularShininess) * irradiance * material.specularStrength;
-    total_exitance += diffuse + specular;
-  }
-  for (var i = 0; i < spot_count; i += 1) {
-    let light = spot_lights.lights[u32(i)];
-    let distance_vector = light.position - v_position;
-    let distance = length(distance_vector);
-    let direction = distance_vector / distance;
-    let attenuation = attenuate_spot_light(light, direction, distance);
     let brightness = calculate_brightness(normal, direction);
     var irradiance = light.color.rgb * attenuation;
     @if(SHADOWS) {
-      if (light.shadow_index != -1) { irradiance *= shadow_contribution_spot(light.shadow_index, v_position, brightness); }
+      if (light.shadow_index != -1) {
+        if (light.kind == 1) {
+          irradiance *= shadow_contribution_spot(light.shadow_index, v_position, brightness);
+        } else {
+          irradiance *= shadow_contribution_cube(light.shadow_index, v_position, brightness);
+        }
+      }
     }
     let reflection_direction = reflect(direction, normal);
     let diffuse = base_color * brightness * irradiance;

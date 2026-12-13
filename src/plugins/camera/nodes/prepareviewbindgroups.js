@@ -3,7 +3,7 @@ import { ViewBindGroups, ViewBindings, Views } from "../../../renderer/index.js"
 import { ViewUniformBuffer } from "../../../renderer/resources/index.js"
 import { EnvironmentMap } from "../../meshmaterial/resources/index.js"
 import { ShadowCasterUniformBuffer, ShadowMap, ShadowViewBindings } from "../../shadow/resources/index.js"
-import { AmbientLightUniformBuffer, DirectionalLightUniformBuffer, PointLightUniformBuffer, SpotLightUniformBuffer } from "../../light/index.js"
+import { AmbientLightUniformBuffer, DirectionalLightUniformBuffer, ClusterItemsBuffer } from "../../light/index.js"
 import { LightViewBindings } from "../../light/index.js"
 import { PrePassTextures } from "../resources/index.js"
 import { assert } from "../../../utils/index.js"
@@ -40,9 +40,8 @@ function populateCameraViewBindGroup(viewBindGroup, renderer, camera) {
   const viewUniformBuffer = renderer.getResource(ViewUniformBuffer)
   const ambientLightUniformBuffer = renderer.getResource(AmbientLightUniformBuffer)
   const directionalLightUniformBuffer = renderer.getResource(DirectionalLightUniformBuffer)
-  const pointLightUniformBuffer = renderer.getResource(PointLightUniformBuffer)
+  const clusterItemsBuffer = renderer.getResource(ClusterItemsBuffer)
   const shadowCasterUniformBuffer = renderer.getResource(ShadowCasterUniformBuffer)
-  const spotLightUniformBuffer = renderer.getResource(SpotLightUniformBuffer)
   const prePassTextures = renderer.getResource(PrePassTextures)
   const environmentMap = renderer.getResource(EnvironmentMap)
   const shadowMap = renderer.getResource(ShadowMap)
@@ -59,16 +58,12 @@ function populateCameraViewBindGroup(viewBindGroup, renderer, camera) {
     viewBindGroup.setOrReplace(LightViewBindings.directionalLights, directionalLightUniformBuffer.getOrSet(camera))
   }
 
-  if (pointLightUniformBuffer) {
-    viewBindGroup.setOrReplace(LightViewBindings.pointLights, pointLightUniformBuffer.getOrSet(camera))
+  if (clusterItemsBuffer) {
+    viewBindGroup.setOrReplace(LightViewBindings.clusterItems, clusterItemsBuffer.getOrSet(camera))
   }
 
   if (shadowCasterUniformBuffer) {
     viewBindGroup.setOrReplace(ShadowViewBindings.shadowCasterBlock, shadowCasterUniformBuffer.buffer)
-  }
-
-  if (spotLightUniformBuffer) {
-    viewBindGroup.setOrReplace(LightViewBindings.spotLights, spotLightUniformBuffer.getOrSet(camera))
   }
 
   if (environmentMap) {

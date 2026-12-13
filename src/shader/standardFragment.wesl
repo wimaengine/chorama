@@ -1,8 +1,8 @@
 import package::bindings::material::{mainTexture, mainTexture_sampler, normal_texture, normal_texture_sampler, occlusion_texture, occlusion_texture_sampler, emissive_texture, emissive_texture_sampler, height_texture, height_texture_sampler};
 import package::bindings::pbr::{metallic_texture, metallic_texture_sampler, roughness_texture, roughness_texture_sampler, transmission_texture, transmission_texture_sampler, thickness_texture, thickness_texture_sampler, clearcoat_texture, clearcoat_texture_sampler, clearcoat_roughness_texture, clearcoat_roughness_texture_sampler, clearcoat_normal_texture, clearcoat_normal_texture_sampler, sheen_color_texture, sheen_color_texture_sampler, sheen_roughness_texture, sheen_roughness_texture_sampler, anisotropy_texture, anisotropy_texture_sampler};
-import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_SPOT_LIGHTS};
+import constants::MAX_DIRECTIONAL_LIGHTS;
 import package::core::light::{calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
-import package::bindings::light::{ambient_light, directional_lights, point_lights, spot_lights};
+import package::bindings::light::{ambient_light, directional_lights, get_cluster_item_count, get_cluster_item};
 @if(SHADOWS) import package::bindings::shadow::{shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
 import package::core::color::quick_sRGB_to_linear;
 @if(SHADOWS) import package::bindings::view::camera;
@@ -361,8 +361,7 @@ fn main_color(p: PBRProperties, position: vec3f, camera_direction: vec3f) -> vec
   let n = normalize(p.normal);
   let v = normalize(camera_direction);
   let directional_count = min(directional_lights.count, i32(MAX_DIRECTIONAL_LIGHTS));
-  let point_count = min(point_lights.count, i32(MAX_POINT_LIGHTS));
-  let spot_count = min(spot_lights.count, i32(MAX_SPOT_LIGHTS));
+  let cluster_item_count = get_cluster_item_count();
   var direct = vec3f(0.0);
   for (var i = 0; i < directional_count; i += 1) {
     let light = directional_lights.lights[u32(i)];
@@ -376,29 +375,27 @@ fn main_color(p: PBRProperties, position: vec3f, camera_direction: vec3f) -> vec
     }
     direct += direct_brdf(p, input, v, l) * irradiance;
   }
-  for (var i = 0; i < point_count; i += 1) {
-    let light = point_lights.lights[u32(i)];
+  for (var i = 0; i < cluster_item_count; i += 1) {
+    let light = get_cluster_item(u32(i));
     let delta = light.position - position;
     let distance = length(delta);
     let l = delta / distance;
     let input = calculate_input(n, v, l, p.anisotropy_tangent, p.anisotropy_bitangent);
-    let attenuation = attenuate_punctual_light(distance, light.range, light.intensity, light.decay);
-    var irradiance = light.color.rgb * attenuation;
-    @if(SHADOWS) {
-      if (light.shadow_index != -1) { irradiance *= shadow_contribution_cube(light.shadow_index, position, input.ndotl); }
+    var attenuation = 0.0;
+    if (light.kind == 0) {
+      attenuation = attenuate_punctual_light(distance, light.range, light.intensity, light.decay);
+    } else if (light.kind == 1) {
+      attenuation = attenuate_spot_light(light, l, distance);
     }
-    direct += direct_brdf(p, input, v, l) * irradiance;
-  }
-  for (var i = 0; i < spot_count; i += 1) {
-    let light = spot_lights.lights[u32(i)];
-    let delta = light.position - position;
-    let distance = length(delta);
-    let l = delta / distance;
-    let input = calculate_input(n, v, l, p.anisotropy_tangent, p.anisotropy_bitangent);
-    let attenuation = attenuate_spot_light(light, l, distance);
     var irradiance = light.color.rgb * attenuation;
     @if(SHADOWS) {
-      if (light.shadow_index != -1) { irradiance *= shadow_contribution_spot(light.shadow_index, position, input.ndotl); }
+      if (light.shadow_index != -1) {
+        if (light.kind == 1) {
+          irradiance *= shadow_contribution_spot(light.shadow_index, position, input.ndotl);
+        } else {
+          irradiance *= shadow_contribution_cube(light.shadow_index, position, input.ndotl);
+        }
+      }
     }
     direct += direct_brdf(p, input, v, l) * irradiance;
   }
