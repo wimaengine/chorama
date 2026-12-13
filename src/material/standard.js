@@ -650,6 +650,9 @@ export class StandardMaterial extends Material {
     return [
       ['mainTexture', 0, this.mainTexture, this.mainSampler],
       ['normal_texture', 0, this.normalTexture, this.normalSampler],
+      ['occlusion_texture', 0, this.occlusionTexture, this.occlusionSampler],
+      ['emissive_texture', 0, this.emissiveTexture, this.emissiveSampler],
+      ['height_texture', 0, this.heightTexture, this.heightSampler],
       ['metallic_texture', 0, this.metallicTexture, this.metallicSampler],
       ['roughness_texture', 0, this.roughnessTexture, this.roughnessSampler],
       ['transmission_texture', 0, this.transmissionTexture, this.transmissionSampler],
@@ -659,10 +662,7 @@ export class StandardMaterial extends Material {
       ['clearcoat_normal_texture', 0, this.clearcoatNormalTexture, this.clearcoatNormalSampler],
       ['sheen_color_texture', 0, this.sheenColorTexture, this.sheenColorSampler],
       ['sheen_roughness_texture', 0, this.sheenRoughnessTexture, this.sheenRoughnessSampler],
-      ['occlusion_texture', 0, this.occlusionTexture, this.occlusionSampler],
-      ['emissive_texture', 0, this.emissiveTexture, this.emissiveSampler],
-      ['anisotropy_texture', 0, this.anisotropyTexture, this.anisotropySampler],
-      ['height_texture', 0, this.heightTexture, this.heightSampler]
+      ['anisotropy_texture', 0, this.anisotropyTexture, this.anisotropySampler]
     ]
   }
 
