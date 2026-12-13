@@ -209,6 +209,15 @@ export const CameraPrepasses = /** @type {const} */ ({
 	Normal: 1 << 1
 })
 
+/**
+ * Lighting paths available to a camera.
+ * @enum {number}
+ */
+export const CameraLightingMode = /** @type {const} */ ({
+	Forward: 0,
+	ForwardPlus: 1
+})
+
 export class Bloom {
 	/**
 	 * @type {number}
@@ -329,6 +338,12 @@ export class Camera extends Object3D {
 	prepasses = CameraPrepasses.None
 
 	/**
+	 * Lighting path selected for this camera's views.
+	 * @type {number}
+	 */
+	lightingMode = CameraLightingMode.Forward
+
+	/**
 	 * @type {Matrix4}
 	 */
 	view = new Matrix4()
@@ -365,6 +380,7 @@ export class Camera extends Object3D {
 		this.bloom = object.bloom ? object.bloom.clone() : undefined
 		this.fog = object.fog ? object.fog.clone() : undefined
 		this.prepasses = object.prepasses
+		this.lightingMode = object.lightingMode
 		this.view.copy(object.view)
 		return this
 	}

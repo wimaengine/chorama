@@ -1,4 +1,4 @@
-import { Camera, CameraPrepasses, Object3D } from "../../../objects/index.js"
+import { Camera, CameraLightingMode, CameraPrepasses, CameraViewPipelineKey, Object3D } from "../../../objects/index.js"
 import { View, Views } from "../../../renderer/index.js"
 import { Vector2, Vector3 } from "../../../math/index.js"
 import { assert } from "../../../utils/index.js"
@@ -62,6 +62,7 @@ export class CameraViewNode {
           }
         )
         setPrePassTextures(prePassTextures, object, targetPool, viewportSize)
+        const pipelineKeyBits = getCameraPipelineKeyBits(object)
         /** @type {View} */
         const cameraView = new View({
           renderTarget,
@@ -82,6 +83,7 @@ export class CameraViewNode {
           projection: object.projection.asProjectionMatrix(object.near, object.far),
           view: object.view,
           position,
+          pipelineKeyBits,
           object,
           renderMask: object.renderMask
         })
@@ -94,6 +96,21 @@ export class CameraViewNode {
         return true
       })
     }
+  }
+}
+
+/**
+ * @param {Camera} camera
+ * @returns {bigint}
+ */
+function getCameraPipelineKeyBits(camera) {
+  switch (camera.lightingMode) {
+    case CameraLightingMode.Forward:
+      return CameraViewPipelineKey.Forward
+    case CameraLightingMode.ForwardPlus:
+      return CameraViewPipelineKey.ForwardPlus
+    default:
+      throw new Error(`Unsupported camera lighting mode: ${camera.lightingMode}`)
   }
 }
 

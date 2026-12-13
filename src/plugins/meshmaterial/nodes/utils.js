@@ -2,6 +2,7 @@ import { Shader, WebGLRenderDevice } from "../../../core/index.js"
 import { Attribute } from "../../../mesh/index.js"
 import { assert } from "../../../utils/index.js"
 import { Camera, MeshMaterial2D, MeshMaterial3D } from "../../../objects/index.js"
+import { CameraViewPipelineKey } from "../../../objects/camera/pipelinekey.js"
 import { MeshInstanceUniform, MeshRenderItem, RenderBindingSet, WebGLRenderer } from "../../../renderer/index.js"
 import { PrimitiveTopology, TextureFormat } from "../../../constants/index.js"
 import {
@@ -209,6 +210,7 @@ export function createMeshMaterialRenderItem({
       }
     }
     materialClass.specialize(materialBits, descriptor)
+    applyViewPipelineDefines(viewPipelineBits, fragmentShader)
     let morphTargetBindGroupLayout
     if (keyMeshBits & MeshKey.MorphTargets) {
       morphTargetBindGroupLayout = morphTargetTextures.getBindGroupLayout(device)
@@ -259,5 +261,23 @@ export function createMeshMaterialRenderItem({
       bindings
     }),
     meshInstance
+  }
+}
+
+/**
+ * Adds shader defines selected by view-owned pipeline feature bits after the
+ * material has applied its own specialization. View bits stay independent of
+ * material specialization and are still part of the pipeline cache key.
+ * @param {bigint} viewPipelineBits
+ * @param {Shader} fragmentShader
+ */
+function applyViewPipelineDefines(viewPipelineBits, fragmentShader) {
+  const defines = fragmentShader.defines
+  const isForwardPlus = (viewPipelineBits & CameraViewPipelineKey.ForwardPlus) !== 0n
+
+  if (isForwardPlus) {
+    defines.set("CLUSTERED_LIGHTING", true)
+  } else {
+    defines.delete("CLUSTERED_LIGHTING")
   }
 }
