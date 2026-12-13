@@ -81,42 +81,6 @@ struct PBRProperties {
 
 @group(1) @binding(0) var<uniform> material: StandardMaterial;
 
-struct PBRInput {
-  ndotv: f32,
-  ndotl: f32,
-  ndoth: f32,
-  hdotv: f32,
-  tdotv: f32,
-  bdotv: f32,
-  tdotl: f32,
-  bdotl: f32,
-  tdoth: f32,
-  bdoth: f32,
-}
-
-struct PBRProperties {
-  normal: vec3f,
-  albedo: vec3f,
-  emissive: vec3f,
-  opacity: f32,
-  metallic: f32,
-  roughness: f32,
-  ambient_occlusion: f32,
-  reflection_strength: f32,
-  transmission: f32,
-  thickness: f32,
-  ior: f32,
-  clearcoat_normal: vec3f,
-  clearcoat: f32,
-  clearcoat_roughness: f32,
-  sheen_color: vec3f,
-  sheen_roughness: f32,
-  anisotropy_tangent: vec3f,
-  anisotropy_bitangent: vec3f,
-  anisotropy_strength: f32,
-}
-
-
 fn get_uv(uv: vec2f, uvb: vec2f, channel: i32, transform: mat2x3f) -> vec2f {
   var source_uv = uv;
   @if(!VERTEX_UVS && VERTEX_UVB) { source_uv = uvb; }
