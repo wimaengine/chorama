@@ -1,13 +1,7 @@
 // @ts-check
 import { Vector2, Vector3 } from "../../math/index.js"
+import { BoundingBox2D } from "maumbo"
 import { Mesh } from "../mesh.js"
-
-/**
- * @typedef {{
- *   min: Vector2,
- *   max: Vector2
- * }} Bounds2D
- */
 
 /**
  * @param {Mesh[]} meshes
@@ -30,7 +24,7 @@ export function mergeMeshes(meshes) {
 
 /**
  * @param {Vector2[]} points
- * @returns {Bounds2D}
+ * @returns {BoundingBox2D}
  */
 export function getBounds(points) {
   const min = new Vector2(Infinity, Infinity)
@@ -43,12 +37,12 @@ export function getBounds(points) {
     if (point.y > max.y) max.y = point.y
   }
 
-  return { min, max }
+  return new BoundingBox2D(min.x, min.y, max.x, max.y)
 }
 
 /**
  * @param {Vector2} point
- * @param {Bounds2D} bounds
+ * @param {BoundingBox2D} bounds
  * @returns {Vector2}
  */
 export function projectUV(point, bounds) {
