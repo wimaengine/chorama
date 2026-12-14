@@ -34,7 +34,7 @@ export class LightPlugin extends Plugin {
     renderer.setResource(clusterItemIndicesUniformBuffer)
 
     renderer.renderGraph
-      .addNode(LightNode.name, new LightNode())
+      .addNode(new LightNode())
       .addDependency(SortViewsNode.name, LightNode.name)
       .addDependency(LightNode.name, PrepareCameraViewBindGroupsNode.name)
       .addDependency(LightNode.name, PrepareMeshInstanceBindGroupsNode.name)

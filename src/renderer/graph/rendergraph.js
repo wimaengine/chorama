@@ -32,11 +32,11 @@ export class RenderGraph {
   queuedEdges = []
 
   /**
-   * @param {string} name
    * @param {RenderGraphNode} node
    * @returns {RenderGraph}
    */
-  addNode(name, node) {
+  addNode(node) {
+    const name = node.constructor.name
     const current = this.nodes.get(name)
 
     if (current !== undefined) {

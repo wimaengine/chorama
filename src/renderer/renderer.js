@@ -82,8 +82,8 @@ export class WebGLRenderer {
 
     this.renderGraph = new RenderGraph()
     this.renderGraph
-      .addNode(SortViewsNode.name, new SortViewsNode())
-      .addNode(PrepareMeshInstanceBindGroupsNode.name, new PrepareMeshInstanceBindGroupsNode())
+      .addNode(new SortViewsNode())
+      .addNode(new PrepareMeshInstanceBindGroupsNode())
       .addDependency(SortViewsNode.name, PrepareMeshInstanceBindGroupsNode.name)
 
     this.includes

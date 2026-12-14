@@ -37,9 +37,9 @@ export class ShadowPlugin extends Plugin {
     renderer.defines.set('SHADOWS', true)
 
     renderer.renderGraph
-      .addNode(ShadowViewNode.name, new ShadowViewNode())
-      .addNode(ShadowOccluderNode.name, new ShadowOccluderNode())
-      .addNode(ShadowOpaquePassNode.name, new ShadowOpaquePassNode())
+      .addNode(new ShadowViewNode())
+      .addNode(new ShadowOccluderNode())
+      .addNode(new ShadowOpaquePassNode())
       .addDependency(CameraViewNode.name, ShadowViewNode.name)
       .addDependency(ShadowViewNode.name, ShadowOccluderNode.name)
       .addDependency(ShadowViewNode.name, SortViewsNode.name)

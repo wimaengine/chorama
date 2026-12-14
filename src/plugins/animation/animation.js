@@ -9,7 +9,7 @@ export class AnimationPlugin extends Plugin {
    */
   init(renderer) {
     renderer.renderGraph
-      .addNode(AnimationAdvanceNode.name, new AnimationAdvanceNode())
+      .addNode(new AnimationAdvanceNode())
       .addDependency(AnimationAdvanceNode.name, CameraViewNode.name)
   }
 }

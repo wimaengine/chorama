@@ -15,9 +15,9 @@ export class SpritePlugin extends Plugin {
     renderer.setResource(new SpritePipelines())
     renderer.setResource(new SpriteInstanceBindGroups(renderDevice))
     renderer.renderGraph
-      .addNode(PrepareSpritePipelinesNode.name, new PrepareSpritePipelinesNode())
-      .addNode(Sprite2dNode.name, new Sprite2dNode())
-      .addNode(PrepareSpriteInstanceBindGroupsNode.name, new PrepareSpriteInstanceBindGroupsNode())
+      .addNode(new PrepareSpritePipelinesNode())
+      .addNode(new Sprite2dNode())
+      .addNode(new PrepareSpriteInstanceBindGroupsNode())
       .addDependency(CameraViewNode.name, PrepareSpritePipelinesNode.name)
       .addDependency(PrepareCameraViewBindGroupsNode.name, PrepareSpritePipelinesNode.name)
       .addDependency(PrepareSpritePipelinesNode.name, Sprite2dNode.name)

@@ -12,7 +12,7 @@ export class SkyboxPlugin extends Plugin {
     renderer.setResource(new SkyboxPipeline())
     renderer.setResource(new SkyBoxUniforms())
     renderer.renderGraph
-      .addNode(SkyBoxNode.name, new SkyBoxNode())
+      .addNode(new SkyBoxNode())
       .addDependency(CameraViewNode.name, SkyBoxNode.name)
       .addDependency(PrepareCameraViewBindGroupsNode.name, SkyBoxNode.name)
       .addDependency(SkyBoxNode.name, CameraPrePass3DNode.name)

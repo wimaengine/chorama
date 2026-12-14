@@ -13,7 +13,7 @@ export class ViewDebugPlugin extends Plugin {
     renderer.setResource(new ViewDebugOutput())
     renderer.setResource(new ViewDebugPipeline(renderer, renderDevice))
     renderer.renderGraph
-      .addNode(ViewDebugNode.name, new ViewDebugNode())
+      .addNode(new ViewDebugNode())
       .addDependency(TonemappingNode.name, ViewDebugNode.name)
       .addDependency(ViewDebugNode.name, CanvasBlitNode.name)
   }

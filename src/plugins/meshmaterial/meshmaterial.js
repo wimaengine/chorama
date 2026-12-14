@@ -21,9 +21,9 @@ export class MeshMaterialPlugin extends Plugin {
     }
     renderer.setResource(new MorphTargetTextures(renderDevice.limits))
     renderer.renderGraph
-      .addNode(MeshMaterial3DNode.name, new MeshMaterial3DNode())
-      .addNode(MeshMaterial2DNode.name, new MeshMaterial2DNode())
-      .addNode(PrepareMaterialBindGroupsNode.name, new PrepareMaterialBindGroupsNode())
+      .addNode(new MeshMaterial3DNode())
+      .addNode(new MeshMaterial2DNode())
+      .addNode(new PrepareMaterialBindGroupsNode())
       .addDependency(CameraViewNode.name, MeshMaterial3DNode.name)
       .addDependency(PrepareCameraViewBindGroupsNode.name, MeshMaterial3DNode.name)
       .addDependency(MeshMaterial3DNode.name, MeshMaterial2DNode.name)
