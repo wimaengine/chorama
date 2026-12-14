@@ -48,7 +48,7 @@ const dodecahedronVertices = baseIcosahedronFaces.map((face, faceIndex) => {
   for (const index of face) {
     const vertex = baseIcosahedronVertices[index]
     assert(vertex, `Missing icosahedron vertex at index ${index} for face ${faceIndex}`)
-    center.add(vertex)
+    Vector3.add(center, vertex, center)
   }
   return center.normalize()
 })
@@ -75,9 +75,9 @@ const dodecahedronFaces = baseIcosahedronVertices.map((vertex, vertexIndex) => {
   for (const faceIndex of incidentFaces) {
     const faceVertex = dodecahedronVertices[faceIndex]
     assert(faceVertex, `Missing dodecahedron vertex at index ${faceIndex}`)
-    center.add(faceVertex)
+    Vector3.add(center, faceVertex, center)
   }
-  center.divideScalar(incidentFaces.length)
+  Vector3.divideScalar(center, incidentFaces.length, center)
 
   incidentFaces.sort((a, b) => {
     const vertexA = dodecahedronVertices[a]

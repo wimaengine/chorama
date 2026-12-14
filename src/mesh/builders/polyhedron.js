@@ -58,9 +58,9 @@ export class PolyhedronMeshBuilder extends MeshBuilder {
 
       const faceCenter = new Vector3()
       for (const vertex of faceVertices) {
-        faceCenter.add(vertex)
+        Vector3.add(faceCenter, vertex, faceCenter)
       }
-      faceCenter.divideScalar(faceVertices.length)
+      Vector3.divideScalar(faceCenter, faceVertices.length, faceCenter)
 
       let firstVertex = faceVertices[0]
       let secondVertex = faceVertices[1]

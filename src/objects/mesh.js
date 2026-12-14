@@ -61,12 +61,14 @@ export class Skin {
       if (is2D) {
         const bone2D = /** @type {Bone2D} */ (bone)
         const element = /** @type {Affine2} */ (this.inverseBindPose[i] || new Affine2())
-        element.copy(bone2D.transform.world).invert()
+        element.copy(bone2D.transform.world)
+        Affine2.inverse(element, element)
         this.inverseBindPose[i] = /** @type {A} */ (element)
       } else {
         const bone3D = /** @type {Bone3D} */ (bone)
         const element = /** @type {Affine3} */ (this.inverseBindPose[i] || new Affine3())
-        element.copy(bone3D.transform.world).invert()
+        element.copy(bone3D.transform.world)
+        Affine3.inverse(element, element)
         this.inverseBindPose[i] = /** @type {A} */ (element)
       }
     }

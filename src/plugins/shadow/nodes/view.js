@@ -129,7 +129,7 @@ function buildDirectionalShadowPass(light, shadowMap, views, cameraView, shadowI
   if (!allocation) return false
   const shadowItem = new ShadowItem()
   const projection = shadow.projection.asProjectionMatrix(shadow.near, shadow.far)
-  const view = Affine3.toMatrix4(light.transform.world).invert()
+  const view = Affine3.toMatrix4(light.transform.world).inverse()
   const viewport = createViewport(allocation)
   writePackedRegion(shadowItem, allocation, shadow)
   packShadowMode(shadowItem, shadow.filterMode)
@@ -296,7 +296,7 @@ function fitDirectionalCascade(light, corners, shadow) {
   const direction = light.transform.world.transformWithoutTranslation(new Vector3(0, 0, -1)).normalize()
   const up = Math.abs(direction.y) > 0.95 ? new Vector3(0, 0, 1) : new Vector3(0, 1, 0)
   const position = center.clone().add(direction.clone().multiplyScalar(-radius * 2))
-  const viewTransform = new Affine3().lookAt(direction, up).translate(position).invert()
+  const viewTransform = new Affine3().lookAt(direction, up).translate(position).inverse()
   const view = Affine3.toMatrix4(viewTransform)
 
   let minX = Infinity
@@ -350,7 +350,7 @@ function buildSpotShadowPass(light, shadowMap, views, shadowItems) {
   const allocation = shadowMap.allocate(shadow.resolution)
   if (!allocation) return false
   const shadowItem = new ShadowItem()
-  const viewMatrix = Affine3.toMatrix4(light.transform.world).invert()
+  const viewMatrix = Affine3.toMatrix4(light.transform.world).inverse()
   const projectionMatrix = new PerspectiveProjection(light.outerAngle, 1).asProjectionMatrix(
     shadow.near,
     light.range || 1000
@@ -417,7 +417,7 @@ function buildPointShadowPass(light, shadowMap, shadowViews, shadowItems) {
         worldMatrix.y,
         worldMatrix.z
       )))
-      .invert()
+      .inverse()
 
     const shadowItem = new ShadowItem()
     shadowItem.matrix.a = shadow.near

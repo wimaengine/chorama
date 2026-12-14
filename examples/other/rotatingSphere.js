@@ -67,7 +67,7 @@ requestAnimationFrame(update)
 
 function update() {
   stats.begin()
-  sphere.transform.orientation.multiply(rotation)
+  sphere.transform.orientation.copy(sphere.transform.orientation.multiply(rotation))
   renderer.render([sphere, directionalLight, ambientLight, camera],renderDevice)
   stats.end()
 

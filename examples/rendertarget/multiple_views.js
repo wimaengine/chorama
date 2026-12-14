@@ -98,24 +98,24 @@ requestAnimationFrame(update)
 
 function update() {
   stats.begin()
-  object.transform.orientation.multiply(
+  object.transform.orientation.copy(object.transform.orientation.multiply(
     Quaternion.fromEuler(Math.PI / 1000, Math.PI / 1000, 0)
-  )
+  ))
 
   renderer.render([skyBox, object, camera1, camera2, camera3, camera4], renderDevice )
 
-  camera1.transform.orientation.multiply(
+  camera1.transform.orientation.copy(camera1.transform.orientation.multiply(
     Quaternion.fromEuler(Math.PI / 1000, 0, 0)
-  )
-  camera2.transform.orientation.multiply(
+  ))
+  camera2.transform.orientation.copy(camera2.transform.orientation.multiply(
     Quaternion.fromEuler(0, Math.PI / 1000, 0)
-  )
-  camera3.transform.orientation.multiply(
+  ))
+  camera3.transform.orientation.copy(camera3.transform.orientation.multiply(
     Quaternion.fromEuler(0, 0, Math.PI / 1000)
-  )
-  camera4.transform.orientation.multiply(
+  ))
+  camera4.transform.orientation.copy(camera4.transform.orientation.multiply(
     Quaternion.fromEuler(Math.PI / 1000, Math.PI / 1000, 0)
-  )
+  ))
   stats.end()
 
   requestAnimationFrame(update)

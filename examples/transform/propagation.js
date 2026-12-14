@@ -63,7 +63,7 @@ requestAnimationFrame(update)
 
 function update() {
   stats.begin()
-  parent.transform.orientation.multiply(rotation)
+  parent.transform.orientation.copy(parent.transform.orientation.multiply(rotation))
 
   renderer.render([parent, camera],renderDevice)
   stats.end()

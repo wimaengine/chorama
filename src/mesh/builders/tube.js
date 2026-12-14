@@ -133,7 +133,7 @@ function buildTubeFrames(points, closed) {
     normal = helper.clone().cross(firstTangentClone)
   }
 
-  normal.normalize()
+  Vector3.normalize(normal, normal)
   let binormal = firstTangentClone.clone().cross(normal).normalize()
   normal = binormal.clone().cross(firstTangentClone).normalize()
 
@@ -162,15 +162,15 @@ function buildTubeFrames(points, closed) {
       const fallback = Math.abs(previousTangent.x) < 0.9
         ? new Vector3(1, 0, 0)
         : new Vector3(0, 1, 0)
-      axis.copy(previousTangent).cross(fallback)
+      axis.copy(previousTangent.cross(fallback))
 
       if (axis.magnitudeSquared() < 1e-8) {
-        axis.copy(previousTangent).cross(new Vector3(0, 0, 1))
+        axis.copy(previousTangent.cross(new Vector3(0, 0, 1)))
       }
 
-      axis.normalize()
+      Vector3.normalize(axis, axis)
     } else {
-      axis.normalize()
+      Vector3.normalize(axis, axis)
     }
 
     const angle = Math.acos(cosine)
@@ -193,7 +193,7 @@ function buildTubeFrames(points, closed) {
       rotation,
       previousNormal.clone()
     )
-    nextNormal.normalize()
+    Vector3.normalize(nextNormal, nextNormal)
     let nextBinormal = currentTangent.clone().cross(nextNormal).normalize()
     nextNormal = nextBinormal.clone().cross(currentTangent).normalize()
 

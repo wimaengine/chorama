@@ -107,9 +107,9 @@ export function pushTriangle(positions, normals, uvs, indices, a, b, c, normal, 
 export function projectFaceUVs(vertices, normal) {
   const center = new Vector3()
   for (const vertex of vertices) {
-    center.add(vertex)
+    Vector3.add(center, vertex, center)
   }
-  center.divideScalar(vertices.length)
+  Vector3.divideScalar(center, vertices.length, center)
 
   const helper = Math.abs(normal.x) < 0.9
     ? new Vector3(1, 0, 0)

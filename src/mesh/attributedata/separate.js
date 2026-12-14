@@ -135,7 +135,7 @@ export class SeparateAttributeData {
           trPositions[i + 1],
           trPositions[i + 2],
         )
-        affine.transform(position)
+        Affine3.transform(affine, position, position)
         trPositions[i] = position.x
         trPositions[i + 1] = position.y
         trPositions[i + 2] = position.z
@@ -151,7 +151,7 @@ export class SeparateAttributeData {
           floats[i + 1],
           floats[i + 2],
         )
-        affine.transformWithoutTranslation(normal)
+        Affine3.transformWithoutTranslation(affine, normal, normal)
         floats[i] = normal.x
         floats[i + 1] = normal.y
         floats[i + 2] = normal.z
@@ -167,7 +167,7 @@ export class SeparateAttributeData {
           floats[i + 1],
           floats[i + 2],
         )
-        affine.transformWithoutTranslation(tangent)
+        Affine3.transformWithoutTranslation(affine, tangent, tangent)
         floats[i] = tangent.x
         floats[i + 1] = tangent.y
         floats[i + 2] = tangent.z

@@ -121,8 +121,8 @@ addEventListener('resize', updateView)
 requestAnimationFrame(update)
 
 function update() {
-  box.transform.orientation.multiply(rotation)
-  sphere.transform.orientation.multiply(rotation)
+  box.transform.orientation.copy(box.transform.orientation.multiply(rotation))
+  sphere.transform.orientation.copy(sphere.transform.orientation.multiply(rotation))
 
   renderer.render([...scene, camera1, camera2], renderDevice)
   requestAnimationFrame(update)

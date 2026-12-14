@@ -158,8 +158,8 @@ function createLights() {
       }))
       const space = new Affine3()
 
-      space.translate(new Vector3(x, tallness, y))
-      space.lookAt(new Vector3(x * scale, 0, y * scale), Vector3.Y)
+      space.copy(space.translate(new Vector3(x, tallness, y)))
+      space.copy(space.lookAt(new Vector3(x * scale, 0, y * scale), Vector3.Y))
 
       const [position, orientation, _scale] = space.decompose()
 

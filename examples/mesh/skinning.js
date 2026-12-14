@@ -69,7 +69,7 @@ function update() {
   if (objects[0]) {
     objects[0].traverseDFS((mesh)=>{
       if(mesh instanceof MeshMaterial3D){
-        mesh.transform.orientation.multiply(rotation)
+        mesh.transform.orientation.copy(mesh.transform.orientation.multiply(rotation))
       }
       return true
     })
@@ -80,14 +80,14 @@ function update() {
           bone.name === 'metarig.001_thigh.L' ||
           bone.name === 'metarig.001_shin.L'
         ){
-          bone.transform.orientation.multiply(Quaternion.fromEuler(Math.PI / 120,0, 0))
+          bone.transform.orientation.copy(bone.transform.orientation.multiply(Quaternion.fromEuler(Math.PI / 120,0, 0)))
         }
 
         if(
           bone.name === 'metarig.001_thigh.R' ||
           bone.name === 'metarig.001_shin.R'
         ){
-          bone.transform.orientation.multiply(Quaternion.fromEuler(-Math.PI / 120,0, 0))
+          bone.transform.orientation.copy(bone.transform.orientation.multiply(Quaternion.fromEuler(-Math.PI / 120,0, 0)))
         }
       }
       return true

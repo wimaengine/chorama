@@ -99,7 +99,8 @@ function generateTorso() {
         radius * cosTheta
       )
 
-      normal.set(sinTheta, slope, cosTheta).normalize()
+      normal.set(sinTheta, slope, cosTheta)
+      Vector3.normalize(normal, normal)
       normals.push(normal.x, normal.y, normal.z)
 
       uvs.push(u, 1 - v)

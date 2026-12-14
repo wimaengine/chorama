@@ -434,11 +434,11 @@ export class Camera extends Object3D {
 	 */
 	update() {
 		super.update()
-		Affine3.invert(this.transform.world, this.viewTransform)
+		Affine3.inverse(this.transform.world, this.viewTransform)
 		Affine3.toMatrix4(this.viewTransform, this.view)
 		this.projectionMatrix.copy(this.projection.asProjectionMatrix(this.near, this.far))
 		Matrix4.multiply(this.projectionMatrix, this.view, this.viewProjectionMatrix)
-		Matrix4.invert(this.viewProjectionMatrix, this.inverseViewProjectionMatrix)
+		Matrix4.inverse(this.viewProjectionMatrix, this.inverseViewProjectionMatrix)
 	}
 }
 

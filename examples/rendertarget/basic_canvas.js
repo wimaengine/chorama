@@ -73,9 +73,9 @@ addEventListener('resize',updateView)
 requestAnimationFrame(update)
 
 function update() {
-  object.transform.orientation.multiply(
+  object.transform.orientation.copy(object.transform.orientation.multiply(
     Quaternion.fromEuler(Math.PI / 1000, Math.PI / 1000, 0)
-  )
+  ))
 
   renderer.render([skyBox, object, camera], renderDevice)
   requestAnimationFrame(update)

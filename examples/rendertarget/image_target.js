@@ -105,12 +105,12 @@ function update() {
   stats.begin()
   renderer.render([object1, skyBox, object2, camera1, camera2], renderDevice)
 
-  object1.transform.orientation.multiply(
+  object1.transform.orientation.copy(object1.transform.orientation.multiply(
     Quaternion.fromEuler(Math.PI / 1000, Math.PI / 1000, 0)
-  )
-  object2.transform.orientation.multiply(
+  ))
+  object2.transform.orientation.copy(object2.transform.orientation.multiply(
     Quaternion.fromEuler(Math.PI / 1000, Math.PI / 1000, 0)
-  )
+  ))
   stats.end()
 
   requestAnimationFrame(update)

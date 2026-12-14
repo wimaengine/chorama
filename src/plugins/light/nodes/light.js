@@ -350,7 +350,8 @@ function addItemToClusters(bounds, itemIndex, gridSize, clusterItemLists) {
     for (let y = minY; y <= maxY; y++) {
       for (let x = minX; x <= maxX; x++) {
         const clusterIndex = x + gridSize.x * (y + gridSize.y * z)
-        /** @type {number[]} */ (clusterItemLists[clusterIndex]).push(itemIndex)
+        const clusterItems = /** @type {number[]} */ (clusterItemLists[clusterIndex])
+        clusterItems.push(itemIndex)
       }
     }
   }

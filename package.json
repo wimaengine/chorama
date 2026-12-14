@@ -58,9 +58,9 @@
   "dependencies": {
     "hash-it": "^7.0.2",
     "hdrify": "^2.2.0",
-    "hisabati": "^0.1.0",
+    "hisabati": "^0.3.0",
     "marangi": "^0.1.0",
-    "maumbo": "^0.2.0",
+    "maumbo": "^0.3.0",
     "naga-wasm": "^30.2.0",
     "stats.js": "^0.17.0",
     "vifaa": "^0.3.0",

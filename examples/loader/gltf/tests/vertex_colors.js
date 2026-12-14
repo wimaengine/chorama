@@ -58,7 +58,7 @@ requestAnimationFrame(update)
 
 function update() {
   stats.begin()
-  model.transform.orientation.multiply(spin)
+  model.transform.orientation.copy(model.transform.orientation.multiply(spin))
   cameraControls.update()
   renderer.render([model, ambientLight, directionalLight, camera], renderDevice)
   if (camera.projection instanceof PerspectiveProjection) {

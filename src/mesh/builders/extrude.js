@@ -50,9 +50,9 @@ export class ExtrudeMeshBuilder extends MeshBuilder {
 
     const center = new Vector2()
     for (const point of contour) {
-      center.add(point)
+      Vector2.add(center, point, center)
     }
-    center.divideScalar(contour.length)
+    Vector2.divideScalar(center, contour.length, center)
 
     for (let i = 0; i < contour.length; i++) {
       const current = contour[i]
@@ -165,9 +165,9 @@ export class ExtrudeMeshBuilder extends MeshBuilder {
     const bounds = getBounds(contour)
     const center = new Vector2()
     for (const point of contour) {
-      center.add(point)
+      Vector2.add(center, point, center)
     }
-    center.divideScalar(contour.length)
+    Vector2.divideScalar(center, contour.length, center)
 
     /** @type {number[]} */
     const positions = []

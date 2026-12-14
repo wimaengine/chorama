@@ -115,12 +115,12 @@ export class FreeCameraController extends CameraController {
     Quaternion.transformVector3(orientation, this.#right.set(1, 0, 0))
     Quaternion.transformVector3(orientation, this.#up.set(0, 1, 0))
 
-    if (hasKey(this.keys, "KeyW", "ArrowUp")) this.#movement.add(this.#forward)
-    if (hasKey(this.keys, "KeyS", "ArrowDown")) this.#movement.subtract(this.#forward)
-    if (hasKey(this.keys, "KeyD", "ArrowRight")) this.#movement.add(this.#right)
-    if (hasKey(this.keys, "KeyA", "ArrowLeft")) this.#movement.subtract(this.#right)
-    if (hasKey(this.keys, "KeyE", "Space")) this.#movement.add(this.#up)
-    if (hasKey(this.keys, "KeyQ", "ControlLeft", "ControlRight")) this.#movement.subtract(this.#up)
+    if (hasKey(this.keys, "KeyW", "ArrowUp")) Vector3.add(this.#movement, this.#forward, this.#movement)
+    if (hasKey(this.keys, "KeyS", "ArrowDown")) Vector3.subtract(this.#movement, this.#forward, this.#movement)
+    if (hasKey(this.keys, "KeyD", "ArrowRight")) Vector3.add(this.#movement, this.#right, this.#movement)
+    if (hasKey(this.keys, "KeyA", "ArrowLeft")) Vector3.subtract(this.#movement, this.#right, this.#movement)
+    if (hasKey(this.keys, "KeyE", "Space")) Vector3.add(this.#movement, this.#up, this.#movement)
+    if (hasKey(this.keys, "KeyQ", "ControlLeft", "ControlRight")) Vector3.subtract(this.#movement, this.#up, this.#movement)
 
     const magnitude = this.#movement.magnitude()
     if (magnitude === 0) return
@@ -128,10 +128,9 @@ export class FreeCameraController extends CameraController {
     const speed = this.movementSpeed * (
       hasKey(this.keys, "ShiftLeft", "ShiftRight") ? this.sprintMultiplier : 1
     )
-    this.#movement
-      .divideScalar(magnitude)
-      .multiplyScalar(speed * deltaTime)
-    this.camera.transform.position.add(this.#movement)
+    Vector3.divideScalar(this.#movement, magnitude, this.#movement)
+    Vector3.multiplyScalar(this.#movement, speed * deltaTime, this.#movement)
+    Vector3.add(this.camera.transform.position, this.#movement, this.camera.transform.position)
   }
 
   /** @override */

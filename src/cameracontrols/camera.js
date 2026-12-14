@@ -190,7 +190,7 @@ export class CameraController {
 
     this.mouseDelta.copy(this.mousePosition)
     this.mousePosition.set(event.clientX, event.clientY)
-    this.mouseDelta.subtract(this.mousePosition).reverse()
+    this.mouseDelta.copy(this.mouseDelta.subtract(this.mousePosition).negate())
     this.onMouseMove(event)
   }
 

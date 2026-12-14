@@ -87,7 +87,7 @@ requestAnimationFrame(update)
 
 function update() {
   stats.begin()
-  objects.forEach(object => object.transform.orientation.multiply(rotation))
+  objects.forEach(object => object.transform.orientation.copy(object.transform.orientation.multiply(rotation)))
   renderer.render([...objects, camera], renderDevice)
   stats.end()
   requestAnimationFrame(update)

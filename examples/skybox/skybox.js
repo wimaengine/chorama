@@ -85,7 +85,7 @@ function update() {
     number = next
   }
 
-  camera.transform.orientation.multiply(rotation)
+  camera.transform.orientation.copy(camera.transform.orientation.multiply(rotation))
   renderer.render([skyBox, camera],renderDevice)
   stats.end()
   

@@ -102,9 +102,9 @@ function update() {
     targetPool.recycle(camera1View.depthTexture)
   }
 
-  object1.transform.orientation.multiply(
+  object1.transform.orientation.copy(object1.transform.orientation.multiply(
     Quaternion.fromEuler(Math.PI / 1000, Math.PI / 1000, 0)
-  )
+  ))
   stats.end()
 
   requestAnimationFrame(update)

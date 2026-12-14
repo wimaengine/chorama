@@ -53,7 +53,7 @@ requestAnimationFrame(update)
 
 function update() {
   stats.begin()
-  model.transform.orientation.multiply(rotation)
+  model.transform.orientation.copy(model.transform.orientation.multiply(rotation))
   renderer.render([model, ambientLight, camera], renderDevice)
   stats.end()
   requestAnimationFrame(update)

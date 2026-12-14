@@ -65,7 +65,7 @@ requestAnimationFrame(update)
 
 function update() {
   stats.begin()
-  box.transform.orientation.multiply(rotation)
+  box.transform.orientation.copy(box.transform.orientation.multiply(rotation))
   renderer.render([box, ambientLight, directionalLight, camera], renderDevice)
   stats.end()
 
