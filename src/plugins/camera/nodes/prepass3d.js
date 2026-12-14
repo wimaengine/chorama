@@ -197,8 +197,8 @@ function renderItems(view, viewIndex, device, renderer, prePassTextures, viewBin
     { texture: sourceDepthTexture.texture },
     { texture: destinationDepthTexture.texture },
     {
-      width: renderTarget.width,
-      height: renderTarget.height,
+      width: sourceDepthTexture.texture.width,
+      height: sourceDepthTexture.texture.height,
       depthOrArrayLayers: 1
     }
   )

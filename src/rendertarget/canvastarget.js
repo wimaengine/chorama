@@ -52,14 +52,16 @@ export class CanvasTarget extends RenderTarget {
    */
   changed() {
     const rect = this.canvas.getBoundingClientRect()
-    const resized = rect.width !== this.width ||
-      rect.height !== this.height
+    const width = Math.round(rect.width)
+    const height = Math.round(rect.height)
+    const resized = width !== this.width ||
+      height !== this.height
 
     if (resized) {
-      this.width = rect.width
-      this.height = rect.height
-      this.canvas.width = rect.width
-      this.canvas.height = rect.height
+      this.width = width
+      this.height = height
+      this.canvas.width = width
+      this.canvas.height = height
     }
     return super.changed()
   }
