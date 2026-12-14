@@ -80,7 +80,7 @@ export class CameraViewNode {
           depthMipmapLevel: 0,
           near: object.near,
           far: object.far,
-          projection: object.projection.asProjectionMatrix(object.near, object.far),
+          projection: object.projectionMatrix,
           view: object.view,
           position,
           pipelineKeyBits,

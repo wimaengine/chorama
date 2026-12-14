@@ -3,8 +3,14 @@ import { ViewBindGroups, ViewBindings, Views } from "../../../renderer/index.js"
 import { ViewUniformBuffer } from "../../../renderer/resources/index.js"
 import { EnvironmentMap } from "../../meshmaterial/resources/index.js"
 import { ShadowCasterUniformBuffer, ShadowMap, ShadowViewBindings } from "../../shadow/resources/index.js"
-import { AmbientLightUniformBuffer, DirectionalLightUniformBuffer, ClusterItemsBuffer } from "../../light/index.js"
-import { LightViewBindings } from "../../light/index.js"
+import {
+  AmbientLightUniformBuffer,
+  DirectionalLightUniformBuffer,
+  ClusterItemsBuffer,
+  ClusterHeadersUniformBuffer,
+  ClusterItemIndicesUniformBuffer
+} from "../../light/resources/lightuniformbuffers/index.js"
+import { LightViewBindings } from "../../light/resources/viewbindings.js"
 import { PrePassTextures } from "../resources/index.js"
 import { assert } from "../../../utils/index.js"
 
@@ -41,6 +47,8 @@ function populateCameraViewBindGroup(viewBindGroup, renderer, camera) {
   const ambientLightUniformBuffer = renderer.getResource(AmbientLightUniformBuffer)
   const directionalLightUniformBuffer = renderer.getResource(DirectionalLightUniformBuffer)
   const clusterItemsBuffer = renderer.getResource(ClusterItemsBuffer)
+  const clusterHeadersUniformBuffer = renderer.getResource(ClusterHeadersUniformBuffer)
+  const clusterItemIndicesUniformBuffer = renderer.getResource(ClusterItemIndicesUniformBuffer)
   const shadowCasterUniformBuffer = renderer.getResource(ShadowCasterUniformBuffer)
   const prePassTextures = renderer.getResource(PrePassTextures)
   const environmentMap = renderer.getResource(EnvironmentMap)
@@ -60,6 +68,14 @@ function populateCameraViewBindGroup(viewBindGroup, renderer, camera) {
 
   if (clusterItemsBuffer) {
     viewBindGroup.setOrReplace(LightViewBindings.clusterItems, clusterItemsBuffer.getOrSet(camera))
+  }
+
+  if (clusterHeadersUniformBuffer) {
+    viewBindGroup.setOrReplace(LightViewBindings.clusterHeaders, clusterHeadersUniformBuffer.getOrSet(camera))
+  }
+
+  if (clusterItemIndicesUniformBuffer) {
+    viewBindGroup.setOrReplace(LightViewBindings.clusterItemIndices, clusterItemIndicesUniformBuffer.getOrSet(camera))
   }
 
   if (shadowCasterUniformBuffer) {

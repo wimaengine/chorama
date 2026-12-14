@@ -3,9 +3,10 @@ import package::bindings::pbr::{metallic_texture, metallic_texture_sampler, roug
 import constants::MAX_DIRECTIONAL_LIGHTS;
 import package::core::light::{calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
 import package::bindings::light::{ambient_light, directional_lights, get_cluster_item_count, get_cluster_item};
+@if(CLUSTERED_LIGHTING) import package::bindings::light::{get_cluster_index, get_cluster_item_range, get_cluster_item_index};
+@if(SHADOWS || CLUSTERED_LIGHTING) import package::bindings::view::camera;
 @if(SHADOWS) import package::bindings::shadow::{shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
 import package::core::color::quick_sRGB_to_linear;
-@if(SHADOWS) import package::bindings::view::camera;
 import package::bindings::view::{diffuse_environment, diffuse_environment_sampler, specular_environment, specular_environment_sampler};
 
 struct StandardMaterial {
@@ -361,7 +362,6 @@ fn main_color(p: PBRProperties, position: vec3f, camera_direction: vec3f) -> vec
   let n = normalize(p.normal);
   let v = normalize(camera_direction);
   let directional_count = min(directional_lights.count, i32(MAX_DIRECTIONAL_LIGHTS));
-  let cluster_item_count = get_cluster_item_count();
   var direct = vec3f(0.0);
   for (var i = 0; i < directional_count; i += 1) {
     let light = directional_lights.lights[u32(i)];
@@ -375,29 +375,61 @@ fn main_color(p: PBRProperties, position: vec3f, camera_direction: vec3f) -> vec
     }
     direct += direct_brdf(p, input, v, l) * irradiance;
   }
-  for (var i = 0; i < cluster_item_count; i += 1) {
-    let light = get_cluster_item(u32(i));
-    let delta = light.position - position;
-    let distance = length(delta);
-    let l = delta / distance;
-    let input = calculate_input(n, v, l, p.anisotropy_tangent, p.anisotropy_bitangent);
-    var attenuation = 0.0;
-    if (light.kind == 0) {
-      attenuation = attenuate_punctual_light(distance, light.range, light.intensity, light.decay);
-    } else if (light.kind == 1) {
-      attenuation = attenuate_spot_light(light, l, distance);
-    }
-    var irradiance = light.color.rgb * attenuation;
-    @if(SHADOWS) {
-      if (light.shadow_index != -1) {
-        if (light.kind == 1) {
-          irradiance *= shadow_contribution_spot(light.shadow_index, position, input.ndotl);
-        } else {
-          irradiance *= shadow_contribution_cube(light.shadow_index, position, input.ndotl);
+  @if(CLUSTERED_LIGHTING) {
+    let cluster_index = get_cluster_index(camera, position);
+    let cluster_item_range = get_cluster_item_range(cluster_index);
+    for (var i = 0u; i < cluster_item_range.y; i += 1u) {
+      let item_index = get_cluster_item_index(cluster_item_range.x + i);
+      let light = get_cluster_item(item_index);
+      let delta = light.position - position;
+      let distance = length(delta);
+      let l = delta / distance;
+      let input = calculate_input(n, v, l, p.anisotropy_tangent, p.anisotropy_bitangent);
+      var attenuation = 0.0;
+      if (light.kind == 0) {
+        attenuation = attenuate_punctual_light(distance, light.range, light.intensity, light.decay);
+      } else if (light.kind == 1) {
+        attenuation = attenuate_spot_light(light, l, distance);
+      }
+      var irradiance = light.color.rgb * attenuation;
+      @if(SHADOWS) {
+        if (light.shadow_index != -1) {
+          if (light.kind == 1) {
+            irradiance *= shadow_contribution_spot(light.shadow_index, position, input.ndotl);
+          } else {
+            irradiance *= shadow_contribution_cube(light.shadow_index, position, input.ndotl);
+          }
         }
       }
+      direct += direct_brdf(p, input, v, l) * irradiance;
     }
-    direct += direct_brdf(p, input, v, l) * irradiance;
+  }
+  @else {
+    let cluster_item_count = get_cluster_item_count();
+    for (var i = 0u; i < cluster_item_count; i += 1u) {
+      let light = get_cluster_item(i);
+      let delta = light.position - position;
+      let distance = length(delta);
+      let l = delta / distance;
+      let input = calculate_input(n, v, l, p.anisotropy_tangent, p.anisotropy_bitangent);
+      var attenuation = 0.0;
+      if (light.kind == 0) {
+        attenuation = attenuate_punctual_light(distance, light.range, light.intensity, light.decay);
+      } else if (light.kind == 1) {
+        attenuation = attenuate_spot_light(light, l, distance);
+      }
+      var irradiance = light.color.rgb * attenuation;
+      @if(SHADOWS) {
+        if (light.shadow_index != -1) {
+          if (light.kind == 1) {
+            irradiance *= shadow_contribution_spot(light.shadow_index, position, input.ndotl);
+          } else {
+            irradiance *= shadow_contribution_cube(light.shadow_index, position, input.ndotl);
+          }
+        }
+      }
+      direct += direct_brdf(p, input, v, l) * irradiance;
+    }
   }
   let diffuse_ibl = textureSample(diffuse_environment, diffuse_environment_sampler, n).rgb;
   var ambient = p.albedo * ambient_light.color.rgb * ambient_light.intensity;

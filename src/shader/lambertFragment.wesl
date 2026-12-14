@@ -2,8 +2,9 @@ import package::bindings::material::{mainTexture, mainTexture_sampler};
 import constants::MAX_DIRECTIONAL_LIGHTS;
 import package::core::light::{calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
 import package::bindings::light::{ambient_light, directional_lights, get_cluster_item_count, get_cluster_item};
+@if(CLUSTERED_LIGHTING) import package::bindings::light::{get_cluster_index, get_cluster_item_range, get_cluster_item_index};
+@if(SHADOWS || CLUSTERED_LIGHTING) import package::bindings::view::camera;
 @if(SHADOWS) import package::bindings::shadow::{shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
-@if(SHADOWS) import package::bindings::view::camera;
 
 
 struct LambertMaterial {
@@ -45,7 +46,6 @@ fn main(
   @if(VERTEX_NORMALS) { normal = normalize(v_normal); }
 
   let directional_count = min(directional_lights.count, i32(MAX_DIRECTIONAL_LIGHTS));
-  let cluster_item_count = get_cluster_item_count();
   var total_exitance = vec3f(0.0);
 
   for (var i = 0; i < directional_count; i += 1) {
@@ -59,29 +59,61 @@ fn main(
     }
     total_exitance += base_color * irradiance;
   }
-  for (var i = 0; i < cluster_item_count; i += 1) {
-    let light = get_cluster_item(u32(i));
-    let distance_vector = light.position - v_position;
-    let distance = length(distance_vector);
-    let direction = distance_vector / distance;
-    var attenuation = 0.0;
-    if (light.kind == 0) {
-      attenuation = attenuate_punctual_light(distance, light.range, light.intensity, light.decay);
-    } else if (light.kind == 1) {
-      attenuation = attenuate_spot_light(light, direction, distance);
-    }
-    let brightness = calculate_brightness(normal, direction);
-    var irradiance = light.color.rgb * attenuation;
-    @if(SHADOWS) {
-      if (light.shadow_index != -1) {
-        if (light.kind == 1) {
-          irradiance *= shadow_contribution_spot(light.shadow_index, v_position, brightness);
-        } else {
-          irradiance *= shadow_contribution_cube(light.shadow_index, v_position, brightness);
+  @if(CLUSTERED_LIGHTING) {
+    let cluster_index = get_cluster_index(camera, v_position);
+    let cluster_item_range = get_cluster_item_range(cluster_index);
+    for (var i = 0u; i < cluster_item_range.y; i += 1u) {
+      let item_index = get_cluster_item_index(cluster_item_range.x + i);
+      let light = get_cluster_item(item_index);
+      let distance_vector = light.position - v_position;
+      let distance = length(distance_vector);
+      let direction = distance_vector / distance;
+      var attenuation = 0.0;
+      if (light.kind == 0) {
+        attenuation = attenuate_punctual_light(distance, light.range, light.intensity, light.decay);
+      } else if (light.kind == 1) {
+        attenuation = attenuate_spot_light(light, direction, distance);
+      }
+      let brightness = calculate_brightness(normal, direction);
+      var irradiance = light.color.rgb * attenuation;
+      @if(SHADOWS) {
+        if (light.shadow_index != -1) {
+          if (light.kind == 1) {
+            irradiance *= shadow_contribution_spot(light.shadow_index, v_position, brightness);
+          } else {
+            irradiance *= shadow_contribution_cube(light.shadow_index, v_position, brightness);
+          }
         }
       }
+      total_exitance += base_color * irradiance * brightness;
     }
-    total_exitance += base_color * irradiance * brightness;
+  }
+  @else {
+    let cluster_item_count = get_cluster_item_count();
+    for (var i = 0u; i < cluster_item_count; i += 1u) {
+      let light = get_cluster_item(i);
+      let distance_vector = light.position - v_position;
+      let distance = length(distance_vector);
+      let direction = distance_vector / distance;
+      var attenuation = 0.0;
+      if (light.kind == 0) {
+        attenuation = attenuate_punctual_light(distance, light.range, light.intensity, light.decay);
+      } else if (light.kind == 1) {
+        attenuation = attenuate_spot_light(light, direction, distance);
+      }
+      let brightness = calculate_brightness(normal, direction);
+      var irradiance = light.color.rgb * attenuation;
+      @if(SHADOWS) {
+        if (light.shadow_index != -1) {
+          if (light.kind == 1) {
+            irradiance *= shadow_contribution_spot(light.shadow_index, v_position, brightness);
+          } else {
+            irradiance *= shadow_contribution_cube(light.shadow_index, v_position, brightness);
+          }
+        }
+      }
+      total_exitance += base_color * irradiance * brightness;
+    }
   }
 
   let ambient = ambient_light.color.rgb * ambient_light.intensity;

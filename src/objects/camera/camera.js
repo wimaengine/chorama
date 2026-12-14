@@ -1,4 +1,4 @@
-import { Affine3, Color, Matrix4 } from "../../math/index.js"
+import { Affine3, Color, Matrix4, Vector3 } from "../../math/index.js"
 import { Object3D } from "../object3d.js"
 import { Fog } from "./fog.js"
 import { RenderTarget } from "../../rendertarget/index.js"
@@ -348,6 +348,18 @@ export class Camera extends Object3D {
 	 */
 	view = new Matrix4()
 
+	/** @type {Affine3} */
+	viewTransform = new Affine3()
+
+	/** @type {Matrix4} */
+	projectionMatrix = new Matrix4()
+
+	/** @type {Matrix4} */
+	viewProjectionMatrix = new Matrix4()
+
+	/** @type {Matrix4} */
+	inverseViewProjectionMatrix = new Matrix4()
+
 	/**
 	 * @param {RenderTarget | undefined} [target]
 	 */
@@ -382,7 +394,31 @@ export class Camera extends Object3D {
 		this.prepasses = object.prepasses
 		this.lightingMode = object.lightingMode
 		this.view.copy(object.view)
+		this.viewTransform.copy(object.viewTransform)
+		this.projectionMatrix.copy(object.projectionMatrix)
+		this.viewProjectionMatrix.copy(object.viewProjectionMatrix)
+		this.inverseViewProjectionMatrix.copy(object.inverseViewProjectionMatrix)
 		return this
+	}
+
+	/**
+	 * Projects a world-space point to normalized device coordinates.
+	 * @param {Vector3} point
+	 * @param {Vector3} [out]
+	 * @returns {Vector3}
+	 */
+	project(point, out = new Vector3()) {
+		return transformPoint(this.viewProjectionMatrix, point, out)
+	}
+
+	/**
+	 * Unprojects normalized device coordinates to world space.
+	 * @param {Vector3} point
+	 * @param {Vector3} [out]
+	 * @returns {Vector3}
+	 */
+	unproject(point, out = new Vector3()) {
+		return transformPoint(this.inverseViewProjectionMatrix, point, out)
 	}
 
 	/**
@@ -398,11 +434,27 @@ export class Camera extends Object3D {
 	 */
 	update() {
 		super.update()
-		const inverseTransform = Affine3.toMatrix4(
-			Affine3.invert(this.transform.world)
-		)
-		this.view.copy(inverseTransform)
+		Affine3.invert(this.transform.world, this.viewTransform)
+		Affine3.toMatrix4(this.viewTransform, this.view)
+		this.projectionMatrix.copy(this.projection.asProjectionMatrix(this.near, this.far))
+		Matrix4.multiply(this.projectionMatrix, this.view, this.viewProjectionMatrix)
+		Matrix4.invert(this.viewProjectionMatrix, this.inverseViewProjectionMatrix)
 	}
+}
+
+/**
+ * Transforms a point by a homogeneous matrix and divides by w.
+ * @param {Matrix4} matrix
+ * @param {Vector3} point
+ * @param {Vector3} out
+ * @returns {Vector3}
+ */
+function transformPoint(matrix, point, out) {
+	const x = matrix.a * point.x + matrix.e * point.y + matrix.i * point.z + matrix.m
+	const y = matrix.b * point.x + matrix.f * point.y + matrix.j * point.z + matrix.n
+	const z = matrix.c * point.x + matrix.g * point.y + matrix.k * point.z + matrix.o
+	const w = matrix.d * point.x + matrix.h * point.y + matrix.l * point.z + matrix.p
+	return out.set(x / w, y / w, z / w)
 }
 
 /**

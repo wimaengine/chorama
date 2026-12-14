@@ -170,7 +170,7 @@ function buildCascadedDirectionalShadowPass(light, shadow, shadowMap, views, cam
   for (let cascade = 0; cascade < splits.length - 1; cascade++) {
     const cascadeNear = /**@type {number}*/ (splits[cascade])
     const cascadeFar =  /**@type {number}*/ (splits[cascade + 1])
-    const corners = getCameraFrustumSlice(cameraView, camera, cascadeNear, cascadeFar)
+    const corners = getCameraFrustumSlice(camera, cascadeNear, cascadeFar)
     const fitted = fitDirectionalCascade(light, corners, shadow)
     const allocation = shadowMap.allocate(shadow.resolution)
     if (!allocation) return false
@@ -225,48 +225,28 @@ function getCascadeSplits(near, far, count, lambda) {
 }
 
 /**
- * @param {View} cameraView
  * @param {Camera} camera
  * @param {number} sliceNear
  * @param {number} sliceFar
  * @returns {Vector3[]}
  */
-function getCameraFrustumSlice(cameraView, camera, sliceNear, sliceFar) {
+function getCameraFrustumSlice(camera, sliceNear, sliceFar) {
   const cameraNear = camera.near
   const cameraFar = camera.far
-  const inverseViewProjection = Matrix4.multiply(
-    cameraView.projectionMatrix,
-    cameraView.viewMatrix
-  ).invert()
   const nearFraction = (sliceNear - cameraNear) / (cameraFar - cameraNear)
   const farFraction = (sliceFar - cameraNear) / (cameraFar - cameraNear)
   const corners = []
 
   for (const y of [-1, 1]) {
     for (const x of [-1, 1]) {
-      const nearPoint = unprojectPoint(inverseViewProjection, x, y, -1)
-      const farPoint = unprojectPoint(inverseViewProjection, x, y, 1)
+      const nearPoint = camera.unproject(new Vector3(x, y, -1))
+      const farPoint = camera.unproject(new Vector3(x, y, 1))
       corners.push(interpolatePoint(nearPoint, farPoint, nearFraction))
       corners.push(interpolatePoint(nearPoint, farPoint, farFraction))
     }
   }
 
   return corners
-}
-
-/**
- * @param {Matrix4} matrix
- * @param {number} x
- * @param {number} y
- * @param {number} z
- * @returns {Vector3}
- */
-function unprojectPoint(matrix, x, y, z) {
-  const worldX = matrix.a * x + matrix.e * y + matrix.i * z + matrix.m
-  const worldY = matrix.b * x + matrix.f * y + matrix.j * z + matrix.n
-  const worldZ = matrix.c * x + matrix.g * y + matrix.k * z + matrix.o
-  const worldW = matrix.d * x + matrix.h * y + matrix.l * z + matrix.p
-  return new Vector3(worldX / worldW, worldY / worldW, worldZ / worldW)
 }
 
 /**
@@ -316,7 +296,8 @@ function fitDirectionalCascade(light, corners, shadow) {
   const direction = light.transform.world.transformWithoutTranslation(new Vector3(0, 0, -1)).normalize()
   const up = Math.abs(direction.y) > 0.95 ? new Vector3(0, 0, 1) : new Vector3(0, 1, 0)
   const position = center.clone().add(direction.clone().multiplyScalar(-radius * 2))
-  const view = Affine3.toMatrix4(new Affine3().lookAt(direction, up).translate(position)).invert()
+  const viewTransform = new Affine3().lookAt(direction, up).translate(position).invert()
+  const view = Affine3.toMatrix4(viewTransform)
 
   let minX = Infinity
   let maxX = -Infinity
@@ -325,14 +306,14 @@ function fitDirectionalCascade(light, corners, shadow) {
   let minZ = Infinity
   let maxZ = -Infinity
   for (const corner of corners) {
-    const point = transformPoint(view, corner)
+    const point = Affine3.transform(viewTransform, corner)
     minX = Math.min(minX, point.x)
     maxX = Math.max(maxX, point.x)
     minY = Math.min(minY, point.y)
     maxY = Math.max(maxY, point.y)
   }
   for (const corner of corners) {
-    const point = transformPoint(view, corner)
+    const point = Affine3.transform(viewTransform, corner)
     minZ = Math.min(minZ, point.z)
     maxZ = Math.max(maxZ, point.z)
   }
@@ -354,19 +335,6 @@ function fitDirectionalCascade(light, corners, shadow) {
   ).asProjectionMatrix(near, far)
 
   return { view, projection, near, far, position }
-}
-
-/**
- * @param {Matrix4} matrix
- * @param {Vector3} point
- * @returns {Vector3}
- */
-function transformPoint(matrix, point) {
-  const x = matrix.a * point.x + matrix.e * point.y + matrix.i * point.z + matrix.m
-  const y = matrix.b * point.x + matrix.f * point.y + matrix.j * point.z + matrix.n
-  const z = matrix.c * point.x + matrix.g * point.y + matrix.k * point.z + matrix.o
-  const w = matrix.d * point.x + matrix.h * point.y + matrix.l * point.z + matrix.p
-  return new Vector3(x / w, y / w, z / w)
 }
 
 /**

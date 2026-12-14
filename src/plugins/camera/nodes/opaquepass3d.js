@@ -4,7 +4,7 @@ import { assert } from "../../../utils/index.js"
 import { CameraColorTargets } from "../resources/index.js"
 import { getMipLevelSize } from "../../../core/webgl/utils.js"
 import { snapUp } from "../../../math/index.js"
-import { AmbientLightUniformBuffer } from "../../light/resources/lightuniformbuffers.js"
+import { AmbientLightUniformBuffer } from "../../light/resources/lightuniformbuffers/index.js"
 
 /**
  * @param {import("../../../renderer/index.js").View} view

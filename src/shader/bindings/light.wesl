@@ -1,20 +1,30 @@
-import constants::{MAX_DIRECTIONAL_LIGHTS};
+import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_CLUSTER_RANGE_VECTORS, MAX_CLUSTER_ITEM_INDEX_VECTORS};
+import package::core::camera::Camera;
 import package::core::light::{AmbientLight, DirectionalLight, ClusterItem};
-import package::core::math::map_to_index_2d;
+import package::core::math::{map_to_index_2d, map_from_index_3d};
 
 struct DirectionalLights {
   count: i32,
   lights: array<DirectionalLight, MAX_DIRECTIONAL_LIGHTS>,
 }
 
+struct ClusterHeaders {
+  grid: vec4u,
+  ranges: array<vec4u, MAX_CLUSTER_RANGE_VECTORS>,
+}
+
+struct ClusterItemIndices {
+  values: array<vec4u, MAX_CLUSTER_ITEM_INDEX_VECTORS>,
+}
+
 @group(0) @binding(7) var<uniform> ambient_light: AmbientLight;
 @group(0) @binding(8) var<uniform> directional_lights: DirectionalLights;
 @group(0) @binding(9) var cluster_items_data: texture_2d<f32>;
+@group(0) @binding(10) var<uniform> cluster_headers: ClusterHeaders;
+@group(0) @binding(18) var<uniform> cluster_item_indices: ClusterItemIndices;
 
-fn get_cluster_item_count() -> i32 {
-  let count_parts = textureLoad(cluster_items_data, vec2i(0, 0), 0);
-  // The count is stored as two exact 16-bit integer-valued floats.
-  return i32(count_parts.y) * 65536 + i32(count_parts.x);
+fn get_cluster_item_count() -> u32 {
+  return u32(textureLoad(cluster_items_data, vec2i(0, 0), 0).x);
 }
 
 fn get_cluster_item(index: u32) -> ClusterItem {
@@ -36,4 +46,33 @@ fn get_cluster_item(index: u32) -> ClusterItem {
     parameters.z,
     i32(parameters.w)
   );
+}
+
+fn get_cluster_item_range(cluster_index: u32) -> vec2u {
+  let packed_ranges = cluster_headers.ranges[cluster_index / 2u];
+  if (cluster_index % 2u == 0u) {
+    return packed_ranges.xy;
+  }
+  return packed_ranges.zw;
+}
+
+fn get_cluster_item_index(index: u32) -> u32 {
+  let packed_indices = cluster_item_indices.values[index / 4u];
+  return packed_indices[index % 4u];
+}
+
+fn get_cluster_index(camera: Camera, world_position: vec3f) -> u32 {
+  let grid_size = cluster_headers.grid.yzw;
+  let view_position = (camera.view * vec4f(world_position, 1.0)).xyz;
+  let clip_position = camera.projection * vec4f(view_position, 1.0);
+  let ndc = clip_position.xy / clip_position.w;
+  let screen_uv = vec2f(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
+  let xy = min(
+    vec2u(clamp(screen_uv, vec2f(0.0), vec2f(0.999999)) * vec2f(grid_size.xy)),
+    grid_size.xy - vec2u(1u)
+  );
+  let depth = clamp(-view_position.z, camera.near, camera.far);
+  let depth_scale = log(depth / camera.near) / log(camera.far / camera.near);
+  let z = min(u32(clamp(depth_scale, 0.0, 0.999999) * f32(grid_size.z)), grid_size.z - 1u);
+  return map_from_index_3d(vec3u(xy, z), grid_size);
 }

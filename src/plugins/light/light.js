@@ -2,8 +2,10 @@ import { Plugin, PrepareMeshInstanceBindGroupsNode, SortViewsNode, WebGLRenderer
 import {
   AmbientLightUniformBuffer,
   DirectionalLightUniformBuffer,
-  ClusterItemsBuffer
-} from "./resources/index.js";
+  ClusterItemsBuffer,
+  ClusterHeadersUniformBuffer,
+  ClusterItemIndicesUniformBuffer
+} from "./resources/lightuniformbuffers/index.js";
 import { LightNode } from "./nodes/index.js";
 import { PrepareCameraViewBindGroupsNode } from "../camera/nodes/index.js";
 
@@ -17,13 +19,19 @@ export class LightPlugin extends Plugin {
     const ambientLightUniformBuffer = new AmbientLightUniformBuffer()
     const directionalLightUniformBuffer = new DirectionalLightUniformBuffer(renderDevice)
     const clusterItemsBuffer = new ClusterItemsBuffer(renderDevice)
+    const clusterHeadersUniformBuffer = new ClusterHeadersUniformBuffer(renderDevice)
+    const clusterItemIndicesUniformBuffer = new ClusterItemIndicesUniformBuffer(renderDevice)
 
     renderer.defines
       .set("MAX_DIRECTIONAL_LIGHTS", directionalLightUniformBuffer.maxLights)
+      .set("MAX_CLUSTER_RANGE_VECTORS", clusterHeadersUniformBuffer.maxVectors)
+      .set("MAX_CLUSTER_ITEM_INDEX_VECTORS", clusterItemIndicesUniformBuffer.maxVectors)
 
     renderer.setResource(ambientLightUniformBuffer)
     renderer.setResource(directionalLightUniformBuffer)
     renderer.setResource(clusterItemsBuffer)
+    renderer.setResource(clusterHeadersUniformBuffer)
+    renderer.setResource(clusterItemIndicesUniformBuffer)
 
     renderer.renderGraph
       .addNode(LightNode.name, new LightNode())

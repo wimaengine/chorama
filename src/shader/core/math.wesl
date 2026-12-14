@@ -22,6 +22,10 @@ fn map_to_index_3d(index: u32, size: vec3u) -> vec3i {
   return vec3i(xy, i32(z));
 }
 
+fn map_from_index_3d(coordinate: vec3u, size: vec3u) -> u32 {
+  return coordinate.x + size.x * (coordinate.y + size.y * coordinate.z);
+}
+
 fn inverse_mat4(matrix: mat4x4f) -> mat4x4f {
   var rows: array<vec4f, 4> = array<vec4f, 4>(
     vec4f(matrix[0][0], matrix[1][0], matrix[2][0], matrix[3][0]),

@@ -1,2 +1,2 @@
-export * from "./lightuniformbuffers.js"
+export * from "./lightuniformbuffers/index.js"
 export * from "./viewbindings.js"
