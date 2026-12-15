@@ -230,12 +230,14 @@ export class View {
     floats[35] = this.near
     floats[36] = this.far
   }
+  // Camera is a std140 uniform block. Its 37 packed floats occupy 148 bytes,
+  // but the struct size rounds up to its 16-byte alignment (160 bytes).
   /**
-   * Raw packed payload size before std140 padding is applied.
+   * Camera uniform block size, including std140 padding.
    * @readonly
    * @type {number}
    */
-  static BlockSize = 37 * Float32Array.BYTES_PER_ELEMENT
+  static BlockSize = 40 * Float32Array.BYTES_PER_ELEMENT
 
 }
 
