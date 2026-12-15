@@ -4,7 +4,6 @@ import { assert } from "../../../utils/index.js"
 import { CameraColorTargets } from "../resources/index.js"
 import { getMipLevelSize } from "../../../core/webgl/utils.js"
 import { snapUp } from "../../../math/index.js"
-import { AmbientLightUniformBuffer } from "../../light/resources/lightuniformbuffers/index.js"
 
 /**
  * @param {import("../../../renderer/index.js").View} view
@@ -68,9 +67,8 @@ function renderItems(view, viewIndex, device, renderer, colorTargets, viewBindGr
   pass.setViewport(0, 0, width, height, view.depthRange.start, view.depthRange.end)
   const alignment = device.limits.minUniformBufferOffsetAlignment
   const viewDynamicOffset = viewIndex * snapUp(View.BlockSize, alignment)
-  const ambientDynamicOffset = viewIndex * snapUp(AmbientLightUniformBuffer.BlockSize, alignment)
   const viewBindGroup = viewBindGroups.getOrSet(device, camera).createBindGroup(device, caches)
-  pass.setBindGroup(0, viewBindGroup, [viewDynamicOffset, ambientDynamicOffset])
+  pass.setBindGroup(0, viewBindGroup, [viewDynamicOffset])
 
   transparentStage.renderItems(pass, renderer, view)
   pass.end()

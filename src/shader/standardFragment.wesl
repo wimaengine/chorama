@@ -1,8 +1,7 @@
 import package::bindings::material::{mainTexture, mainTexture_sampler, normal_texture, normal_texture_sampler, occlusion_texture, occlusion_texture_sampler, emissive_texture, emissive_texture_sampler, height_texture, height_texture_sampler};
 import package::bindings::pbr::{metallic_texture, metallic_texture_sampler, roughness_texture, roughness_texture_sampler, transmission_texture, transmission_texture_sampler, thickness_texture, thickness_texture_sampler, clearcoat_texture, clearcoat_texture_sampler, clearcoat_roughness_texture, clearcoat_roughness_texture_sampler, clearcoat_normal_texture, clearcoat_normal_texture_sampler, sheen_color_texture, sheen_color_texture_sampler, sheen_roughness_texture, sheen_roughness_texture_sampler, anisotropy_texture, anisotropy_texture_sampler};
-import constants::MAX_DIRECTIONAL_LIGHTS;
-import package::core::light::{calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
-import package::bindings::light::{ambient_light, directional_lights, get_cluster_item_count, get_cluster_item};
+import package::core::light::{calculate_brightness, attenuate_punctual_light, attenuate_spot_light, AMBIENT_LIGHT_KIND, DIRECTIONAL_LIGHT_KIND};
+import package::bindings::light::{lights, get_light_kind, get_ambient_light, get_directional_light, get_cluster_item_count, get_cluster_item};
 @if(CLUSTERED_LIGHTING) import package::bindings::light::{get_cluster_index, get_cluster_item_range, get_cluster_item_index};
 @if(SHADOWS || CLUSTERED_LIGHTING) import package::bindings::view::camera;
 @if(SHADOWS) import package::bindings::shadow::{shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
@@ -361,19 +360,27 @@ fn main_color(p: PBRProperties, position: vec3f, camera_direction: vec3f) -> vec
   @if(UNLIT) { return vec4f(p.albedo, p.opacity); }
   let n = normalize(p.normal);
   let v = normalize(camera_direction);
-  let directional_count = min(directional_lights.count, i32(MAX_DIRECTIONAL_LIGHTS));
   var direct = vec3f(0.0);
-  for (var i = 0; i < directional_count; i += 1) {
-    let light = directional_lights.lights[u32(i)];
-    let l = -light.direction;
-    let input = calculate_input(n, v, l, p.anisotropy_tangent, p.anisotropy_bitangent);
-    var irradiance = light.color.rgb * light.illuminance;
-    @if(SHADOWS) {
-      if (light.shadow_index != -1) {
-        irradiance *= shadow_contribution_cascaded(camera, light.shadow_index, light.shadow_cascade_count, position, input.ndotl);
+  var ambient_irradiance = vec3f(0.0);
+  for (var i = 0; i < lights.count; i += 1) {
+    let light = lights.values[u32(i)];
+    let light_kind = get_light_kind(light);
+    if (light_kind == AMBIENT_LIGHT_KIND) {
+      let ambient_light = get_ambient_light(light);
+      ambient_irradiance += ambient_light.color.rgb * ambient_light.intensity;
+    } else if (light_kind == DIRECTIONAL_LIGHT_KIND) {
+      let directional_light = get_directional_light(light);
+      let direction = directional_light.direction;
+      let l = -direction;
+      let input = calculate_input(n, v, l, p.anisotropy_tangent, p.anisotropy_bitangent);
+      var irradiance = directional_light.color.rgb * directional_light.illuminance;
+      @if(SHADOWS) {
+        if (directional_light.shadow_index != -1) {
+          irradiance *= shadow_contribution_cascaded(camera, directional_light.shadow_index, directional_light.shadow_cascade_count, position, input.ndotl);
+        }
       }
+      direct += direct_brdf(p, input, v, l) * irradiance;
     }
-    direct += direct_brdf(p, input, v, l) * irradiance;
   }
   @if(CLUSTERED_LIGHTING) {
     let cluster_index = get_cluster_index(camera, position);
@@ -432,7 +439,7 @@ fn main_color(p: PBRProperties, position: vec3f, camera_direction: vec3f) -> vec
     }
   }
   let diffuse_ibl = textureSample(diffuse_environment, diffuse_environment_sampler, n).rgb;
-  var ambient = p.albedo * ambient_light.color.rgb * ambient_light.intensity;
+  var ambient = p.albedo * ambient_irradiance;
   ambient += diffuse_ibl * p.albedo * (1.0 - p.metallic);
   ambient *= p.ambient_occlusion;
   let f0 = mix(vec3f(0.04), p.albedo, p.metallic);

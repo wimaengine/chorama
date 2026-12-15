@@ -4,8 +4,7 @@ import { ViewUniformBuffer } from "../../../renderer/resources/index.js"
 import { EnvironmentMap } from "../../meshmaterial/resources/index.js"
 import { ShadowCasterUniformBuffer, ShadowMap, ShadowViewBindings } from "../../shadow/resources/index.js"
 import {
-  AmbientLightUniformBuffer,
-  DirectionalLightUniformBuffer,
+  LightUniformBuffer,
   ClusterItemsBuffer,
   ClusterHeadersUniformBuffer,
   ClusterItemIndicesUniformBuffer
@@ -44,8 +43,7 @@ export class PrepareCameraViewBindGroupsNode {
  */
 function populateCameraViewBindGroup(viewBindGroup, renderer, camera) {
   const viewUniformBuffer = renderer.getResource(ViewUniformBuffer)
-  const ambientLightUniformBuffer = renderer.getResource(AmbientLightUniformBuffer)
-  const directionalLightUniformBuffer = renderer.getResource(DirectionalLightUniformBuffer)
+  const lightUniformBuffer = renderer.getResource(LightUniformBuffer)
   const clusterItemsBuffer = renderer.getResource(ClusterItemsBuffer)
   const clusterHeadersUniformBuffer = renderer.getResource(ClusterHeadersUniformBuffer)
   const clusterItemIndicesUniformBuffer = renderer.getResource(ClusterItemIndicesUniformBuffer)
@@ -58,12 +56,8 @@ function populateCameraViewBindGroup(viewBindGroup, renderer, camera) {
   assert(viewUniformBuffer, "ViewUniformBuffer resource missing")
   viewBindGroup.setOrReplace(ViewBindings.camera, viewUniformBuffer.buffer)
 
-  if (ambientLightUniformBuffer) {
-    viewBindGroup.setOrReplace(LightViewBindings.ambientLight, ambientLightUniformBuffer.buffer)
-  }
-
-  if (directionalLightUniformBuffer) {
-    viewBindGroup.setOrReplace(LightViewBindings.directionalLights, directionalLightUniformBuffer.getOrSet(camera))
+  if (lightUniformBuffer) {
+    viewBindGroup.setOrReplace(LightViewBindings.lights, lightUniformBuffer.getOrSet(camera))
   }
 
   if (clusterItemsBuffer) {

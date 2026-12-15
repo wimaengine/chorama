@@ -1,7 +1,6 @@
 import package::bindings::material::{mainTexture, mainTexture_sampler};
-import constants::MAX_DIRECTIONAL_LIGHTS;
-import package::core::light::{calculate_brightness, attenuate_punctual_light, attenuate_spot_light};
-import package::bindings::light::{ambient_light, directional_lights, get_cluster_item_count, get_cluster_item};
+import package::core::light::{calculate_brightness, attenuate_punctual_light, attenuate_spot_light, AMBIENT_LIGHT_KIND, DIRECTIONAL_LIGHT_KIND};
+import package::bindings::light::{lights, get_light_kind, get_ambient_light, get_directional_light, get_cluster_item_count, get_cluster_item};
 @if(CLUSTERED_LIGHTING) import package::bindings::light::{get_cluster_index, get_cluster_item_range, get_cluster_item_index};
 @if(SHADOWS || CLUSTERED_LIGHTING) import package::bindings::view::camera;
 @if(SHADOWS) import package::bindings::shadow::{shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
@@ -48,23 +47,31 @@ fn main(
   var normal = calculate_geometric_normal(v_position);
   @if(VERTEX_NORMALS) { normal = normalize(v_normal); }
   let view_direction = normalize(cam_direction);
-  let directional_count = min(directional_lights.count, i32(MAX_DIRECTIONAL_LIGHTS));
   var total_exitance = vec3f(0.0);
+  var ambient_irradiance = vec3f(0.0);
 
-  for (var i = 0; i < directional_count; i += 1) {
-    let light = directional_lights.lights[u32(i)];
-    let diffuse_brightness = calculate_brightness(normal, -light.direction);
-    var irradiance = light.color.rgb * light.illuminance;
-    @if(SHADOWS) {
-      if (light.shadow_index != -1) {
-        irradiance *= shadow_contribution_cascaded(camera, light.shadow_index, light.shadow_cascade_count, v_position, diffuse_brightness);
+  for (var i = 0; i < lights.count; i += 1) {
+    let light = lights.values[u32(i)];
+    let light_kind = get_light_kind(light);
+    if (light_kind == AMBIENT_LIGHT_KIND) {
+      let ambient_light = get_ambient_light(light);
+      ambient_irradiance += ambient_light.color.rgb * ambient_light.intensity;
+    } else if (light_kind == DIRECTIONAL_LIGHT_KIND) {
+      let directional_light = get_directional_light(light);
+      let direction = directional_light.direction;
+      let diffuse_brightness = calculate_brightness(normal, -direction);
+      var irradiance = directional_light.color.rgb * directional_light.illuminance;
+      @if(SHADOWS) {
+        if (directional_light.shadow_index != -1) {
+          irradiance *= shadow_contribution_cascaded(camera, directional_light.shadow_index, directional_light.shadow_cascade_count, v_position, diffuse_brightness);
+        }
       }
+      let reflection_direction = reflect(direction, normal);
+      let specular_brightness = calculate_brightness(reflection_direction, view_direction);
+      let diffuse = base_color * irradiance * diffuse_brightness;
+      let specular = pow(specular_brightness, material.specularShininess) * irradiance * material.specularStrength;
+      total_exitance += diffuse + specular;
     }
-    let reflection_direction = reflect(light.direction, normal);
-    let specular_brightness = calculate_brightness(reflection_direction, view_direction);
-    let diffuse = base_color * irradiance * diffuse_brightness;
-    let specular = pow(specular_brightness, material.specularShininess) * irradiance * material.specularStrength;
-    total_exitance += diffuse + specular;
   }
   @if(CLUSTERED_LIGHTING) {
     let cluster_index = get_cluster_index(camera, v_position);
@@ -131,6 +138,6 @@ fn main(
     }
   }
 
-  let ambient = base_color * ambient_light.color.rgb * ambient_light.intensity;
+  let ambient = base_color * ambient_irradiance;
   return vec4f(ambient + total_exitance, output_opacity);
 }

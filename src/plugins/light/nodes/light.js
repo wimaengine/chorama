@@ -8,8 +8,8 @@ import {
   SpotLight
 } from "../../../objects/index.js"
 import {
-  AmbientLightUniformBuffer,
-  DirectionalLightUniformBuffer,
+  LightUniformBuffer,
+  LightKind,
   ClusterItemsBuffer,
   ClusterHeadersUniformBuffer,
   ClusterItemIndicesUniformBuffer
@@ -17,7 +17,7 @@ import {
 import { ShadowMap } from "../../shadow/index.js"
 import { BoundingBox3D } from "maumbo"
 import { View, Views } from "../../../renderer/index.js"
-import { Affine3, clamp, snapUp, Vector3 } from "../../../math/index.js"
+import { Affine3, clamp, Vector3 } from "../../../math/index.js"
 import { assert } from "../../../utils/index.js"
 
 export class LightNode {
@@ -25,37 +25,31 @@ export class LightNode {
    * @param {import("../../../renderer/graph/index.js").RenderGraphContext} context
    */
   execute(context) {
-    const { objects, renderer, renderDevice } = context
-    const uniformBufferOffsetAlignment = renderDevice.limits.minUniformBufferOffsetAlignment
+    const { objects, renderer } = context
     const shadowMap = renderer.getResource(ShadowMap)
     const views = renderer.getResource(Views)
-    const ambientLightUniformBuffer = renderer.getResource(AmbientLightUniformBuffer)
-    const directionalLightUniformBuffer = renderer.getResource(DirectionalLightUniformBuffer)
+    const lightUniformBuffer = renderer.getResource(LightUniformBuffer)
     const clusterItemsBuffer = renderer.getResource(ClusterItemsBuffer)
     const clusterHeadersUniformBuffer = renderer.getResource(ClusterHeadersUniformBuffer)
     const clusterItemIndicesUniformBuffer = renderer.getResource(ClusterItemIndicesUniformBuffer)
 
     assert(views, "Views resource missing")
-    assert(ambientLightUniformBuffer, "AmbientLightUniformBuffer resource missing")
-    assert(directionalLightUniformBuffer, "DirectionalLightUniformBuffer resource missing")
+    assert(lightUniformBuffer, "LightUniformBuffer resource missing")
     assert(clusterItemsBuffer, "ClusterItemsBuffer resource missing")
     assert(clusterHeadersUniformBuffer, "ClusterHeadersUniformBuffer resource missing")
     assert(clusterItemIndicesUniformBuffer, "ClusterItemIndicesUniformBuffer resource missing")
 
-    const ambientStride = snapUp(AmbientLightUniformBuffer.BlockSize, uniformBufferOffsetAlignment)
     const viewItems = views.items()
-    const ambientData = new ArrayBuffer(Math.max(1, viewItems.length) * ambientStride)
 
-    for (let viewIndex = 0; viewIndex < viewItems.length; viewIndex++) {
-      const view = /**@type {View}*/(viewItems[viewIndex])
+    for (const viewItem of viewItems) {
+      const view = /**@type {View}*/(viewItem)
       if (!(view.object instanceof Camera)) {
         continue
       }
 
       const camera = view.object
-      const ambientView = new DataView(ambientData, viewIndex * ambientStride, AmbientLightUniformBuffer.BlockSize)
-      const directionalLightData = new ArrayBuffer(directionalLightUniformBuffer.blockSize)
-      const directionalLightView = new DataView(directionalLightData)
+      const lightData = new ArrayBuffer(lightUniformBuffer.blockSize)
+      const lightHeader = new DataView(lightData, 0, LightUniformBuffer.HeaderSize)
       const useClusters = (view.pipelineKeyBits & CameraViewPipelineKey.ForwardPlus) !== 0n
       const maxClusterItems = clusterItemsBuffer.maxItems
       let clusterItemCapacity = 0
@@ -80,7 +74,7 @@ export class LightNode {
       const clusterItemValues = new Float32Array(clusterItemData)
       const clusterItemLists = Array.from({ length: useClusters ? clusterGrid.count : 1 }, () => /** @type {number[]} */ ([]))
       let clusterItemCount = 0
-      let directionalCount = 0
+      let lightCount = 0
 
       for (let j = 0; j < objects.length; j++) {
         const root = /** @type {Object3D} */ (objects[j])
@@ -90,17 +84,27 @@ export class LightNode {
             return true
           }
 
-          if (object instanceof AmbientLight) {
-            object.getData(ambientView)
-          } else if (object instanceof DirectionalLight && directionalCount < directionalLightUniformBuffer.maxLights) {
-            const offset = 4 * Int32Array.BYTES_PER_ELEMENT + directionalCount * DirectionalLight.BlockSize
-            const data = new DataView(directionalLightData, offset, DirectionalLight.BlockSize)
+          if (object instanceof AmbientLight && lightCount < lightUniformBuffer.maxLights) {
+            const offset = LightUniformBuffer.HeaderSize + lightCount * LightUniformBuffer.RecordSize
+            const data = new DataView(lightData, offset, LightUniformBuffer.RecordSize)
+            data.setInt32(0, LightKind.Ambient, true)
+            object.getData(new DataView(lightData, offset + LightUniformBuffer.HeaderSize, LightUniformBuffer.PayloadSize))
+            lightCount++
+          } else if (object instanceof DirectionalLight && lightCount < lightUniformBuffer.maxLights) {
+            const offset = LightUniformBuffer.HeaderSize + lightCount * LightUniformBuffer.RecordSize
+            const data = new DataView(lightData, offset, LightUniformBuffer.RecordSize)
             const shadow = shadowMap?.inner.get(object)
 
-            object.pack(data)
-            data.setInt32(8 * Int32Array.BYTES_PER_ELEMENT, shadow?.enabled ? shadow.spaceIndex : -1, true)
-            data.setInt32(9 * Int32Array.BYTES_PER_ELEMENT, shadow?.enabled ? shadow.spaceCount : 0, true)
-            directionalCount++
+            data.setInt32(0, LightKind.Directional, true)
+            const directionalData = new DataView(
+              lightData,
+              offset + LightUniformBuffer.HeaderSize,
+              LightUniformBuffer.PayloadSize
+            )
+            object.pack(directionalData)
+            directionalData.setInt32(8 * Int32Array.BYTES_PER_ELEMENT, shadow?.enabled ? shadow.spaceIndex : -1, true)
+            directionalData.setInt32(9 * Int32Array.BYTES_PER_ELEMENT, shadow?.enabled ? shadow.spaceCount : 0, true)
+            lightCount++
           } else if (object instanceof SpotLight && clusterItemCount < maxClusterItems) {
             const shadow = shadowMap?.inner.get(object)
             const offset = ClusterItemsBuffer.FloatsPerTexel + clusterItemCount * ClusterItemsBuffer.FloatsPerItem
@@ -165,7 +169,7 @@ export class LightNode {
         })
       }
 
-      directionalLightView.setInt32(0, directionalCount, true)
+      lightHeader.setInt32(0, lightCount, true)
       clusterItemValues[0] = clusterItemCount
 
       const clusterHeaderData = new ArrayBuffer(clusterHeadersUniformBuffer.blockSize)
@@ -190,7 +194,7 @@ export class LightNode {
         }
       }
 
-      directionalLightUniformBuffer.setData(camera, directionalLightData)
+      lightUniformBuffer.setData(camera, lightData)
       clusterItemsBuffer.setData(
         camera,
         clusterItemData,
@@ -201,7 +205,6 @@ export class LightNode {
       clusterItemIndicesUniformBuffer.setData(camera, clusterItemIndexData)
     }
 
-    ambientLightUniformBuffer.setData(ambientData)
   }
 }
 

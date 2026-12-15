@@ -1,11 +1,29 @@
-import constants::{MAX_DIRECTIONAL_LIGHTS, MAX_CLUSTER_RANGE_VECTORS, MAX_CLUSTER_ITEM_INDEX_VECTORS};
+import constants::{MAX_LIGHTS, MAX_CLUSTER_RANGE_VECTORS, MAX_CLUSTER_ITEM_INDEX_VECTORS};
 import package::core::camera::Camera;
-import package::core::light::{AmbientLight, DirectionalLight, ClusterItem};
+import package::core::light::{AmbientLight, DirectionalLight, Light, ClusterItem};
 import package::core::math::{map_to_index_2d, map_from_index_3d};
 
-struct DirectionalLights {
+struct Lights {
   count: i32,
-  lights: array<DirectionalLight, MAX_DIRECTIONAL_LIGHTS>,
+  values: array<Light, MAX_LIGHTS>,
+}
+
+fn get_light_kind(light: Light) -> i32 {
+  return light.kind;
+}
+
+fn get_ambient_light(light: Light) -> AmbientLight {
+  return AmbientLight(light.payload[0].x, light.payload[1]);
+}
+
+fn get_directional_light(light: Light) -> DirectionalLight {
+  return DirectionalLight(
+    light.payload[0],
+    light.payload[1].xyz,
+    light.payload[1].w,
+    bitcast<i32>(light.payload[2].x),
+    bitcast<i32>(light.payload[2].y)
+  );
 }
 
 struct ClusterHeaders {
@@ -17,8 +35,7 @@ struct ClusterItemIndices {
   values: array<vec4u, MAX_CLUSTER_ITEM_INDEX_VECTORS>,
 }
 
-@group(0) @binding(7) var<uniform> ambient_light: AmbientLight;
-@group(0) @binding(8) var<uniform> directional_lights: DirectionalLights;
+@group(0) @binding(7) var<uniform> lights: Lights;
 @group(0) @binding(9) var cluster_items_data: texture_2d<f32>;
 @group(0) @binding(10) var<uniform> cluster_headers: ClusterHeaders;
 @group(0) @binding(18) var<uniform> cluster_item_indices: ClusterItemIndices;

@@ -1,3 +1,6 @@
+const AMBIENT_LIGHT_KIND: i32 = 0;
+const DIRECTIONAL_LIGHT_KIND: i32 = 1;
+
 struct AmbientLight {
   intensity: f32,
   color: vec4f,
@@ -9,6 +12,11 @@ struct DirectionalLight {
   illuminance: f32,
   shadow_index: i32,
   shadow_cascade_count: i32,
+}
+
+struct Light {
+  kind: i32,
+  payload: array<vec4f, 3>,
 }
 
 struct ClusterItem {

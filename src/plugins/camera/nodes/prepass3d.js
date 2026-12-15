@@ -5,7 +5,6 @@ import { Camera, CameraPrepasses } from "../../../objects/index.js"
 import { View, ViewBindGroups, Views, MeshInstanceBindGroups } from "../../../renderer/index.js"
 import { assert } from "../../../utils/index.js"
 import { snapUp } from "../../../math/index.js"
-import { AmbientLightUniformBuffer } from "../../light/resources/lightuniformbuffers/index.js"
 import { Attribute } from "../../../mesh/index.js"
 import { PrePassPipeline, PrePassTextures } from "../resources/index.js"
 import { MeshMaterialBindGroups, MorphTargetTextures } from "../../meshmaterial/resources/index.js"
@@ -120,11 +119,10 @@ function renderItems(view, viewIndex, device, renderer, prePassTextures, viewBin
 
   const alignment = device.limits.minUniformBufferOffsetAlignment
   const viewDynamicOffset = viewIndex * snapUp(View.BlockSize, alignment)
-  const ambientDynamicOffset = viewIndex * snapUp(AmbientLightUniformBuffer.BlockSize, alignment)
   const viewBindGroup = viewBindGroupState.createBindGroup(device, caches)
   const pipelineKind = renderNormals ? "normal" : "depth"
 
-  pass.setBindGroup(0, viewBindGroup, [viewDynamicOffset, ambientDynamicOffset])
+  pass.setBindGroup(0, viewBindGroup, [viewDynamicOffset])
 
   for (let i = 0; i < meshItems.length; i++) {
     const item = /** @type {import("../../../renderer/index.js").MeshRenderItem} */ (meshItems[i])
