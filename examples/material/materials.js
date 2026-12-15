@@ -14,7 +14,6 @@ import {
   CuboidMeshBuilder,
   UVSphereMeshBuilder,
   MeshMaterialPlugin,
-  NormalMaterial,
   AmbientLight,
   LightPlugin,
   CanvasTarget,
@@ -55,7 +54,6 @@ const materials = [
   new BasicMaterial({
     mainTexture: texture
   }),
-  new NormalMaterial(),
   new LambertMaterial({
     mainTexture: texture
   }),

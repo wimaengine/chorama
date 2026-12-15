@@ -37,7 +37,6 @@ import {
 - `LambertMaterial`
 - `PhongMaterial`
 - `StandardMaterial`
-- Debug variants (`NormalMaterial`, `DepthMaterial`)
 
 ## Lighting
 
