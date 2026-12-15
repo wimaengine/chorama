@@ -49,7 +49,7 @@ export class LightNode {
 
       const camera = view.object
       const lightData = new ArrayBuffer(lightUniformBuffer.blockSize)
-      const lightHeader = new DataView(lightData, 0, LightUniformBuffer.HeaderSize)
+      const lightDataView = new DataView(lightData)
       const useClusters = (view.pipelineKeyBits & CameraViewPipelineKey.ForwardPlus) !== 0n
       const maxClusterItems = clusterItemsBuffer.maxItems
       let clusterItemCapacity = 0
@@ -71,7 +71,9 @@ export class LightNode {
       const clusterTileSizeNDC = clusterGrid.getClusterTileSizeNDC()
       const clusterItemTextureData = ClusterItemsBuffer.createTextureData(clusterItemCapacity)
       const { data: clusterItemData } = clusterItemTextureData
-      const clusterItemValues = new Float32Array(clusterItemData)
+      const clusterItemDataView = new DataView(clusterItemData)
+      const clusterItemDataOffset = ClusterItemsBuffer.FloatsPerTexel * Float32Array.BYTES_PER_ELEMENT
+      const clusterItemStride = ClusterItemsBuffer.FloatsPerItem * Float32Array.BYTES_PER_ELEMENT
       const clusterItemLists = Array.from({ length: useClusters ? clusterGrid.count : 1 }, () => /** @type {number[]} */ ([]))
       let clusterItemCount = 0
       let lightCount = 0
@@ -85,49 +87,27 @@ export class LightNode {
           }
 
           if (object instanceof AmbientLight && lightCount < lightUniformBuffer.maxLights) {
-            const offset = LightUniformBuffer.HeaderSize + lightCount * LightUniformBuffer.RecordSize
-            const data = new DataView(lightData, offset, LightUniformBuffer.RecordSize)
-            data.setInt32(0, LightKind.Ambient, true)
-            object.getData(new DataView(lightData, offset + LightUniformBuffer.HeaderSize, LightUniformBuffer.PayloadSize))
+            const recordOffset = LightUniformBuffer.HeaderSize + lightCount * LightUniformBuffer.RecordSize
+            const payloadOffset = recordOffset + LightUniformBuffer.HeaderSize
+            lightDataView.setInt32(recordOffset, LightKind.Ambient, true)
+            object.pack(lightDataView, payloadOffset)
             lightCount++
           } else if (object instanceof DirectionalLight && lightCount < lightUniformBuffer.maxLights) {
-            const offset = LightUniformBuffer.HeaderSize + lightCount * LightUniformBuffer.RecordSize
-            const data = new DataView(lightData, offset, LightUniformBuffer.RecordSize)
+            const recordOffset = LightUniformBuffer.HeaderSize + lightCount * LightUniformBuffer.RecordSize
+            const payloadOffset = recordOffset + LightUniformBuffer.HeaderSize
             const shadow = shadowMap?.inner.get(object)
 
-            data.setInt32(0, LightKind.Directional, true)
-            const directionalData = new DataView(
-              lightData,
-              offset + LightUniformBuffer.HeaderSize,
-              LightUniformBuffer.PayloadSize
-            )
-            object.pack(directionalData)
-            directionalData.setInt32(8 * Int32Array.BYTES_PER_ELEMENT, shadow?.enabled ? shadow.spaceIndex : -1, true)
-            directionalData.setInt32(9 * Int32Array.BYTES_PER_ELEMENT, shadow?.enabled ? shadow.spaceCount : 0, true)
+            lightDataView.setInt32(recordOffset, LightKind.Directional, true)
+            object.pack(lightDataView, payloadOffset)
+            lightDataView.setInt32(payloadOffset + 8 * Int32Array.BYTES_PER_ELEMENT, shadow?.enabled ? shadow.spaceIndex : -1, true)
+            lightDataView.setInt32(payloadOffset + 9 * Int32Array.BYTES_PER_ELEMENT, shadow?.enabled ? shadow.spaceCount : 0, true)
             lightCount++
           } else if (object instanceof SpotLight && clusterItemCount < maxClusterItems) {
             const shadow = shadowMap?.inner.get(object)
-            const offset = ClusterItemsBuffer.FloatsPerTexel + clusterItemCount * ClusterItemsBuffer.FloatsPerItem
-            const direction = object.transform.world.transformWithoutTranslation(new Vector3(0, 0, -1))
-            const halfInnerAngle = object.innerAngle / 2
-            const halfOuterAngle = object.outerAngle / 2
-
-            clusterItemValues[offset] = object.color.r
-            clusterItemValues[offset + 1] = object.color.g
-            clusterItemValues[offset + 2] = object.color.b
-            clusterItemValues[offset + 3] = ClusterItemType.Spot
-            clusterItemValues[offset + 4] = object.transform.world.x
-            clusterItemValues[offset + 5] = object.transform.world.y
-            clusterItemValues[offset + 6] = object.transform.world.z
-            clusterItemValues[offset + 7] = object.intensity
-            clusterItemValues[offset + 8] = direction.x
-            clusterItemValues[offset + 9] = direction.y
-            clusterItemValues[offset + 10] = direction.z
-            clusterItemValues[offset + 11] = Math.max(0, object.range)
-            clusterItemValues[offset + 12] = object.decay
-            clusterItemValues[offset + 13] = Math.cos(Math.min(halfInnerAngle, halfOuterAngle))
-            clusterItemValues[offset + 14] = Math.cos(halfOuterAngle)
-            clusterItemValues[offset + 15] = shadow?.enabled ? shadow.spaceIndex : -1
+            const offset = clusterItemDataOffset + clusterItemCount * clusterItemStride
+            clusterItemDataView.setFloat32(offset + 3 * Float32Array.BYTES_PER_ELEMENT, ClusterItemKind.Spot, true)
+            object.pack(clusterItemDataView, offset)
+            clusterItemDataView.setFloat32(offset + 15 * Float32Array.BYTES_PER_ELEMENT, shadow?.enabled ? shadow.spaceIndex : -1, true)
 
             if (useClusters) {
               addItemToClusters(
@@ -138,24 +118,10 @@ export class LightNode {
             clusterItemCount++
           } else if (object instanceof PointLight && clusterItemCount < maxClusterItems) {
             const shadow = shadowMap?.inner.get(object)
-            const offset = ClusterItemsBuffer.FloatsPerTexel + clusterItemCount * ClusterItemsBuffer.FloatsPerItem
-
-            clusterItemValues[offset] = object.color.r
-            clusterItemValues[offset + 1] = object.color.g
-            clusterItemValues[offset + 2] = object.color.b
-            clusterItemValues[offset + 3] = ClusterItemType.Point
-            clusterItemValues[offset + 4] = object.transform.world.x
-            clusterItemValues[offset + 5] = object.transform.world.y
-            clusterItemValues[offset + 6] = object.transform.world.z
-            clusterItemValues[offset + 7] = object.intensity
-            clusterItemValues[offset + 8] = 0
-            clusterItemValues[offset + 9] = 0
-            clusterItemValues[offset + 10] = 0
-            clusterItemValues[offset + 11] = Math.max(0, object.range)
-            clusterItemValues[offset + 12] = object.decay
-            clusterItemValues[offset + 13] = 0
-            clusterItemValues[offset + 14] = 0
-            clusterItemValues[offset + 15] = shadow?.enabled ? shadow.spaceIndex : -1
+            const offset = clusterItemDataOffset + clusterItemCount * clusterItemStride
+            clusterItemDataView.setFloat32(offset + 3 * Float32Array.BYTES_PER_ELEMENT, ClusterItemKind.Point, true)
+            object.pack(clusterItemDataView, offset)
+            clusterItemDataView.setFloat32(offset + 15 * Float32Array.BYTES_PER_ELEMENT, shadow?.enabled ? shadow.spaceIndex : -1, true)
 
             if (useClusters) {
               addItemToClusters(
@@ -169,8 +135,8 @@ export class LightNode {
         })
       }
 
-      lightHeader.setInt32(0, lightCount, true)
-      clusterItemValues[0] = clusterItemCount
+      lightDataView.setInt32(0, lightCount, true)
+      clusterItemDataView.setFloat32(0, clusterItemCount, true)
 
       const clusterHeaderData = new ArrayBuffer(clusterHeadersUniformBuffer.blockSize)
       const clusterHeaderValues = new Uint32Array(clusterHeaderData)
@@ -208,11 +174,11 @@ export class LightNode {
   }
 }
 
-const ClusterItemType = /** @type {const} */ ({
+/** @enum {number} */
+const ClusterItemKind = /** @type {const} */ ({
   Point: 0,
   Spot: 1
 })
-
 
 /**
  * TODO: Backport these cluster bounds and collision helpers to maumbo.

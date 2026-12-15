@@ -15,22 +15,22 @@ export class DirectionalLight extends Object3D {
   shadow
 
   /**
-   * Packs the directional light block into the supplied data view.
+   * Packs directional light data at the given byte offset.
    *
    * @param {DataView} data
+   * @param {number} offset
    */
-  pack(data) {
+  pack(data, offset) {
     const direction = this.transform.world.transformWithoutTranslation(new Vector3(0, 0, -1))
-    const floats = new Float32Array(data.buffer, data.byteOffset, 12)
 
-    floats[0] = this.color.r
-    floats[1] = this.color.g
-    floats[2] = this.color.b
-    floats[3] = this.color.a
-    floats[4] = direction.x
-    floats[5] = direction.y
-    floats[6] = direction.z
-    floats[7] = this.illuminance
+    data.setFloat32(offset, this.color.r, true)
+    data.setFloat32(offset + 4, this.color.g, true)
+    data.setFloat32(offset + 8, this.color.b, true)
+    data.setFloat32(offset + 12, this.color.a, true)
+    data.setFloat32(offset + 16, direction.x, true)
+    data.setFloat32(offset + 20, direction.y, true)
+    data.setFloat32(offset + 24, direction.z, true)
+    data.setFloat32(offset + 28, this.illuminance, true)
   }
 
   /**

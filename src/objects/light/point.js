@@ -1,4 +1,4 @@
-import { Color, Vector3 } from '../../math/index.js'
+import { Color } from '../../math/index.js'
 import { Object3D } from '../object3d.js'
 import { SpotLightShadow } from './shadow/index.js'
 
@@ -31,28 +31,28 @@ export class PointLight extends Object3D {
   shadow
 
   /**
-   * Packs the point light block into the supplied data view.
+   * Packs the point light cluster item at the given byte offset.
    *
    * @param {DataView} data
+   * @param {number} offset
    */
-  pack(data) {
-    const worldPosition = new Vector3(
-      this.transform.world.x,
-      this.transform.world.y,
-      this.transform.world.z
-    )
-    const floats = new Float32Array(data.buffer, data.byteOffset, 12)
+  pack(data, offset) {
+    const position = this.transform.world
 
-    floats[0] = this.color.r
-    floats[1] = this.color.g
-    floats[2] = this.color.b
-    floats[3] = this.color.a
-    floats[4] = worldPosition.x
-    floats[5] = worldPosition.y
-    floats[6] = worldPosition.z
-    floats[7] = this.intensity
-    floats[8] = Math.max(0, this.range)
-    floats[9] = this.decay
+    data.setFloat32(offset, this.color.r, true)
+    data.setFloat32(offset + 4, this.color.g, true)
+    data.setFloat32(offset + 8, this.color.b, true)
+    data.setFloat32(offset + 16, position.x, true)
+    data.setFloat32(offset + 20, position.y, true)
+    data.setFloat32(offset + 24, position.z, true)
+    data.setFloat32(offset + 28, this.intensity, true)
+    data.setFloat32(offset + 32, 0, true)
+    data.setFloat32(offset + 36, 0, true)
+    data.setFloat32(offset + 40, 0, true)
+    data.setFloat32(offset + 44, Math.max(0, this.range), true)
+    data.setFloat32(offset + 48, this.decay, true)
+    data.setFloat32(offset + 52, 0, true)
+    data.setFloat32(offset + 56, 0, true)
   }
 
   /**

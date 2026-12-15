@@ -6,18 +6,17 @@ export class AmbientLight extends Object3D {
   color = new Color(1, 1, 1)
 
   /**
-   * Packs the ambient light block into the supplied data view.
+   * Packs ambient light data at the given byte offset.
    *
    * @param {DataView} data
+   * @param {number} offset
    */
-  getData(data) {
-    const floats = new Float32Array(data.buffer, data.byteOffset, 8)
-
-    floats[0] = this.intensity
-    floats[4] = this.color.r
-    floats[5] = this.color.g
-    floats[6] = this.color.b
-    floats[7] = this.color.a
+  pack(data, offset) {
+    data.setFloat32(offset, this.intensity, true)
+    data.setFloat32(offset + 4 * Float32Array.BYTES_PER_ELEMENT, this.color.r, true)
+    data.setFloat32(offset + 5 * Float32Array.BYTES_PER_ELEMENT, this.color.g, true)
+    data.setFloat32(offset + 6 * Float32Array.BYTES_PER_ELEMENT, this.color.b, true)
+    data.setFloat32(offset + 7 * Float32Array.BYTES_PER_ELEMENT, this.color.a, true)
   }
 
   /**

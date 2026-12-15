@@ -38,33 +38,33 @@ export class SpotLight extends Object3D {
   shadow
 
   /**
-   * Packs the spot light block into the supplied data view.
+   * Packs the spot light cluster item at the given byte offset.
    *
    * @param {DataView} data
+   * @param {number} offset
    */
-  pack(data) {
+  pack(data, offset) {
     const direction = this.transform.world.transformWithoutTranslation(
       new Vector3(0, 0, -1)
     )
     const halfInnerAngle = this.innerAngle / 2
     const halfOuterAngle = this.outerAngle / 2
-    const floats = new Float32Array(data.buffer, data.byteOffset, 16)
+    const position = this.transform.world
 
-    floats[0] = this.color.r
-    floats[1] = this.color.g
-    floats[2] = this.color.b
-    floats[3] = this.color.a
-    floats[4] = this.transform.world.x
-    floats[5] = this.transform.world.y
-    floats[6] = this.transform.world.z
-    floats[8] = direction.x
-    floats[9] = direction.y
-    floats[10] = direction.z
-    floats[11] = this.intensity
-    floats[12] = Math.max(0, this.range)
-    floats[13] = this.decay
-    floats[14] = Math.cos(Math.min(halfInnerAngle, halfOuterAngle))
-    floats[15] = Math.cos(halfOuterAngle)
+    data.setFloat32(offset, this.color.r, true)
+    data.setFloat32(offset + 4, this.color.g, true)
+    data.setFloat32(offset + 8, this.color.b, true)
+    data.setFloat32(offset + 16, position.x, true)
+    data.setFloat32(offset + 20, position.y, true)
+    data.setFloat32(offset + 24, position.z, true)
+    data.setFloat32(offset + 28, this.intensity, true)
+    data.setFloat32(offset + 32, direction.x, true)
+    data.setFloat32(offset + 36, direction.y, true)
+    data.setFloat32(offset + 40, direction.z, true)
+    data.setFloat32(offset + 44, Math.max(0, this.range), true)
+    data.setFloat32(offset + 48, this.decay, true)
+    data.setFloat32(offset + 52, Math.cos(Math.min(halfInnerAngle, halfOuterAngle)), true)
+    data.setFloat32(offset + 56, Math.cos(halfOuterAngle), true)
   }
 
   /**
