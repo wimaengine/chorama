@@ -41,9 +41,11 @@ cameraControls.elevation = 0.2
 
 ambientLight.intensity = 0.65
 directionalLight.illuminance = 2.5
-directionalLight.transform.orientation
-  .rotateX(-Math.PI / 3)
-  .rotateY(Math.PI / 6)
+directionalLight.transform.orientation.copy(
+  directionalLight.transform.orientation
+    .rotateX(-Math.PI / 3)
+    .rotateY(Math.PI / 6)
+)
 
 const loader = new GLTFLoader()
 const model = loader.load({

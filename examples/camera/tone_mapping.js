@@ -82,7 +82,7 @@ const day = textureLoader.load({
 const skyBox = new SkyBox({
   day
 })
-skyBox.transform.orientation.rotateY(Math.PI)
+skyBox.transform.orientation.copy(skyBox.transform.orientation.rotateY(Math.PI))
 
 const model = gltfLoader.load({
   paths: ["/models/gltf/flight_helmet/index.gltf"]
@@ -93,9 +93,11 @@ ambientLight.intensity = 0.18
 
 const directionalLight = new DirectionalLight()
 directionalLight.illuminance = 28
-directionalLight.transform.orientation
-  .rotateX(-Math.PI / 4)
-  .rotateZ(-Math.PI / 4)
+directionalLight.transform.orientation.copy(
+  directionalLight.transform.orientation
+    .rotateX(-Math.PI / 4)
+    .rotateZ(-Math.PI / 4)
+)
 
 const toneMappingOptions = {
   None: "none",

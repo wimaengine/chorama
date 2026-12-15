@@ -58,7 +58,7 @@ const sphere = new MeshMaterial3D(sphereBuilder.build3d(), new BasicMaterial({
   color: new Color(0.2, 0.55, 0.95)
 }))
 
-plane.transform.orientation.rotateX(-Math.PI / 2)
+plane.transform.orientation.copy(plane.transform.orientation.rotateX(-Math.PI / 2))
 plane.transform.position.y = -0.5
 
 box.transform.position.x = -1.6
@@ -86,14 +86,14 @@ const rotation = Quaternion.fromEuler(Math.PI / 1000, Math.PI / 1000, 0)
 camera1.transform.position.x = -4
 camera1.transform.position.y = 3
 camera1.transform.position.z = 6
-camera1.transform.orientation.rotateY(-Math.PI / 6)
-camera1.transform.orientation.rotateX(-Math.PI / 8)
+camera1.transform.orientation.copy(camera1.transform.orientation.rotateY(-Math.PI / 6))
+camera1.transform.orientation.copy(camera1.transform.orientation.rotateX(-Math.PI / 8))
 
 camera2.transform.position.x = 4
 camera2.transform.position.y = 3
 camera2.transform.position.z = 6
-camera2.transform.orientation.rotateY(Math.PI / 6)
-camera2.transform.orientation.rotateX(-Math.PI / 8)
+camera2.transform.orientation.copy(camera2.transform.orientation.rotateY(Math.PI / 6))
+camera2.transform.orientation.copy(camera2.transform.orientation.rotateX(-Math.PI / 8))
 
 camera1.clearColor?.set(0.92, 0.95, 1.0, 1)
 camera2.clearColor?.set(0.92, 0.95, 1.0, 1)

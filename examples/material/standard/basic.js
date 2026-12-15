@@ -42,9 +42,11 @@ const cameraControls = new OrbitCameraControls(camera, canvas)
 const ambientLight = new AmbientLight()
 const directionalLight = new DirectionalLight()
 
-directionalLight.transform.orientation
-  .rotateX(-Math.PI / 4)
-  .rotateZ(-Math.PI / 4)
+directionalLight.transform.orientation.copy(
+  directionalLight.transform.orientation
+    .rotateX(-Math.PI / 4)
+    .rotateZ(-Math.PI / 4)
+)
 directionalLight.illuminance = 10
 ambientLight.intensity = 0.3
 
@@ -76,7 +78,7 @@ const skyBox = new SkyBox({
 
 object1.transform.position.x = -1
 object2.transform.position.x = 1
-skyBox.transform.orientation.rotateY(Math.PI)
+skyBox.transform.orientation.copy(skyBox.transform.orientation.rotateY(Math.PI))
 
 //set up the camera
 cameraControls.distance = 2.5
@@ -91,12 +93,16 @@ addEventListener("resize", updateView)
 requestAnimationFrame(update)
 
 function update() {
-  object1.transform.orientation
-    .rotateX(Math.PI / 1000)
-    .rotateY(Math.PI / 1000)
-  object2.transform.orientation
-    .rotateX(Math.PI / 1000)
-    .rotateY(Math.PI / 1000)
+  object1.transform.orientation.copy(
+    object1.transform.orientation
+      .rotateX(Math.PI / 1000)
+      .rotateY(Math.PI / 1000)
+  )
+  object2.transform.orientation.copy(
+    object2.transform.orientation
+      .rotateX(Math.PI / 1000)
+      .rotateY(Math.PI / 1000)
+  )
   renderer.render([object1, object2, skyBox, ambientLight, directionalLight, camera], renderDevice)
   cameraControls.update()
 

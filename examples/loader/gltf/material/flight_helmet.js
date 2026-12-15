@@ -36,9 +36,11 @@ const renderer = new WebGLRenderer({
 const ambientLight = new AmbientLight()
 const directionalLight = new DirectionalLight()
 
-directionalLight.transform.orientation
-  .rotateX(-Math.PI / 4)
-  .rotateZ(-Math.PI / 4)
+directionalLight.transform.orientation.copy(
+  directionalLight.transform.orientation
+    .rotateX(-Math.PI / 4)
+    .rotateZ(-Math.PI / 4)
+)
 directionalLight.illuminance = 30
 ambientLight.intensity = 0.15
 
@@ -65,7 +67,7 @@ const day = textureLoader.load({
 const skyBox = new SkyBox({
   day
 })
-skyBox.transform.orientation.rotateY(Math.PI)
+skyBox.transform.orientation.copy(skyBox.transform.orientation.rotateY(Math.PI))
 
 // The gltf model
 const model = gltfLoader.load({

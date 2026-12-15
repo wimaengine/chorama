@@ -39,9 +39,11 @@ ambientLight.intensity = 0.2
 
 const directionalLight = new DirectionalLight()
 directionalLight.illuminance = 6
-directionalLight.transform.orientation
-  .rotateX(-Math.PI / 4)
-  .rotateY(Math.PI / 6)
+directionalLight.transform.orientation.copy(
+  directionalLight.transform.orientation
+    .rotateX(-Math.PI / 4)
+    .rotateY(Math.PI / 6)
+)
 
 const textureLoader = new TextureLoader()
 const woodAlbedo = textureLoader.load({ paths: ["/images/normal_mapping/wood_albedo.png"] })
@@ -89,9 +91,7 @@ addEventListener("resize", () => {
 requestAnimationFrame(update)
 
 function update() {
-  box.transform.orientation
-    .rotateX(0.004)
-    .rotateY(0.006)
+  box.transform.orientation.copy(box.transform.orientation.rotateX(0.004).rotateY(0.006))
   cameraControls.update()
   renderer.render([box, ambientLight, directionalLight, camera], renderDevice)
   requestAnimationFrame(update)

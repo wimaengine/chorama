@@ -48,7 +48,7 @@ const model = loader.load({
   paths: ["/models/glb/UnlitTest.glb"]
 })
 model.transform.position.y = 1
-floor.transform.orientation.rotateX(-Math.PI / 2)
+floor.transform.orientation.copy(floor.transform.orientation.rotateX(-Math.PI / 2))
 
 cameraControls.distance = 5
 cameraControls.offset.y = 0.2
@@ -57,9 +57,11 @@ cameraControls.elevation = 0.2
 
 ambientLight.intensity = 0.15
 directionalLight.illuminance = 2
-directionalLight.transform.orientation
-  .rotateX(-Math.PI / 3)
-  .rotateY(Math.PI / 6)
+directionalLight.transform.orientation.copy(
+  directionalLight.transform.orientation
+    .rotateX(-Math.PI / 3)
+    .rotateY(Math.PI / 6)
+)
 
 if (camera.projection instanceof PerspectiveProjection) {
   camera.projection.fov = Math.PI / 180 * 75
@@ -74,7 +76,7 @@ requestAnimationFrame(update)
 function update() {
   stats.begin()
   cameraControls.update()
-  directionalLight.transform.orientation.rotateX(0.005)
+  directionalLight.transform.orientation.copy(directionalLight.transform.orientation.rotateX(0.005))
   renderer.render([floor, model, ambientLight, directionalLight, camera], renderDevice)
   stats.end()
   requestAnimationFrame(update)

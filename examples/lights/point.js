@@ -137,8 +137,8 @@ shadow.filterMode = undefined
 light.add(lightHelper)
 light.transform.position.y = 1
 ambientLight.intensity = 0.15
-skyBox.transform.orientation.rotateY(Math.PI)
-ground.transform.orientation.rotateX(-Math.PI / 2)
+skyBox.transform.orientation.copy(skyBox.transform.orientation.rotateY(Math.PI))
+ground.transform.orientation.copy(ground.transform.orientation.rotateX(-Math.PI / 2))
 
 //set up the camera
 cameraControls.distance = 2

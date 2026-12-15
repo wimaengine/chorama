@@ -64,11 +64,11 @@ meshBuilder.height = 10
 const skyBox = new SkyBox({
   day
 })
-skyBox.transform.orientation.rotateY(Math.PI)
+skyBox.transform.orientation.copy(skyBox.transform.orientation.rotateY(Math.PI))
 const ground = new MeshMaterial3D(meshBuilder.build3d(), material)
 const objects = createObjects()
 
-ground.transform.orientation.rotateX(-Math.PI / 2)
+ground.transform.orientation.copy(ground.transform.orientation.rotateX(-Math.PI / 2))
 
 //set up the camera
 cameraControls.distance = 5

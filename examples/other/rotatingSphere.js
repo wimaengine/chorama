@@ -41,9 +41,11 @@ const texture = textureLoader.load({
 const ambientLight = new AmbientLight()
 const directionalLight = new DirectionalLight()
 
-directionalLight.transform.orientation
-  .rotateX(-Math.PI / 4)
-  .rotateZ(-Math.PI / 4)
+directionalLight.transform.orientation.copy(
+  directionalLight.transform.orientation
+    .rotateX(-Math.PI / 4)
+    .rotateZ(-Math.PI / 4)
+)
 ambientLight.intensity = 0.15
 
 camera.transform.position.z = 2

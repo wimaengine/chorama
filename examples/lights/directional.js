@@ -141,7 +141,7 @@ const objects = createObjects()
 ambientLight.intensity = 0.15
 sun.transform.position.y = 2
 sun.transform.position.z = 0
-sun.transform.orientation.rotateX(- Math.PI / 2)
+sun.transform.orientation.copy(sun.transform.orientation.rotateX(- Math.PI / 2))
 sun.illuminance = 500
 sun.shadow = shadow
 shadow.bias = 0.002
@@ -149,8 +149,8 @@ shadow.filterMode = undefined
 lightHelper.transform.position.z -= 0.5
 sun.add(lightHelper)
 
-skyBox.transform.orientation.rotateY(Math.PI)
-ground.transform.orientation.rotateX(-Math.PI / 2)
+skyBox.transform.orientation.copy(skyBox.transform.orientation.rotateY(Math.PI))
+ground.transform.orientation.copy(ground.transform.orientation.rotateX(-Math.PI / 2))
 
 //set up the camera
 cameraControls.distance = 3

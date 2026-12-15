@@ -37,9 +37,11 @@ const renderer = new WebGLRenderer({
 const ambientLight = new AmbientLight()
 const directionalLight = new DirectionalLight()
 
-directionalLight.transform.orientation
-  .rotateX(-Math.PI / 4)
-  .rotateZ(-Math.PI / 4)
+directionalLight.transform.orientation.copy(
+  directionalLight.transform.orientation
+    .rotateX(-Math.PI / 4)
+    .rotateZ(-Math.PI / 4)
+)
 directionalLight.illuminance = 18
 ambientLight.intensity = 0.18
 
@@ -67,7 +69,7 @@ const day = await textureLoader.asyncLoad({
 const skyBox = new SkyBox({
   day
 })
-skyBox.transform.orientation.rotateY(Math.PI)
+skyBox.transform.orientation.copy(skyBox.transform.orientation.rotateY(Math.PI))
 renderer.setResource(EnvironmentMap.fromTexture(day))
 
 // The glTF model
@@ -88,7 +90,7 @@ requestAnimationFrame(update)
 
 function update() {
   stats.begin()
-  model.transform.orientation.rotateY(Math.PI / 4000)
+  model.transform.orientation.copy(model.transform.orientation.rotateY(Math.PI / 4000))
   renderer.render([model, skyBox, ambientLight, directionalLight, camera], renderDevice)
   cameraControls.update()
   stats.end()

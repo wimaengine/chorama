@@ -166,7 +166,7 @@ const skyBox = new SkyBox({
     type: TextureType.TextureCubeMap,
   }),
 })
-skyBox.transform.orientation.rotateY(Math.PI)
+skyBox.transform.orientation.copy(skyBox.transform.orientation.rotateY(Math.PI))
 
 const shieldMeshBuilder = new UVSphereMeshBuilder()
 shieldMeshBuilder.longitudeSegments = 64
@@ -199,9 +199,11 @@ const ambientLight = new AmbientLight()
 ambientLight.intensity = 0.45
 const directionalLight = new DirectionalLight()
 directionalLight.illuminance = 7
-directionalLight.transform.orientation
-  .rotateX(-Math.PI / 3)
-  .rotateY(Math.PI / 4)
+directionalLight.transform.orientation.copy(
+  directionalLight.transform.orientation
+    .rotateX(-Math.PI / 3)
+    .rotateY(Math.PI / 4)
+)
 
 if (camera.projection instanceof PerspectiveProjection) {
   camera.projection.fov = Math.PI / 180 * 75
@@ -217,12 +219,12 @@ requestAnimationFrame(update)
 function update(time) {
   stats.begin()
   cameraControls.update()
-  shield.transform.orientation.rotateY(0.004)
+  shield.transform.orientation.copy(shield.transform.orientation.rotateY(0.004))
   const orbitAngle = time * 0.0012
   cuboid.transform.position.x = Math.cos(orbitAngle) * cuboidOrbitRadiusX
   cuboid.transform.position.y = cuboidOrbitCenterY + Math.sin(orbitAngle) * cuboidOrbitRadiusY
   cuboid.transform.position.z = Math.sin(orbitAngle) * cuboidOrbitRadiusZ
-  cuboid.transform.orientation.rotateY(0.02)
+  cuboid.transform.orientation.copy(cuboid.transform.orientation.rotateY(0.02))
   renderer.render(
     [sponza, cuboid, shield, skyBox, ambientLight, directionalLight, camera],
     renderDevice,

@@ -66,9 +66,9 @@ const objects = createObjects()
 const skyBox = new SkyBox({
   day
 })
-skyBox.transform.orientation.rotateY(Math.PI)
+skyBox.transform.orientation.copy(skyBox.transform.orientation.rotateY(Math.PI))
 
-ground.transform.orientation.rotateX(-Math.PI / 2)
+ground.transform.orientation.copy(ground.transform.orientation.rotateX(-Math.PI / 2))
 
 //set up the camera
 cameraControls.distance = 5

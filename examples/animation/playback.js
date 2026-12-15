@@ -45,7 +45,11 @@ ambientLight.intensity = 0.7
 
 const directionalLight = new DirectionalLight()
 directionalLight.illuminance = 2
-directionalLight.transform.orientation.rotateX(-Math.PI / 4).rotateY(Math.PI / 6)
+directionalLight.transform.orientation.copy(
+  directionalLight.transform.orientation
+    .rotateX(-Math.PI / 4)
+    .rotateY(Math.PI / 6)
+)
 
 const sphereMesh = new UVSphereMeshBuilder().build3d()
 const ball = new MeshMaterial3D(sphereMesh, new LambertMaterial({

@@ -40,9 +40,11 @@ const renderer = new WebGLRenderer({
 const ambientLight = new AmbientLight()
 const directionalLight = new DirectionalLight()
 
-directionalLight.transform.orientation
-  .rotateX(-Math.PI / 4)
-  .rotateZ(-Math.PI / 4)
+directionalLight.transform.orientation.copy(
+  directionalLight.transform.orientation
+    .rotateX(-Math.PI / 4)
+    .rotateZ(-Math.PI / 4)
+)
 directionalLight.illuminance = 10
 ambientLight.intensity = 0.1
 
@@ -68,14 +70,14 @@ const day = await textureLoader.asyncLoad({
 const skyBox = new SkyBox({
   day
 })
-skyBox.transform.orientation.rotateY(Math.PI)
+skyBox.transform.orientation.copy(skyBox.transform.orientation.rotateY(Math.PI))
 renderer.setResource(EnvironmentMap.fromTexture(day))
 
 const model = gltfLoader.load({
   paths: ["/models/glb/teapot.glb"]
 })
 
-model.transform.orientation.rotateY(-Math.PI / 8)
+model.transform.orientation.copy(model.transform.orientation.rotateY(-Math.PI / 8))
 
 cameraControls.distance = 2.4
 cameraControls.offset.y = 0.1
@@ -95,7 +97,7 @@ requestAnimationFrame(update)
 function update() {
   stats.begin()
   syncMaterials()
-  model.transform.orientation.rotateY(Math.PI / 4000)
+  model.transform.orientation.copy(model.transform.orientation.rotateY(Math.PI / 4000))
   renderer.render([model, skyBox, ambientLight, directionalLight, camera], renderDevice)
   cameraControls.update()
   stats.end()

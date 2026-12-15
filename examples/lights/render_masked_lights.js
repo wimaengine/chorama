@@ -61,7 +61,7 @@ const groundBuilder = new PlaneMeshBuilder()
 groundBuilder.width = 10
 groundBuilder.height = 10
 const ground = new MeshMaterial3D(groundBuilder.build3d(), material)
-ground.transform.orientation.rotateX(-Math.PI / 2)
+ground.transform.orientation.copy(ground.transform.orientation.rotateX(-Math.PI / 2))
 ground.renderMask.clear().on(LEFT_VIEW).on(RIGHT_VIEW)
 
 const sphereBuilder = new UVSphereMeshBuilder()
@@ -148,22 +148,38 @@ stats.dom.style.left = "0"
 // Each view gets two directional lights with different directions.
 const leftDirectionalLight1 = new DirectionalLight()
 leftDirectionalLight1.illuminance = 0.5
-leftDirectionalLight1.transform.orientation.rotateX(-Math.PI / 3).rotateY(-Math.PI / 4)
+leftDirectionalLight1.transform.orientation.copy(
+  leftDirectionalLight1.transform.orientation
+    .rotateX(-Math.PI / 3)
+    .rotateY(-Math.PI / 4)
+)
 leftDirectionalLight1.renderMask.clear().on(LEFT_VIEW)
 
 const leftDirectionalLight2 = new DirectionalLight()
 leftDirectionalLight2.illuminance = 0.35
-leftDirectionalLight2.transform.orientation.rotateX(-Math.PI / 5).rotateY(Math.PI / 3)
+leftDirectionalLight2.transform.orientation.copy(
+  leftDirectionalLight2.transform.orientation
+    .rotateX(-Math.PI / 5)
+    .rotateY(Math.PI / 3)
+)
 leftDirectionalLight2.renderMask.clear().on(LEFT_VIEW)
 
 const rightDirectionalLight1 = new DirectionalLight()
 rightDirectionalLight1.illuminance = 0.5
-rightDirectionalLight1.transform.orientation.rotateX(-Math.PI / 3).rotateY(Math.PI / 2)
+rightDirectionalLight1.transform.orientation.copy(
+  rightDirectionalLight1.transform.orientation
+    .rotateX(-Math.PI / 3)
+    .rotateY(Math.PI / 2)
+)
 rightDirectionalLight1.renderMask.clear().on(RIGHT_VIEW)
 
 const rightDirectionalLight2 = new DirectionalLight()
 rightDirectionalLight2.illuminance = 0.35
-rightDirectionalLight2.transform.orientation.rotateX(-Math.PI / 5).rotateY(-Math.PI / 2)
+rightDirectionalLight2.transform.orientation.copy(
+  rightDirectionalLight2.transform.orientation
+    .rotateX(-Math.PI / 5)
+    .rotateY(-Math.PI / 2)
+)
 rightDirectionalLight2.renderMask.clear().on(RIGHT_VIEW)
 
 document.body.append(canvas)

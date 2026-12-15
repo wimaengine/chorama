@@ -63,9 +63,11 @@ ambientLight.intensity = 0.35
 
 const directionalLight = new DirectionalLight()
 directionalLight.illuminance = 8
-directionalLight.transform.orientation
-  .rotateX(-Math.PI / 3)
-  .rotateY(Math.PI / 4)
+directionalLight.transform.orientation.copy(
+  directionalLight.transform.orientation
+    .rotateX(-Math.PI / 3)
+    .rotateY(Math.PI / 4)
+)
 
 document.body.append(canvas)
 updateView()

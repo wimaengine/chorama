@@ -95,9 +95,11 @@ cameraControls.azimuth = -0.25
 cameraControls.elevation = 0.15
 ambientLight.intensity = 0.1
 directionalLight.illuminance = 2
-directionalLight.transform.orientation
-  .rotateX(-Math.PI / 3)
-  .rotateY(Math.PI / 6)
+directionalLight.transform.orientation.copy(
+  directionalLight.transform.orientation
+    .rotateX(-Math.PI / 3)
+    .rotateY(Math.PI / 6)
+)
 
 if (camera.projection instanceof PerspectiveProjection) {
   camera.projection.fov = Math.PI / 180 * 50

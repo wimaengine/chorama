@@ -139,14 +139,14 @@ const lightHelper = new MeshMaterial3D(lightMeshBuilder.build3d(), new BasicMate
 }))
 
 ambientLight.intensity = 0.15
-skyBox.transform.orientation.rotateY(Math.PI)
+skyBox.transform.orientation.copy(skyBox.transform.orientation.rotateY(Math.PI))
 light.intensity = 100
 light.add(lightHelper)
 light.transform.position.y = 1
 light.range = 10
 light.shadow = shadow
 shadow.filterMode = undefined
-ground.transform.orientation.rotateX(-Math.PI / 2)
+ground.transform.orientation.copy(ground.transform.orientation.rotateX(-Math.PI / 2))
 
 //set up the camera
 cameraControls.distance = 2

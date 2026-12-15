@@ -45,9 +45,11 @@ cameraControls.elevation = 0.25
 
 ambientLight.intensity = 0.9
 directionalLight.illuminance = 1.25
-directionalLight.transform.orientation
-  .rotateX(-Math.PI / 3)
-  .rotateY(Math.PI / 6)
+directionalLight.transform.orientation.copy(
+  directionalLight.transform.orientation
+    .rotateX(-Math.PI / 3)
+    .rotateY(Math.PI / 6)
+)
 
 const spin = Quaternion.fromEuler(0, Math.PI / 1800, 0)
 

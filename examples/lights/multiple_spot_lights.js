@@ -97,11 +97,11 @@ const objects = createObjects()
 ambientLight.intensity = 0.15
 sun.transform.position.y = 2
 sun.transform.position.z = 0
-sun.transform.orientation.rotateX(- Math.PI / 2)
+sun.transform.orientation.copy(sun.transform.orientation.rotateX(- Math.PI / 2))
 sun.illuminance = 0.01
 
-skyBox.transform.orientation.rotateY(Math.PI)
-ground.transform.orientation.rotateX(-Math.PI / 2)
+skyBox.transform.orientation.copy(skyBox.transform.orientation.rotateY(Math.PI))
+ground.transform.orientation.copy(ground.transform.orientation.rotateX(-Math.PI / 2))
 
 //set up the camera
 cameraControls.distance = 3
@@ -180,7 +180,7 @@ function createLights() {
 function update() {
   stats.begin()
   cameraControls.update()
-  lights.transform.orientation.rotateY(0.01)
+  lights.transform.orientation.copy(lights.transform.orientation.rotateY(0.01))
   renderer.render([ground, ...objects, sun, lights, ambientLight, skyBox, camera], renderDevice)
   stats.end()
   requestAnimationFrame(update)
