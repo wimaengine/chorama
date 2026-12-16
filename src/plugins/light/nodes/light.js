@@ -14,6 +14,7 @@ import {
   ClusterHeadersUniformBuffer,
   ClusterItemIndicesBuffer
 } from "../resources/lightuniformbuffers/index.js"
+import { ClusterGrid } from "../resources/clustergrid.js"
 import { ShadowMap } from "../../shadow/index.js"
 import { BoundingBox3D } from "maumbo"
 import { View, Views } from "../../../renderer/index.js"
@@ -32,12 +33,14 @@ export class LightNode {
     const clusterItemsBuffer = renderer.getResource(ClusterItemsBuffer)
     const clusterHeadersUniformBuffer = renderer.getResource(ClusterHeadersUniformBuffer)
     const clusterItemIndicesBuffer = renderer.getResource(ClusterItemIndicesBuffer)
+    const clusterGrid = renderer.getResource(ClusterGrid)
 
     assert(views, "Views resource missing")
     assert(lightUniformBuffer, "LightUniformBuffer resource missing")
     assert(clusterItemsBuffer, "ClusterItemsBuffer resource missing")
     assert(clusterHeadersUniformBuffer, "ClusterHeadersUniformBuffer resource missing")
     assert(clusterItemIndicesBuffer, "ClusterItemIndicesBuffer resource missing")
+    assert(clusterGrid, "ClusterGrid resource missing")
 
     const viewItems = views.items()
 
@@ -67,7 +70,6 @@ export class LightNode {
         })
       }
 
-      const clusterGrid = clusterHeadersUniformBuffer.grid
       const clusterTileSizeNDC = clusterGrid.getClusterTileSizeNDC()
       const clusterCount = useClusters ? clusterGrid.count : 1
       const clusterItemTextureData = ClusterItemsBuffer.createTextureData(clusterItemCapacity)
@@ -139,37 +141,6 @@ export class LightNode {
       lightDataView.setInt32(0, lightCount, true)
       clusterItemDataView.setFloat32(0, clusterItemCount, true)
 
-      const clusterHeaderData = new ArrayBuffer(clusterHeadersUniformBuffer.blockSize)
-      const clusterHeaderValues = new Uint32Array(clusterHeaderData)
-      clusterHeaderValues[0] = clusterCount
-      clusterHeaderValues[1] = clusterGrid.size.x
-      clusterHeaderValues[2] = clusterGrid.size.y
-      clusterHeaderValues[3] = clusterGrid.size.z
-      const clusterRangeValues = new Uint32Array(clusterHeaderData, ClusterHeadersUniformBuffer.HeaderBytes)
-      let clusterItemIndexCount = 0
-      for (let clusterIndex = 0; clusterIndex < clusterCount; clusterIndex++) {
-        clusterItemIndexCount += /** @type {number[]} */ (clusterItemLists[clusterIndex]).length
-      }
-      const clusterItemIndexTextureSize = ClusterItemIndicesBuffer.getTextureSize(clusterItemIndexCount)
-      const clusterItemIndexData = new ArrayBuffer(
-        clusterItemIndexTextureSize.width *
-        clusterItemIndexTextureSize.height *
-        Uint32Array.BYTES_PER_ELEMENT
-      )
-      const clusterItemIndices = new Uint32Array(clusterItemIndexData)
-      let clusterIndexOffset = 0
-
-      for (let clusterIndex = 0; clusterIndex < clusterCount; clusterIndex++) {
-        const itemList = /** @type {number[]} */ (clusterItemLists[clusterIndex])
-        const pairOffset = Math.floor(clusterIndex / 2) * 4 + (clusterIndex % 2) * 2
-        clusterRangeValues[pairOffset] = clusterIndexOffset
-        clusterRangeValues[pairOffset + 1] = itemList.length
-
-        for (let i = 0; i < itemList.length; i++) {
-          clusterItemIndices[clusterIndexOffset++] = /** @type {number} */ (itemList[i])
-        }
-      }
-
       lightUniformBuffer.setData(camera, lightData)
       clusterItemsBuffer.setData(
         camera,
@@ -177,13 +148,50 @@ export class LightNode {
         clusterItemTextureData.width,
         clusterItemTextureData.height
       )
-      clusterHeadersUniformBuffer.setData(camera, clusterHeaderData)
-      clusterItemIndicesBuffer.setData(
-        camera,
-        clusterItemIndexData,
-        clusterItemIndexTextureSize.width,
-        clusterItemIndexTextureSize.height
-      )
+
+      // Forward shading reads every packed cluster item directly and does not
+      // use cluster headers or indices. Keep the last valid clustered data in
+      // place so switching modes does not resize and recreate the index texture.
+      if (useClusters) {
+        const clusterHeaderData = new ArrayBuffer(clusterHeadersUniformBuffer.blockSize)
+        const clusterHeaderValues = new Uint32Array(clusterHeaderData)
+        clusterHeaderValues[0] = clusterCount
+        clusterHeaderValues[1] = clusterGrid.size.x
+        clusterHeaderValues[2] = clusterGrid.size.y
+        clusterHeaderValues[3] = clusterGrid.size.z
+        const clusterRangeValues = new Uint32Array(clusterHeaderData, ClusterHeadersUniformBuffer.HeaderBytes)
+        let clusterItemIndexCount = 0
+        for (let clusterIndex = 0; clusterIndex < clusterCount; clusterIndex++) {
+          clusterItemIndexCount += /** @type {number[]} */ (clusterItemLists[clusterIndex]).length
+        }
+        const clusterItemIndexTextureSize = ClusterItemIndicesBuffer.getTextureSize(clusterItemIndexCount)
+        const clusterItemIndexData = new ArrayBuffer(
+          clusterItemIndexTextureSize.width *
+          clusterItemIndexTextureSize.height *
+          Uint32Array.BYTES_PER_ELEMENT
+        )
+        const clusterItemIndices = new Uint32Array(clusterItemIndexData)
+        let clusterIndexOffset = 0
+        
+        for (let clusterIndex = 0; clusterIndex < clusterCount; clusterIndex++) {
+          const itemList = /** @type {number[]} */ (clusterItemLists[clusterIndex])
+          const pairOffset = Math.floor(clusterIndex / 2) * 4 + (clusterIndex % 2) * 2
+          clusterRangeValues[pairOffset] = clusterIndexOffset
+          clusterRangeValues[pairOffset + 1] = itemList.length
+
+          for (let i = 0; i < itemList.length; i++) {
+            clusterItemIndices[clusterIndexOffset++] = /** @type {number} */ (itemList[i])
+          }
+        }
+
+        clusterHeadersUniformBuffer.setData(camera, clusterHeaderData)
+        clusterItemIndicesBuffer.setData(
+          camera,
+          clusterItemIndexData,
+          clusterItemIndexTextureSize.width,
+          clusterItemIndexTextureSize.height
+        )
+      }
     }
 
   }
