@@ -53,6 +53,29 @@ export function getMipLevelSize(type, width, height, depth = 1, mipmapLevel = 0)
 }
 
 /**
+ * Sets safe filtering for formats that cannot use linear filtering.
+ * Integer formats are never filterable, and 32-bit float formats require the
+ * optional float32 filtering support, so keep them nearest-filtered by default.
+ * @param {WebGL2RenderingContext} context
+ * @param {number} target
+ * @param {WebGLTextureFormat} format
+ */
+function configureTextureFiltering(context, target, format) {
+  const gl = WebGL2RenderingContext
+  const isInteger = format.format === gl.RED_INTEGER ||
+    format.format === gl.RG_INTEGER ||
+    format.format === gl.RGBA_INTEGER
+  const isUnfilterableFloat = format.internalFormat === gl.R32F ||
+    format.internalFormat === gl.RG32F ||
+    format.internalFormat === gl.RGBA32F
+
+  if (isInteger || isUnfilterableFloat) {
+    context.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+    context.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+  }
+}
+
+/**
  * @param {WebGL2RenderingContext} context 
  * @param {WebGLTextureDescriptor} descriptor 
  * @param {WebGLTextureFormat} format 
@@ -72,6 +95,7 @@ export function allocateTexture2DArray(context, descriptor, format) {
     WebGL2RenderingContext.TEXTURE_MAX_LEVEL,
     mipmapCount - 1
   )
+  configureTextureFiltering(context, WebGL2RenderingContext.TEXTURE_2D_ARRAY, format)
 }
 
 /**
@@ -94,6 +118,7 @@ export function allocateTexture3D(context, descriptor, format) {
     WebGL2RenderingContext.TEXTURE_MAX_LEVEL,
     mipmapCount - 1
   )
+  configureTextureFiltering(context, WebGL2RenderingContext.TEXTURE_3D, format)
 }
 
 /**
@@ -130,6 +155,8 @@ export function allocateTexture2D(context, descriptor, format) {
     WebGL2RenderingContext.TEXTURE_MAX_LEVEL,
     mipmapCount - 1
   )
+
+  configureTextureFiltering(context, WebGL2RenderingContext.TEXTURE_2D, format)
 }
 
 /**
@@ -226,6 +253,7 @@ export function allocateCubemap(context, descriptor, format) {
     WebGL2RenderingContext.TEXTURE_MAX_LEVEL,
     mipmapCount - 1
   )
+  configureTextureFiltering(context, WebGL2RenderingContext.TEXTURE_CUBE_MAP, format)
 }
 
 /**
