@@ -9,9 +9,9 @@ import { WebGLCommandEncoder } from "./commandencoder.js"
 import { WebGLBindGroupLayout, WebGLPipelineLayout } from "../layouts/index.js"
 import { WebGLBindGroup } from "./bindgroup.js"
 import { WebGLGPUQueue } from "./gpuqueue.js"
-import { createGlslReflection, createTextureUnits, WebGLRenderPipeline } from "./renderpipeline.js"
+import { WebGLRenderPipeline } from "./renderpipeline.js"
 import { GPUBuffer, GPUSampler, GPUTexture, WebGLShaderModule } from "../resources/index.js"
-import { allocateTexture2D, allocateCubemap, allocateTexture2DArray, allocateTexture3D, createProgramFromShaders, createShaderFromSrc, configureSampler } from "./utils.js"
+import { allocateTexture2D, allocateCubemap, allocateTexture2DArray, allocateTexture3D, createGlslReflection, createProgramFromShaders, createShaderFromSrc, createTextureUnits, configureSampler } from "./utils.js"
 import { CompareFunction } from "../constants.js"
 import { init as initNaga, parseWgsl, validate, writeGlsl } from "naga-wasm"
 
@@ -116,7 +116,7 @@ export class WebGLRenderDevice {
       descriptor.fragment?.source.reflection,
       layout
     )
-    const textureUnits = createTextureUnits(reflection)
+    const { textureUnits, samplerBindings } = createTextureUnits(reflection)
 
     const program = createProgramFromShaders(
       this.context,
@@ -132,8 +132,8 @@ export class WebGLRenderDevice {
 
     return new WebGLRenderPipeline({
       program,
-      glslReflection: reflection,
       textureUnits,
+      samplerBindings,
       layout,
       vertexLayout: descriptor.vertexLayout,
       topology: descriptor.topology,

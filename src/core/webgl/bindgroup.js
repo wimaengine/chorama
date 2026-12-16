@@ -79,8 +79,9 @@ export class WebGLBindGroup {
    * @param {WebGLRenderPipeline} pipeline
    * @param {number} bindGroupIndex
    * @param {ReadonlyArray<number>} [dynamicOffsets] Offsets for dynamic uniform-buffer bindings, in ascending binding order.
+   * @param {({ bindGroup: WebGLBindGroup, dynamicOffsets: ReadonlyArray<number> } | undefined)[]} [bindGroups]
    */
-  apply(context, pipeline, bindGroupIndex, dynamicOffsets = []) {
+  apply(context, pipeline, bindGroupIndex, dynamicOffsets = [], bindGroups = []) {
     const dynamicOffsetsByBinding = resolveDynamicOffsets(this.dynamicBufferBindings, dynamicOffsets, this.label)
 
     for (const entry of this.entries) {
@@ -99,12 +100,7 @@ export class WebGLBindGroup {
       }
 
       if (layoutEntry.texture !== undefined) {
-        applyTextureBinding(context, pipeline, bindGroupIndex, /** @type {WebGLBindGroupTextureResource} */ (entry.resource), layoutEntry)
-        continue
-      }
-
-      if (layoutEntry.sampler !== undefined) {
-        applySamplerBinding(context, pipeline, bindGroupIndex, /** @type {WebGLBindGroupSamplerResource} */ (entry.resource), layoutEntry)
+        applyTextureBinding(context, pipeline, bindGroupIndex, /** @type {WebGLBindGroupTextureResource} */ (entry.resource), layoutEntry, bindGroups)
       }
     }
   }
@@ -215,8 +211,9 @@ function resolveDynamicOffsets(dynamicBufferBindings, dynamicOffsets, label) {
  * @param {number} bindGroupIndex
  * @param {WebGLBindGroupTextureResource} resource
  * @param {WebGLBindGroupLayoutEntry} layoutEntry
+ * @param {({ bindGroup: WebGLBindGroup, dynamicOffsets: ReadonlyArray<number> } | undefined)[]} bindGroups
  */
-function applyTextureBinding(context, pipeline, bindGroupIndex, resource, layoutEntry) {
+function applyTextureBinding(context, pipeline, bindGroupIndex, resource, layoutEntry, bindGroups) {
   const { texture } = resource.view
 
   assertTrue(texture.inner !== null, "The default framebuffer texture cannot be sampled")
@@ -224,22 +221,16 @@ function applyTextureBinding(context, pipeline, bindGroupIndex, resource, layout
   const textureUnit = pipeline.textureUnits.get(bindingKey(bindGroupIndex, layoutEntry.binding))
   if (textureUnit === undefined) return
 
+  const samplerBinding = pipeline.samplerBindings[textureUnit]
+  const samplerEntry = samplerBinding
+    ? bindGroups[samplerBinding.group]?.bindGroup.getEntry(samplerBinding.binding)
+    : undefined
+  const samplerResource = /** @type {WebGLBindGroupSamplerResource | undefined} */ (samplerEntry?.resource)
+
+  context.bindSampler(textureUnit, samplerResource?.sampler.inner ?? null)
+
   context.activeTexture(WebGL2RenderingContext.TEXTURE0 + textureUnit)
   context.bindTexture(texture.type, texture.inner)
-}
-
-/**
- * @param {WebGL2RenderingContext} context
- * @param {WebGLRenderPipeline} pipeline
- * @param {number} bindGroupIndex
- * @param {WebGLBindGroupSamplerResource} resource
- * @param {WebGLBindGroupLayoutEntry} layoutEntry
- */
-function applySamplerBinding(context, pipeline, bindGroupIndex, resource, layoutEntry) {
-  const textureUnit = pipeline.textureUnits.get(bindingKey(bindGroupIndex, layoutEntry.binding))
-  if (textureUnit === undefined) return
-
-  context.bindSampler(textureUnit, resource.sampler.inner)
 }
 
 /**

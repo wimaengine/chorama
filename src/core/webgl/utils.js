@@ -16,6 +16,84 @@ export function bindingKey(group, binding) {
 }
 
 /**
+ * Merge shader reflection and fill resource entries for raw GLSL modules from
+ * the pipeline layout.
+ * @param {import("naga-wasm").GlslReflection | undefined} vertex
+ * @param {import("naga-wasm").GlslReflection | undefined} fragment
+ * @param {WebGLPipelineLayout} layout
+ * @returns {import("naga-wasm").GlslReflection}
+ */
+export function createGlslReflection(vertex, fragment, layout) {
+  const reflection = {
+    textures: { ...vertex?.textures, ...fragment?.textures },
+    uniforms: { ...vertex?.uniforms, ...fragment?.uniforms },
+    varyings: { ...vertex?.varyings, ...fragment?.varyings },
+    clipDistanceCount: Math.max(vertex?.clipDistanceCount ?? 0, fragment?.clipDistanceCount ?? 0)
+  }
+
+  for (let group = 0; group < layout.bindGroupLayouts.length; group++) {
+    const bindGroupLayout = layout.getBindGroupLayout(group)
+    if (!bindGroupLayout) continue
+
+    for (const entry of bindGroupLayout.entries) {
+      if (!entry.name) continue
+      const binding = { group, binding: entry.binding }
+
+      if (entry.buffer) {
+        reflection.uniforms[entry.name] = binding
+        continue
+      }
+
+      if (entry.texture || entry.sampler) {
+        const resources = reflection.textures[entry.name] ?? {}
+        reflection.textures[entry.name] = {
+          ...resources,
+          ...(entry.texture ? { texture: binding } : {}),
+          ...(entry.sampler ? { sampler: binding } : {})
+        }
+      }
+    }
+  }
+
+  return reflection
+}
+
+/**
+ * @typedef {{ textureUnits: Map<number, number>, samplerBindings: ({ group: number, binding: number } | undefined)[] }} WebGLTextureUnits
+ */
+
+/**
+ * Allocate texture units and record each unit's associated sampler binding.
+ * @param {import("naga-wasm").GlslReflection} reflection
+ * @returns {WebGLTextureUnits}
+ */
+export function createTextureUnits(reflection) {
+  const textureUnits = new Map()
+  const samplerBindings = []
+  let nextUnit = 0
+
+  for (const resources of Object.values(reflection.textures)) {
+    const texture = resources.texture
+    if (!texture) continue
+
+    const textureKey = bindingKey(texture.group, texture.binding)
+    let unit = textureUnits.get(textureKey)
+    if (unit === undefined) {
+      unit = nextUnit++
+      textureUnits.set(textureKey, unit)
+    }
+
+    const sampler = resources.sampler
+    if (sampler) {
+      textureUnits.set(bindingKey(sampler.group, sampler.binding), unit)
+      samplerBindings[unit] = sampler
+    }
+  }
+
+  return { textureUnits, samplerBindings }
+}
+
+/**
  * Returns the number of mip levels for the given base texture size.
  * @param {TextureType} type
  * @param {number} width

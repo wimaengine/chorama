@@ -147,7 +147,7 @@ export class WebGLRenderPassEncoder {
       const bindGroupState = this.bindGroups[index]
 
       if (bindGroupState) {
-        bindGroupState.bindGroup.apply(this.context, pipeline, index, bindGroupState.dynamicOffsets)
+        bindGroupState.bindGroup.apply(this.context, pipeline, index, bindGroupState.dynamicOffsets, this.bindGroups)
       }
     }
 
@@ -166,12 +166,26 @@ export class WebGLRenderPassEncoder {
 
     if (this.pipeline) {
       validateBindGroupCompatibility(this.pipeline, index, bindGroup)
-      bindGroup.apply(this.context, this.pipeline, index, storedDynamicOffsets)
     }
 
     this.bindGroups[index] = {
       bindGroup,
       dynamicOffsets: storedDynamicOffsets
+    }
+
+    if (this.pipeline) {
+      for (let bindGroupIndex = 0; bindGroupIndex < this.bindGroups.length; bindGroupIndex++) {
+        const bindGroupState = this.bindGroups[bindGroupIndex]
+        if (!bindGroupState) continue
+
+        bindGroupState.bindGroup.apply(
+          this.context,
+          this.pipeline,
+          bindGroupIndex,
+          bindGroupState.dynamicOffsets,
+          this.bindGroups
+        )
+      }
     }
   }
 
