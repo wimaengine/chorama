@@ -1,5 +1,5 @@
 /** @import { CachedTexture } from "../../../caches/index.js" */
-import { Camera } from "../../../objects/index.js"
+import { Camera, CameraViewPipelineKey } from "../../../objects/index.js"
 import { View, Views } from "../../../renderer/index.js"
 import { ViewUniformBuffer } from "../../../renderer/resources/index.js"
 import { snapUp } from "../../../math/index.js"
@@ -7,6 +7,7 @@ import { assert } from "../../../utils/index.js"
 import { ViewDebugOutput, ViewDebugOutputType } from "../resources/index.js"
 import { CameraColorTargets, PrePassTextures } from "../../camera/resources/index.js"
 import { ViewDebugPipeline } from "../resources/index.js"
+import { ClusterHeadersUniformBuffer } from "../../light/resources/lightuniformbuffers/index.js"
 
 export class ViewDebugNode {
   /**
@@ -20,6 +21,7 @@ export class ViewDebugNode {
     const prePassTextures = renderer.getResource(PrePassTextures)
     const pipelineState = renderer.getResource(ViewDebugPipeline)
     const viewUniformBuffer = renderer.getResource(ViewUniformBuffer)
+    const clusterHeadersUniformBuffer = renderer.getResource(ClusterHeadersUniformBuffer)
 
     assert(views, "Views resource missing")
     assert(output, "ViewDebugOutput resource missing")
@@ -55,6 +57,15 @@ export class ViewDebugNode {
         continue
       }
 
+      const isClusters = output.type === ViewDebugOutputType.Clusters
+      if (
+        isClusters &&
+        !clusterHeadersUniformBuffer &&
+        (view.pipelineKeyBits & CameraViewPipelineKey.ForwardPlus) === 0n
+      ) {
+        continue
+      }
+
       const camera = view.object
       const cameraColorTarget = colorTargets.get(camera)
       const sourceTexture = getDebugTexture(output.type, view, prePassTextures)
@@ -65,10 +76,33 @@ export class ViewDebugNode {
 
       const source = renderer.caches.getTexture(renderDevice, sourceTexture)
       const isDepth = output.type === ViewDebugOutputType.ViewDepth || output.type === ViewDebugOutputType.DepthPrepass
-      const bindGroup = isDepth
-        ? createDepthBindGroup(renderDevice, pipelineState, source, sampler, cameraBuffer, View.BlockSize)
-        : createColorBindGroup(renderDevice, pipelineState, source, sampler)
-      const pipeline = isDepth ? depthPipeline : colorPipeline
+      const clusterPipeline = isClusters
+        ? renderer.caches.getRenderPipeline(pipelineState.getClusterPipelineId(renderer, renderDevice))
+        : undefined
+      if (isClusters && !clusterPipeline) {
+        continue
+      }
+      const clusterHeaderBuffer = isClusters
+        ? renderer.caches.getUniformBuffer(renderDevice, /** @type {ClusterHeadersUniformBuffer} */ (clusterHeadersUniformBuffer).getOrSet(camera))
+        : undefined
+      const bindGroup = isClusters
+        ? createClusterBindGroup(
+          renderDevice,
+          pipelineState,
+          source,
+          sampler,
+          cameraBuffer,
+          View.BlockSize,
+          /** @type {import("../../../core/resources/index.js").GPUBuffer} */ (clusterHeaderBuffer),
+          /** @type {ClusterHeadersUniformBuffer} */ (clusterHeadersUniformBuffer).blockSize
+        )
+        : isDepth
+          ? createDepthBindGroup(renderDevice, pipelineState, source, sampler, cameraBuffer, View.BlockSize)
+          : createColorBindGroup(renderDevice, pipelineState, source, sampler)
+      const pipeline = isClusters ? clusterPipeline : isDepth ? depthPipeline : colorPipeline
+      if (!pipeline) {
+        continue
+      }
       const [, outputColor] = cameraColorTarget.getColorPair()
       const target = renderer.caches.getTexture(renderDevice, outputColor)
       const pass = renderDevice.createCommandEncoder().beginRenderPass({
@@ -82,7 +116,7 @@ export class ViewDebugNode {
       })
 
       pass.setPipeline(pipeline)
-      if (isDepth) {
+      if (isDepth || isClusters) {
         pass.setBindGroup(0, bindGroup, [viewIndex * viewStride])
       } else {
         pass.setBindGroup(0, bindGroup)
@@ -101,6 +135,10 @@ export class ViewDebugNode {
  */
 function getDebugTexture(type, view, prePassTextures) {
   if (type === ViewDebugOutputType.ViewDepth) {
+    return view.depthTexture
+  }
+
+  if (type === ViewDebugOutputType.Clusters) {
     return view.depthTexture
   }
 
@@ -150,6 +188,38 @@ function createDepthBindGroup(device, pipelineState, source, sampler, cameraBuff
       { binding: 0, resource: { view: source.view } },
       { binding: 1, resource: { sampler } },
       { binding: 2, resource: { buffer: cameraBuffer, size: cameraBindingSize } }
+    ]
+  })
+}
+
+/**
+ * @param {import("../../../core/index.js").WebGLRenderDevice} device
+ * @param {ViewDebugPipeline} pipelineState
+ * @param {CachedTexture} source
+ * @param {import("../../../core/resources/index.js").GPUSampler} sampler
+ * @param {import("../../../core/resources/index.js").GPUBuffer} cameraBuffer
+ * @param {number} cameraBindingSize
+ * @param {import("../../../core/resources/index.js").GPUBuffer} clusterHeaderBuffer
+ * @param {number} clusterHeaderBindingSize
+ */
+function createClusterBindGroup(
+  device,
+  pipelineState,
+  source,
+  sampler,
+  cameraBuffer,
+  cameraBindingSize,
+  clusterHeaderBuffer,
+  clusterHeaderBindingSize
+) {
+  return device.createBindGroup({
+    label: "ViewDebugClustersBindGroup",
+    layout: pipelineState.clusterBindGroupLayout,
+    entries: [
+      { binding: 0, resource: { view: source.view } },
+      { binding: 1, resource: { sampler } },
+      { binding: 2, resource: { buffer: cameraBuffer, size: cameraBindingSize } },
+      { binding: 3, resource: { buffer: clusterHeaderBuffer, size: clusterHeaderBindingSize } }
     ]
   })
 }

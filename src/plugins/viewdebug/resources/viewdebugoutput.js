@@ -7,7 +7,8 @@ export const ViewDebugOutputType = /** @type {const} */ ({
   None: 0,
   ViewDepth: 1,
   DepthPrepass: 2,
-  NormalPrepass: 3
+  NormalPrepass: 3,
+  Clusters: 4
 })
 
 export class ViewDebugOutput {
