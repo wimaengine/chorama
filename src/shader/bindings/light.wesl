@@ -1,4 +1,4 @@
-import constants::{MAX_LIGHTS, MAX_CLUSTER_RANGE_VECTORS, MAX_CLUSTER_ITEM_INDEX_VECTORS};
+import constants::{MAX_LIGHTS, MAX_CLUSTER_RANGE_VECTORS};
 import package::core::camera::Camera;
 import package::core::light::{AmbientLight, DirectionalLight, Light, ClusterItem};
 import package::core::math::{map_to_index_2d, map_from_index_3d};
@@ -31,14 +31,10 @@ struct ClusterHeaders {
   ranges: array<vec4u, MAX_CLUSTER_RANGE_VECTORS>,
 }
 
-struct ClusterItemIndices {
-  values: array<vec4u, MAX_CLUSTER_ITEM_INDEX_VECTORS>,
-}
-
 @group(0) @binding(7) var<uniform> lights: Lights;
 @group(0) @binding(9) var cluster_items_data: texture_2d<f32>;
 @group(0) @binding(10) var<uniform> cluster_headers: ClusterHeaders;
-@group(0) @binding(18) var<uniform> cluster_item_indices: ClusterItemIndices;
+@group(0) @binding(18) var cluster_item_indices: texture_2d<u32>;
 
 fn get_cluster_item_count() -> u32 {
   return u32(textureLoad(cluster_items_data, vec2i(0, 0), 0).x);
@@ -74,8 +70,11 @@ fn get_cluster_item_range(cluster_index: u32) -> vec2u {
 }
 
 fn get_cluster_item_index(index: u32) -> u32 {
-  let packed_indices = cluster_item_indices.values[index / 4u];
-  return packed_indices[index % 4u];
+  return textureLoad(
+    cluster_item_indices,
+    map_to_index_2d(index, textureDimensions(cluster_item_indices).x),
+    0
+  ).x;
 }
 
 fn get_cluster_index(camera: Camera, world_position: vec3f) -> u32 {

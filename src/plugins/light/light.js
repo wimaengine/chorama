@@ -3,7 +3,7 @@ import {
   LightUniformBuffer,
   ClusterItemsBuffer,
   ClusterHeadersUniformBuffer,
-  ClusterItemIndicesUniformBuffer
+  ClusterItemIndicesBuffer
 } from "./resources/lightuniformbuffers/index.js";
 import { LightNode } from "./nodes/index.js";
 import { PrepareCameraViewBindGroupsNode } from "../camera/nodes/index.js";
@@ -18,17 +18,16 @@ export class LightPlugin extends Plugin {
     const lightUniformBuffer = new LightUniformBuffer(renderDevice)
     const clusterItemsBuffer = new ClusterItemsBuffer(renderDevice)
     const clusterHeadersUniformBuffer = new ClusterHeadersUniformBuffer(renderDevice)
-    const clusterItemIndicesUniformBuffer = new ClusterItemIndicesUniformBuffer(renderDevice)
+    const clusterItemIndicesBuffer = new ClusterItemIndicesBuffer()
 
     renderer.defines
       .set("MAX_LIGHTS", lightUniformBuffer.maxLights)
       .set("MAX_CLUSTER_RANGE_VECTORS", clusterHeadersUniformBuffer.maxVectors)
-      .set("MAX_CLUSTER_ITEM_INDEX_VECTORS", clusterItemIndicesUniformBuffer.maxVectors)
 
     renderer.setResource(lightUniformBuffer)
     renderer.setResource(clusterItemsBuffer)
     renderer.setResource(clusterHeadersUniformBuffer)
-    renderer.setResource(clusterItemIndicesUniformBuffer)
+    renderer.setResource(clusterItemIndicesBuffer)
 
     renderer.renderGraph
       .addNode(new LightNode())

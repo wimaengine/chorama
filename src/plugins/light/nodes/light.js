@@ -12,7 +12,7 @@ import {
   LightKind,
   ClusterItemsBuffer,
   ClusterHeadersUniformBuffer,
-  ClusterItemIndicesUniformBuffer
+  ClusterItemIndicesBuffer
 } from "../resources/lightuniformbuffers/index.js"
 import { ShadowMap } from "../../shadow/index.js"
 import { BoundingBox3D } from "maumbo"
@@ -31,13 +31,13 @@ export class LightNode {
     const lightUniformBuffer = renderer.getResource(LightUniformBuffer)
     const clusterItemsBuffer = renderer.getResource(ClusterItemsBuffer)
     const clusterHeadersUniformBuffer = renderer.getResource(ClusterHeadersUniformBuffer)
-    const clusterItemIndicesUniformBuffer = renderer.getResource(ClusterItemIndicesUniformBuffer)
+    const clusterItemIndicesBuffer = renderer.getResource(ClusterItemIndicesBuffer)
 
     assert(views, "Views resource missing")
     assert(lightUniformBuffer, "LightUniformBuffer resource missing")
     assert(clusterItemsBuffer, "ClusterItemsBuffer resource missing")
     assert(clusterHeadersUniformBuffer, "ClusterHeadersUniformBuffer resource missing")
-    assert(clusterItemIndicesUniformBuffer, "ClusterItemIndicesUniformBuffer resource missing")
+    assert(clusterItemIndicesBuffer, "ClusterItemIndicesBuffer resource missing")
 
     const viewItems = views.items()
 
@@ -69,12 +69,13 @@ export class LightNode {
 
       const clusterGrid = clusterHeadersUniformBuffer.grid
       const clusterTileSizeNDC = clusterGrid.getClusterTileSizeNDC()
+      const clusterCount = useClusters ? clusterGrid.count : 1
       const clusterItemTextureData = ClusterItemsBuffer.createTextureData(clusterItemCapacity)
       const { data: clusterItemData } = clusterItemTextureData
       const clusterItemDataView = new DataView(clusterItemData)
       const clusterItemDataOffset = ClusterItemsBuffer.FloatsPerTexel * Float32Array.BYTES_PER_ELEMENT
       const clusterItemStride = ClusterItemsBuffer.FloatsPerItem * Float32Array.BYTES_PER_ELEMENT
-      const clusterItemLists = Array.from({ length: useClusters ? clusterGrid.count : 1 }, () => /** @type {number[]} */ ([]))
+      const clusterItemLists = Array.from({ length: clusterCount }, () => /** @type {number[]} */ ([]))
       let clusterItemCount = 0
       let lightCount = 0
 
@@ -140,16 +141,25 @@ export class LightNode {
 
       const clusterHeaderData = new ArrayBuffer(clusterHeadersUniformBuffer.blockSize)
       const clusterHeaderValues = new Uint32Array(clusterHeaderData)
-      clusterHeaderValues[0] = useClusters ? clusterGrid.count : 1
-      clusterHeaderValues[1] = useClusters ? clusterGrid.size.x : 1
-      clusterHeaderValues[2] = useClusters ? clusterGrid.size.y : 1
-      clusterHeaderValues[3] = useClusters ? clusterGrid.size.z : 1
+      clusterHeaderValues[0] = clusterCount
+      clusterHeaderValues[1] = clusterGrid.size.x
+      clusterHeaderValues[2] = clusterGrid.size.y
+      clusterHeaderValues[3] = clusterGrid.size.z
       const clusterRangeValues = new Uint32Array(clusterHeaderData, ClusterHeadersUniformBuffer.HeaderBytes)
-      const clusterItemIndexData = new ArrayBuffer(clusterItemIndicesUniformBuffer.blockSize)
+      let clusterItemIndexCount = 0
+      for (let clusterIndex = 0; clusterIndex < clusterCount; clusterIndex++) {
+        clusterItemIndexCount += /** @type {number[]} */ (clusterItemLists[clusterIndex]).length
+      }
+      const clusterItemIndexTextureSize = ClusterItemIndicesBuffer.getTextureSize(clusterItemIndexCount)
+      const clusterItemIndexData = new ArrayBuffer(
+        clusterItemIndexTextureSize.width *
+        clusterItemIndexTextureSize.height *
+        Uint32Array.BYTES_PER_ELEMENT
+      )
       const clusterItemIndices = new Uint32Array(clusterItemIndexData)
       let clusterIndexOffset = 0
 
-      for (let clusterIndex = 0; clusterIndex < (useClusters ? clusterGrid.count : 1); clusterIndex++) {
+      for (let clusterIndex = 0; clusterIndex < clusterCount; clusterIndex++) {
         const itemList = /** @type {number[]} */ (clusterItemLists[clusterIndex])
         const pairOffset = Math.floor(clusterIndex / 2) * 4 + (clusterIndex % 2) * 2
         clusterRangeValues[pairOffset] = clusterIndexOffset
@@ -168,7 +178,12 @@ export class LightNode {
         clusterItemTextureData.height
       )
       clusterHeadersUniformBuffer.setData(camera, clusterHeaderData)
-      clusterItemIndicesUniformBuffer.setData(camera, clusterItemIndexData)
+      clusterItemIndicesBuffer.setData(
+        camera,
+        clusterItemIndexData,
+        clusterItemIndexTextureSize.width,
+        clusterItemIndexTextureSize.height
+      )
     }
 
   }

@@ -7,7 +7,7 @@ import {
   LightUniformBuffer,
   ClusterItemsBuffer,
   ClusterHeadersUniformBuffer,
-  ClusterItemIndicesUniformBuffer
+  ClusterItemIndicesBuffer
 } from "../../light/resources/lightuniformbuffers/index.js"
 import { LightViewBindings } from "../../light/resources/viewbindings.js"
 import { PrePassTextures } from "../resources/index.js"
@@ -46,7 +46,7 @@ function populateCameraViewBindGroup(viewBindGroup, renderer, camera) {
   const lightUniformBuffer = renderer.getResource(LightUniformBuffer)
   const clusterItemsBuffer = renderer.getResource(ClusterItemsBuffer)
   const clusterHeadersUniformBuffer = renderer.getResource(ClusterHeadersUniformBuffer)
-  const clusterItemIndicesUniformBuffer = renderer.getResource(ClusterItemIndicesUniformBuffer)
+  const clusterItemIndicesBuffer = renderer.getResource(ClusterItemIndicesBuffer)
   const shadowCasterUniformBuffer = renderer.getResource(ShadowCasterUniformBuffer)
   const prePassTextures = renderer.getResource(PrePassTextures)
   const environmentMap = renderer.getResource(EnvironmentMap)
@@ -68,8 +68,8 @@ function populateCameraViewBindGroup(viewBindGroup, renderer, camera) {
     viewBindGroup.setOrReplace(LightViewBindings.clusterHeaders, clusterHeadersUniformBuffer.getOrSet(camera))
   }
 
-  if (clusterItemIndicesUniformBuffer) {
-    viewBindGroup.setOrReplace(LightViewBindings.clusterItemIndices, clusterItemIndicesUniformBuffer.getOrSet(camera))
+  if (clusterItemIndicesBuffer) {
+    viewBindGroup.setOrReplace(LightViewBindings.clusterItemIndices, clusterItemIndicesBuffer.getOrSet(camera))
   }
 
   if (shadowCasterUniformBuffer) {
