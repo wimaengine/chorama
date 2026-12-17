@@ -62,8 +62,8 @@ function renderItems(view, viewIndex, device, renderer, prePassTextures, viewBin
   const { object: camera, opaque3D: opaqueStage } = view
   const { caches } = renderer
 
-  const renderNormals = (camera.prepasses & CameraPrepasses.Normal) !== 0
-  const renderDepth = (camera.prepasses & CameraPrepasses.Depth) !== 0 || renderNormals
+  const renderNormals = (camera.prepasses & CameraPrepasses.Normal) !== 0 || Boolean(camera.ambientOcclusion)
+  const renderDepth = (camera.prepasses & CameraPrepasses.Depth) !== 0 || renderNormals || Boolean(camera.ambientOcclusion)
   const renderTarget = view.renderTarget
   const prePassTexture = prePassTextures.get(camera)
   const sourceDepthTexture = view.depthTexture ? caches.getTexture(device, view.depthTexture) : undefined

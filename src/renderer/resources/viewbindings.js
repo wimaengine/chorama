@@ -16,5 +16,9 @@ export const ViewBindings = {
   normalPrePass: {
     texture: ViewBindGroup.texture(14, "pre_pass_normal", "2d"),
     sampler: ViewBindGroup.sampler(15, "pre_pass_normal")
+  },
+  ambientOcclusion: {
+    texture: ViewBindGroup.texture(16, "screen_space_ao", "2d"),
+    sampler: ViewBindGroup.sampler(17, "screen_space_ao")
   }
 }

@@ -1,6 +1,7 @@
 import { Affine3, Color, Matrix4, Vector3 } from "../../math/index.js"
 import { Object3D } from "../object3d.js"
 import { Fog } from "./fog.js"
+import { SSAO } from "./ssao.js"
 import { RenderTarget } from "../../rendertarget/index.js"
 import { PerspectiveProjection, Projection } from "./projection.js"
 import { Range, ViewRectangle } from "../../utils/index.js"
@@ -332,6 +333,12 @@ export class Camera extends Object3D {
 	fog = undefined
 
 	/**
+	 * Undefined means screen-space ambient occlusion is disabled for this camera.
+	 * @type {SSAO | undefined}
+	 */
+	ambientOcclusion = undefined
+
+	/**
 	 * Enabled camera prepasses.
 	 * @type {number}
 	 */
@@ -391,6 +398,7 @@ export class Camera extends Object3D {
 		this.colorGrading = object.colorGrading ? object.colorGrading.clone() : undefined
 		this.bloom = object.bloom ? object.bloom.clone() : undefined
 		this.fog = object.fog ? object.fog.clone() : undefined
+		this.ambientOcclusion = object.ambientOcclusion ? object.ambientOcclusion.clone() : undefined
 		this.prepasses = object.prepasses
 		this.lightingMode = object.lightingMode
 		this.view.copy(object.view)

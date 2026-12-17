@@ -108,4 +108,7 @@ function populateCameraViewBindGroup(viewBindGroup, renderer, camera) {
     }
   }
 
+  viewBindGroup.setOrReplace(ViewBindings.ambientOcclusion.texture, defaults.texture2D)
+  viewBindGroup.setOrReplace(ViewBindings.ambientOcclusion.sampler, defaults.textureSampler)
+
 }

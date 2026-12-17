@@ -3,10 +3,9 @@ import package::bindings::pbr::{metallic_texture, metallic_texture_sampler, roug
 import package::core::light::{calculate_brightness, attenuate_punctual_light, attenuate_spot_light, AMBIENT_LIGHT_KIND, DIRECTIONAL_LIGHT_KIND};
 import package::bindings::light::{lights, get_light_kind, get_ambient_light, get_directional_light, get_cluster_item_count, get_cluster_item};
 @if(CLUSTERED_LIGHTING) import package::bindings::light::{get_cluster_index, get_cluster_item_range, get_cluster_item_index};
-@if(SHADOWS || CLUSTERED_LIGHTING) import package::bindings::view::camera;
 @if(SHADOWS) import package::bindings::shadow::{shadow_contribution_cascaded, shadow_contribution_cube, shadow_contribution_spot};
 import package::core::color::quick_sRGB_to_linear;
-import package::bindings::view::{diffuse_environment, diffuse_environment_sampler, specular_environment, specular_environment_sampler};
+import package::bindings::view::{camera, diffuse_environment, diffuse_environment_sampler, specular_environment, specular_environment_sampler, screen_space_ao, screen_space_ao_sampler};
 
 struct StandardMaterial {
   color: vec4f,
@@ -279,6 +278,7 @@ fn calculate_properties(
   world_position: vec3f,
   vertex_normal: vec3f,
   vertex_tangent: vec4f,
+  screen_uv: vec2f,
 ) -> PBRProperties {
   var properties = PBRProperties(
     vec3f(0.0), material.color.rgb, material.emissive_color, material.color.a,
@@ -297,6 +297,7 @@ fn calculate_properties(
   properties.roughness *= textureSample(roughness_texture, roughness_texture_sampler, get_uv(primary_uv, secondary_uv, 8, material.roughness_texture_transform)).g;
   let occlusion_sample = textureSample(occlusion_texture, occlusion_texture_sampler, get_uv(primary_uv, secondary_uv, 16, material.occlusion_texture_transform)).r;
   properties.ambient_occlusion = mix(1.0, occlusion_sample, material.ambient_occlusion_strength);
+  properties.ambient_occlusion *= textureSample(screen_space_ao, screen_space_ao_sampler, screen_uv).r;
   properties.emissive *= quick_sRGB_to_linear(textureSample(emissive_texture, emissive_texture_sampler, get_uv(primary_uv, secondary_uv, 32, material.emissive_texture_transform)).rgb);
   @if(SHEEN) {
     properties.sheen_color = material.sheen_color_factor.rgb * quick_sRGB_to_linear(textureSample(sheen_color_texture, sheen_color_texture_sampler, get_uv(primary_uv, secondary_uv, 2048, material.sheen_color_texture_transform)).rgb);
@@ -517,7 +518,9 @@ fn main(
     if (apply_parallax_to_uvb) { secondary_uv += parallax_uv_offset; }
     if (!apply_parallax_to_uvb) { primary_uv += parallax_uv_offset; }
   }
-  var properties = calculate_properties(vertex_color, primary_uv, secondary_uv, world_position, vertex_normal, tangent);
+  let clip_position = camera.projection * camera.view * vec4f(world_position, 1.0);
+  let screen_uv = clip_position.xy / clip_position.w * 0.5 + vec2f(0.5);
+  var properties = calculate_properties(vertex_color, primary_uv, secondary_uv, world_position, vertex_normal, tangent, screen_uv);
   @if(ALPHA_MASK_MODE) {
     if (properties.opacity < material.alpha_cutoff) { discard; }
   }

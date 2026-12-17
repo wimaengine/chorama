@@ -9,3 +9,5 @@ import package::core::camera::Camera;
 @group(0) @binding(13) var pre_pass_depth_sampler: sampler;
 @group(0) @binding(14) var pre_pass_normal: texture_2d<f32>;
 @group(0) @binding(15) var pre_pass_normal_sampler: sampler;
+@group(0) @binding(16) var screen_space_ao: texture_2d<f32>;
+@group(0) @binding(17) var screen_space_ao_sampler: sampler;

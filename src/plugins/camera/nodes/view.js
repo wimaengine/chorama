@@ -126,8 +126,8 @@ function setPrePassTextures(prePassTextures, camera, targetPool, viewportSize) {
 
   assert(renderTarget, "Camera render target missing")
 
-  const renderNormals = (camera.prepasses & CameraPrepasses.Normal) !== 0
-  const renderDepth = (camera.prepasses & CameraPrepasses.Depth) !== 0 || renderNormals
+  const renderNormals = (camera.prepasses & CameraPrepasses.Normal) !== 0 || Boolean(camera.ambientOcclusion)
+  const renderDepth = (camera.prepasses & CameraPrepasses.Depth) !== 0 || renderNormals || Boolean(camera.ambientOcclusion)
   const prePassTexture = prePassTextures.getOrSet(camera)
 
   if (renderDepth) {
