@@ -1,4 +1,4 @@
-import package::core::math::{inverse_mat4, linearize_depth};
+import package::core::math::inverse_mat4;
 import package::core::texture::octahedral_decode;
 import package::bindings::view::camera;
 
@@ -10,6 +10,7 @@ struct SSAOSettings { radius: f32, intensity: f32, _padding: vec2f }
 @group(0) @binding(5) var<uniform> settings: SSAOSettings;
 
 const SAMPLE_COUNT = 16u;
+const TWO_PI = 6.28318530718;
 const SAMPLE_DIRECTIONS = array<vec3f, 16>(
   vec3f(0.176777, 0.000000, 0.984251),
   vec3f(-0.225772, -0.206826, 0.951972),
@@ -29,19 +30,57 @@ const SAMPLE_DIRECTIONS = array<vec3f, 16>(
   vec3f(-0.126487, 0.976090, 0.176777)
 );
 
+// Hashes a pixel/sample pair into a stable pseudo-random value. Keeping this in
+// the shader avoids allocating and sampling a separate noise texture.
+fn randomize(coordinate: vec2f, seed: f32) -> f32 {
+  return fract(sin(dot(coordinate + vec2f(seed * 17.13, seed * 31.71), vec2f(12.9898, 78.233))) * 43758.5453);
+}
+
 fn sample_depth(uv: vec2f) -> f32 {
   return textureSample(depthTexture, depthTexture_sampler, uv).r;
 }
 
-fn get_fragment_view_position(uv: vec2f, depth: f32) -> vec3f {
+fn get_fragment_view_position(uv: vec2f, depth: f32, inverse_projection: mat4x4f) -> vec3f {
   let clip_position = vec4f(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
-  var view_position = inverse_mat4(camera.projection) * clip_position;
+  var view_position = inverse_projection * clip_position;
   view_position /= view_position.w;
   return view_position.xyz;
 }
 
-fn random_value(coordinate: vec2f) -> f32 {
-  return fract(sin(dot(coordinate, vec2f(12.9898, 78.233))) * 43758.5453);
+// https://learnopengl.com/Advanced-Lighting/SSAO
+fn ssao(
+  uv: vec2f,
+  dimensions: vec2f,
+  center_position: vec3f,
+  normal: vec3f,
+  projection: mat4x4f,
+  inverse_projection: mat4x4f,
+) -> f32 {
+  let pixel = floor(uv * dimensions);
+  // Construct a per-pixel tangent frame from shader-generated randomness.
+  let random_angle = randomize(pixel, 0.0) * TWO_PI;
+  let random_vector = vec3f(cos(random_angle), sin(random_angle), randomize(pixel, 1.0) * 2.0 - 1.0);
+  let tangent = normalize(random_vector - normal * dot(random_vector, normal));
+  let bitangent = normalize(cross(normal, tangent));
+  let tangent_frame = mat3x3f(tangent, bitangent, normal);
+
+  let radius = max(settings.radius, 0.001);
+  let bias = 0.025;
+  var occlusion = 0.0;
+  for (var sample_index = 0u; sample_index < SAMPLE_COUNT; sample_index += 1u) {
+    let kernel_sample = SAMPLE_DIRECTIONS[sample_index];
+    let sample_position = center_position + (tangent_frame * kernel_sample) * radius;
+    let clip_position = projection * vec4f(sample_position, 1.0);
+    let projected_position = clip_position.xyz / clip_position.w;
+    let sample_uv = projected_position.xy * 0.5 + 0.5;
+    let sampled_depth = sample_depth(sample_uv);
+    let scene_position = get_fragment_view_position(sample_uv, sampled_depth, inverse_projection);
+    let range_check = smoothstep(0.0, 1.0, radius / max(abs(center_position.z - scene_position.z), 0.00001));
+    occlusion += select(0.0, range_check, scene_position.z >= sample_position.z + bias);
+  }
+
+  let ao = clamp(1.0 - (occlusion / f32(SAMPLE_COUNT)) * settings.intensity, 0.0, 1.0);
+  return ao;
 }
 
 @fragment
@@ -50,53 +89,15 @@ fn main(@location(0) uv: vec2f) -> @location(0) vec4f {
   let texel = vec2f(1.0) / dimensions;
   let safe_uv = clamp(uv, texel * 0.5, vec2f(1.0) - texel * 0.5);
   let center_depth = sample_depth(safe_uv);
-  let center_position = get_fragment_view_position(safe_uv, center_depth);
-  let center_geometry = 1.0 - smoothstep(0.999, 1.0, center_depth);
-  let radius = max(settings.radius, 0.001);
-  let pixel = floor(safe_uv * dimensions);
-  let tile = vec2f(vec2u(pixel) % vec2u(4u));
-  let encoded_normal = textureSample(normalTexture, normalTexture_sampler, safe_uv).rg;
-  let world_normal = octahedral_decode(encoded_normal);
-  let view_normal = normalize((camera.view * vec4f(world_normal, 0.0)).xyz);
-  let axis_blend = smoothstep(0.9, 0.999, abs(view_normal.z));
-  let reference_axis = mix(vec3f(0.0, 0.0, 1.0), vec3f(0.0, 1.0, 0.0), axis_blend);
-  let tangent = normalize(cross(reference_axis, view_normal));
-  let bitangent = normalize(cross(view_normal, tangent));
-  let rotation = random_value(tile) * 6.28318530718;
-  let rotated_tangent = tangent * cos(rotation) + bitangent * sin(rotation);
-  let rotated_bitangent = bitangent * cos(rotation) - tangent * sin(rotation);
-
-  var occlusion_sum = 0.0;
-  for (var sample_index = 0u; sample_index < SAMPLE_COUNT; sample_index += 1u) {
-    let kernel_sample = SAMPLE_DIRECTIONS[sample_index];
-    let sample_direction = rotated_tangent * kernel_sample.x + rotated_bitangent * kernel_sample.y + view_normal * kernel_sample.z;
-    let sample_distance = (f32(sample_index) + 1.0) / f32(SAMPLE_COUNT);
-
-    let sample_position = center_position + sample_direction * radius * sample_distance;
-    let clip_position = camera.projection * vec4f(sample_position, 1.0);
-    let safe_clip_w = max(clip_position.w, 0.00001);
-    let projected_position = clip_position.xyz / safe_clip_w;
-    let sample_uv = projected_position.xy * 0.5 + 0.5;
-    let edge_distance = min(min(sample_uv.x, sample_uv.y), min(1.0 - sample_uv.x, 1.0 - sample_uv.y));
-    let sample_validity = smoothstep(0.0, min(texel.x, texel.y), edge_distance)
-      * smoothstep(0.0, 0.001, clip_position.w)
-      * (1.0 - smoothstep(0.99, 1.0, abs(projected_position.z)));
-    let clamped_uv = clamp(sample_uv, texel * 0.5, vec2f(1.0) - texel * 0.5);
-    let sampled_depth = sample_depth(clamped_uv);
-    let has_geometry = 1.0 - smoothstep(0.999, 1.0, sampled_depth);
-    let scene_view_depth = linearize_depth(sampled_depth, camera.near, camera.far);
-    let depth_difference = abs(scene_view_depth + center_position.z);
-    let range_weight = 1.0 - smoothstep(radius, radius * 2.0, depth_difference);
-    let bias = max(0.002, -center_position.z * 0.0001);
-    let softness = max(0.01, radius * 0.02);
-    let occluded = smoothstep(
-      scene_view_depth + bias - softness,
-      scene_view_depth + bias + softness,
-      -sample_position.z
-    );
-    occlusion_sum += sample_validity * has_geometry * range_weight * occluded;
+  if (center_depth >= 0.999999) {
+    return vec4f(1.0);
   }
 
-  let ao = 1.0 - center_geometry * occlusion_sum / f32(SAMPLE_COUNT) * (settings.intensity / 1.5);
+  let inverse_projection = inverse_mat4(camera.projection);
+  let center_position = get_fragment_view_position(safe_uv, center_depth, inverse_projection);
+  let encoded_normal = textureSample(normalTexture, normalTexture_sampler, safe_uv).rg;
+  let world_normal = octahedral_decode(encoded_normal);
+  let normal = normalize((camera.view * vec4f(world_normal, 0.0)).xyz);
+  let ao = ssao(safe_uv, dimensions, center_position, normal, camera.projection, inverse_projection);
   return vec4f(ao, ao, ao, 1.0);
 }
