@@ -30,7 +30,10 @@ fn octahedral_encode(input_normal: vec3f) -> vec2f {
   var normal = input_normal / (abs(input_normal.x) + abs(input_normal.y) + abs(input_normal.z));
   var encoded = normal.xy;
   if (normal.z < 0.0) {
-    encoded = (vec2f(1.0) - abs(encoded.yx)) * sign(encoded.xy);
+    // Octahedral folding needs sign-not-zero so axis-aligned -Z normals do
+    // not collapse to (0, 0), which decodes as +Z.
+    let signs = select(vec2f(-1.0), vec2f(1.0), encoded.xy >= vec2f(0.0));
+    encoded = (vec2f(1.0) - abs(encoded.yx)) * signs;
   }
   return encoded;
 }
