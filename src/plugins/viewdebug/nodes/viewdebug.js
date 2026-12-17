@@ -5,7 +5,7 @@ import { ViewUniformBuffer } from "../../../renderer/resources/index.js"
 import { snapUp } from "../../../math/index.js"
 import { assert } from "../../../utils/index.js"
 import { ViewDebugOutput, ViewDebugOutputType } from "../resources/index.js"
-import { CameraColorTargets, PrePassTextures } from "../../camera/resources/index.js"
+import { CameraColorTargets, PrePassTextures, SSAOTextures } from "../../camera/resources/index.js"
 import { ViewDebugPipeline } from "../resources/index.js"
 import { ClusterHeadersUniformBuffer } from "../../light/resources/lightuniformbuffers/index.js"
 
@@ -19,6 +19,7 @@ export class ViewDebugNode {
     const output = renderer.getResource(ViewDebugOutput)
     const colorTargets = renderer.getResource(CameraColorTargets)
     const prePassTextures = renderer.getResource(PrePassTextures)
+    const ssaoTextures = renderer.getResource(SSAOTextures)
     const pipelineState = renderer.getResource(ViewDebugPipeline)
     const viewUniformBuffer = renderer.getResource(ViewUniformBuffer)
     const clusterHeadersUniformBuffer = renderer.getResource(ClusterHeadersUniformBuffer)
@@ -27,6 +28,7 @@ export class ViewDebugNode {
     assert(output, "ViewDebugOutput resource missing")
     assert(colorTargets, "CameraColorTargets resource missing")
     assert(prePassTextures, "PrePassTextures resource missing")
+    assert(ssaoTextures, "SSAOTextures resource missing")
     assert(pipelineState, "ViewDebugPipeline resource missing")
     assert(viewUniformBuffer, "ViewUniformBuffer resource missing")
 
@@ -34,13 +36,22 @@ export class ViewDebugNode {
       return
     }
 
-    const colorPipeline = renderer.caches.getRenderPipeline(pipelineState.colorPipelineId)
-    const depthPipeline = renderer.caches.getRenderPipeline(pipelineState.depthPipelineId)
-    const sampler = renderer.caches.getSampler(renderDevice, renderer.defaults.textureNearestSampler)
+    const needsDepthPipeline =
+      output.type === ViewDebugOutputType.ViewDepth ||
+      output.type === ViewDebugOutputType.DepthPrepass
+    const needsColorPipeline = output.type === ViewDebugOutputType.NormalPrepass
+    const colorPipeline = needsColorPipeline
+      ? renderer.caches.getRenderPipeline(pipelineState.colorPipelineId)
+      : undefined
+    const depthPipeline = needsDepthPipeline
+      ? renderer.caches.getRenderPipeline(pipelineState.depthPipelineId)
+      : undefined
+    const nearestSampler = renderer.caches.getSampler(renderDevice, renderer.defaults.textureNearestSampler)
+    const linearSampler = renderer.caches.getSampler(renderDevice, renderer.defaults.textureSampler)
     const cameraBuffer = renderer.caches.getUniformBuffer(renderDevice, viewUniformBuffer.buffer)
     const viewStride = snapUp(View.BlockSize, renderDevice.limits.minUniformBufferOffsetAlignment)
 
-    if (!colorPipeline || !depthPipeline) {
+    if ((needsColorPipeline && !colorPipeline) || (needsDepthPipeline && !depthPipeline)) {
       return
     }
 
@@ -58,6 +69,8 @@ export class ViewDebugNode {
       }
 
       const isClusters = output.type === ViewDebugOutputType.Clusters
+      const isSSAO = output.type === ViewDebugOutputType.AmbientOcclusion
+      const sampler = isSSAO ? linearSampler : nearestSampler
       if (
         isClusters &&
         !clusterHeadersUniformBuffer &&
@@ -68,7 +81,7 @@ export class ViewDebugNode {
 
       const camera = view.object
       const cameraColorTarget = colorTargets.get(camera)
-      const sourceTexture = getDebugTexture(output.type, view, prePassTextures)
+      const sourceTexture = getDebugTexture(output.type, view, prePassTextures, ssaoTextures)
 
       if (!cameraColorTarget || !sourceTexture) {
         continue
@@ -79,7 +92,13 @@ export class ViewDebugNode {
       const clusterPipeline = isClusters
         ? renderer.caches.getRenderPipeline(pipelineState.getClusterPipelineId(renderer, renderDevice))
         : undefined
+      const ssaoPipeline = isSSAO
+        ? renderer.caches.getRenderPipeline(pipelineState.ssaoPipelineId)
+        : undefined
       if (isClusters && !clusterPipeline) {
+        continue
+      }
+      if (isSSAO && !ssaoPipeline) {
         continue
       }
       const clusterHeaderBuffer = isClusters
@@ -99,7 +118,13 @@ export class ViewDebugNode {
         : isDepth
           ? createDepthBindGroup(renderDevice, pipelineState, source, sampler, cameraBuffer, View.BlockSize)
           : createColorBindGroup(renderDevice, pipelineState, source, sampler)
-      const pipeline = isClusters ? clusterPipeline : isDepth ? depthPipeline : colorPipeline
+      const pipeline = isClusters
+        ? clusterPipeline
+        : isSSAO
+          ? ssaoPipeline
+          : isDepth
+            ? depthPipeline
+            : colorPipeline
       if (!pipeline) {
         continue
       }
@@ -131,15 +156,22 @@ export class ViewDebugNode {
  * @param {number} type
  * @param {import("../../../renderer/index.js").View} view
  * @param {PrePassTextures} prePassTextures
+ * @param {SSAOTextures} ssaoTextures
  * @returns {import("../../../texture/index.js").Texture | undefined}
  */
-function getDebugTexture(type, view, prePassTextures) {
+function getDebugTexture(type, view, prePassTextures, ssaoTextures) {
   if (type === ViewDebugOutputType.ViewDepth) {
     return view.depthTexture
   }
 
   if (type === ViewDebugOutputType.Clusters) {
     return view.depthTexture
+  }
+
+  if (type === ViewDebugOutputType.AmbientOcclusion) {
+    return view.object instanceof Camera && view.object.ambientOcclusion
+      ? ssaoTextures.get(view.object)
+      : undefined
   }
 
   const prePass = view.object instanceof Camera ? prePassTextures.get(view.object) : undefined

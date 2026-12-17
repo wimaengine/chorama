@@ -2,7 +2,7 @@
 import { CompareFunction, MeshVertexLayout, Shader, ShaderSourceType } from "../../../core/index.js"
 import { CullFace, PrimitiveTopology, TextureFormat } from "../../../constants/index.js"
 import { View } from "../../../renderer/index.js"
-import { blitFragment, viewDebugClustersFragment, viewDebugDepthFragment, fullscreenVertex } from "../../../shader/index.js"
+import { blitFragment, viewDebugClustersFragment, viewDebugDepthFragment, viewDebugSsaoFragment, fullscreenVertex } from "../../../shader/index.js"
 
 export class ViewDebugPipeline {
   /** @type {number} */
@@ -13,6 +13,9 @@ export class ViewDebugPipeline {
 
   /** @type {number | undefined} */
   clusterPipelineId
+
+  /** @type {number} */
+  ssaoPipelineId
 
   /** @readonly @type {import("../../../core/layouts/bindgroup.js").WebGLBindGroupLayout} */
   colorBindGroupLayout
@@ -119,6 +122,13 @@ export class ViewDebugPipeline {
       renderDevice,
       this.depthBindGroupLayout,
       viewDebugDepthFragment,
+      TextureFormat.RGBA16Float
+    )
+    this.ssaoPipelineId = createViewDebugPipeline(
+      renderer,
+      renderDevice,
+      this.colorBindGroupLayout,
+      viewDebugSsaoFragment,
       TextureFormat.RGBA16Float
     )
   }
