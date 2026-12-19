@@ -2,88 +2,55 @@
 title: Chorama
 ---
 
-A modular WebGL2 rendering library built in JavaScript.
+A modular 2D and 3D rendering library for the web, pairing a WebGPU-style RHI, a DAG render graph, and WESL/WGSL shaders with a WebGL2 backend.
+
+## Why Choose Chorama
+
+- **WebGPU-style RHI on WebGL2:** Write against explicit command encoders, render passes, bind groups, immutable pipelines, and dynamic uniform offsets. This gives you modern GPU ergonomics today with broad WebGL2 compatibility.
+- **Modular WESL/WGSL shaders:** Author shaders in WESL (modular WGSL) with conditional compilation and shared binding modules, translated to GLSL ES 3.00 with automatic reflection. Keeps your shaders portable as WebGPU adoption grows.
+- **Composable DAG render graph:** Instead of a monolithic render loop, plugins register nodes and resources with explicit dependencies. Enable only the passes your app needs, inspect the graph at runtime, and insert custom passes cleanly.
+- **Unified 2D and 3D pipeline:** Render 3D PBR meshes, skeletal skinning, and morph targets alongside 2D sprites, 2D skeletal rigs, Spine animations, and Aseprite sheets in the same render graph, camera, and post-processing pipeline.
+- **Modern lighting & PBR built in:** Ships with Forward+ clustered lighting, shadows, depth/normal prepasses, SSAO, HDR bloom, fog, tone mapping, and extended PBR material.
 
 ## Features
 
-- Rendering architecture
-  - Modular, plugin-driven rendering pipeline
-  - Multi-pass/view rendering support
-  - Render-time resource and state caching to reduce redundant GPU work
-  - Extensible shader include/define system
+- **Rendering architecture**
+  - WebGPU-inspired device, command encoder, render pass, bind group, and immutable pipeline abstractions
+  - Explicit DAG render graph with runtime inspection and debug views (depth, SSAO, and light cluster heatmaps)
+  - WESL/WGSL shader pipeline with conditional `@if` specialization and includes, plus raw GLSL support
+  - Multi-view and split-screen rendering, offscreen render targets, and per-object/per-light render masks
 
-- Scene and transforms
-  - Hierarchical scene graph for parent-child object relationships
-  - Local/world transform propagation
-  - Traversal utilities for update and render preparation flows
-  - Support for static and skinned scene objects
+- **Scene graph & animation**
+  - Hierarchical 2D and 3D scene graph (`Object3D`, `Object2D`) with local/world transform propagation
+  - 3D meshes, 2D meshes, and 2D sprites
+  - Keyframe animation player with forward, reverse, loop, and ping-pong playback modes
+  - 3D skeletal skinning, morph targets, and 2D sprite-frame and skeletal animation
 
-- Geometry and mesh creation
-  - Ready-to-use procedural geometry builders:
-    - Plane
-    - Circle
-    - Cylinder
-    - Cuboid
-    - UV sphere
-    - Wireframe conversion
-  - Attribute-based mesh data model (positions, normals, UVs, tangents, skinning data)
-  - Flexible vertex/index data handling for custom mesh pipelines
+- **Geometry & mesh data**
+  - ~30 procedural geometry builders: `Plane`, `Circle`, `Cylinder`, `Cuboid`, `UVSphere`, `Icosphere`, `Capsule`, `Cone`, `Frustum`, `Pyramid`, `Prism`, `Ring`, `TorusKnot`, `Tube`, `Helix`, `Lathe`, `Extrude`, `Terrain`, `Wireframe`, and polyhedra
+  - Attribute-based mesh representation (2D/3D positions, normals, tangents, dual UVs, vertex colors, and joint indices/weights)
 
-- Materials and shading
-  - Multiple built-in shading styles:
-    - Unlit/basic shading
-    - Lambert diffuse shading
-    - Phong shading
-    - Standard physically based shading
-    - Normal/depth debug shading
-    - Raw/custom shader paths
-  - Material properties for color, texture mapping, emissive, metallic and roughness workflows
-  - Shared shader code modules for common math, color and lighting logic
+- **Materials & shading**
+  - Built-in `BasicMaterial` (unlit), `LambertMaterial`, `PhongMaterial`, and PBR `StandardMaterial`
+  - `StandardMaterial` supports metallic-roughness, normal mapping, ambient occlusion, emissive, transmission/thickness/IOR, clearcoat, sheen, anisotropy, parallax occlusion mapping, dual UV channels, per-texture affine UV transforms, and opaque/alpha-mask/transparent alpha modes
 
-- Lighting and shadows
-  - Supported light types:
-    - Ambient
-    - Directional
-    - Point
-    - Spot
-  - Shadow rendering support integrated into the render pipeline
-  - Lighting/material integration for lit and physically based workflows
+- **Lighting, shadows & post-processing**
+  - `AmbientLight`, `DirectionalLight`, `PointLight`, and `SpotLight`
+  - Forward and Forward+ clustered lighting for scaling to many punctual lights
+  - Shadows supporting directional, point, and spot shadows
+  - Per-camera depth/normal prepass, SSAO, linear/exp/exp2 fog, HDR bloom, tone mapping, and skybox/IBL environment maps
 
-- Textures and sampling
-  - Multiple texture formats and usage patterns
-  - Sampler controls for filtering and wrapping behavior
+- **Textures & render targets**
+  - 2D, 2D array, 3D, and cubemap textures with configurable `Sampler` filtering, mipmapping, and wrapping
+  - `CanvasTarget` and offscreen `ImageTarget` with pooled transient render targets
 
-- Render targets and offscreen rendering
-  - Direct rendering to canvas
-  - Offscreen/image render target support
-  - Framebuffer-based workflows for multi-step rendering
-  - Foundations for post-process and texture-to-texture pipelines
+- **Asset loaders**
+  - Built-in loaders for **glTF / GLB**, **Spine**, **Aseprite**, **OBJ**, **Radiance HDR**, and image textures
+  - Async loading with default placeholders and asset reuse/cloning
 
-- Asset loading
-  - Built-in loaders for:
-    - Image textures
-    - OBJ models
-    - glTF scenes/assets
-  - Async loading with default placeholders while assets stream in
-  - Asset reuse and clone/copy loading strategies
-  - glTF material/texture/skeleton parsing paths
-
-- Camera and interaction
-  - Perspective and orthographic camera projections
-  - Orbit-style interaction controls for inspection/navigation
-  - Camera-aware rendering integration through the plugin system
-
-- Math and low-level utilities
-  - Core math types and operations for:
-    - Vectors
-    - Quaternions
-    - Matrices/affine transforms
-  - Buffer/type conversion helpers for GPU upload workflows
-  - WebGL mapping helpers for vertex formats, attachments and texture formats
-
-## Who This Is For
-
-Use this library if you want lower-level control than full game engines, but still want reusable rendering building blocks for WebGL2 projects.
+- **Cameras & controls**
+  - Perspective and orthographic projections
+  - `OrbitCameraControls`, `FreeCameraControls`, and `Pan2DCameraControls`
 
 ## Getting Started
 
@@ -123,8 +90,8 @@ Then open:
 
 ## Core Usage Flow
 
-1. Create a `WebGLRenderDevice` from a canvas.
+1. Create a `WebGLRenderDevice` from a canvas and `await renderDevice.init()`.
 2. Create a render target (`CanvasTarget` or `ImageTarget`).
-3. Create a `WebGLRenderer` with the plugins needed by your scene.
-4. Build scene objects (meshes, lights, camera).
+3. Create a `WebGLRenderer` with the plugins needed by your scene (e.g. `CameraPlugin`, `MeshMaterialPlugin`, `LightPlugin`, `ShadowPlugin`).
+4. Build your scene objects (meshes, sprites, lights, and camera).
 5. Call `renderer.render(objects, renderDevice)` each frame.
