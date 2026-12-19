@@ -1,4 +1,5 @@
 const PI = 3.14159265359;
+const TWO_PI = 6.28318530718;
 
 fn sq(value: f32) -> f32 {
   return value * value;

@@ -1,5 +1,5 @@
 export * from './camera.js'
+export * from './ambientocclusion.js'
 export * from './pipelinekey.js'
 export * from './fog.js'
-export * from './ssao.js'
 export * from './projection.js'

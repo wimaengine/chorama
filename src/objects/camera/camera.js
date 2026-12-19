@@ -1,7 +1,7 @@
 import { Affine3, Color, Matrix4, Vector3 } from "../../math/index.js"
 import { Object3D } from "../object3d.js"
 import { Fog } from "./fog.js"
-import { SSAO } from "./ssao.js"
+/** @import { SSAO, HBAO } from "./ambientocclusion.js" */
 import { RenderTarget } from "../../rendertarget/index.js"
 import { PerspectiveProjection, Projection } from "./projection.js"
 import { Range, ViewRectangle } from "../../utils/index.js"
@@ -334,7 +334,7 @@ export class Camera extends Object3D {
 
 	/**
 	 * Undefined means screen-space ambient occlusion is disabled for this camera.
-	 * @type {SSAO | undefined}
+	 * @type {SSAO | HBAO | undefined}
 	 */
 	ambientOcclusion = undefined
 

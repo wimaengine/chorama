@@ -5,8 +5,15 @@ import { snapUp } from "../../../math/index.js"
 import { View } from "../../../renderer/index.js"
 import { fullscreenVertex, ssaoBlurFragment, ssaoFragment } from "../../../shader/index.js"
 
+/** @enum {number} */
+const AoPipelineType = /** @type {const} */ ({
+  SSAO: 0,
+  HBAO: 1
+})
+
 export class SSAOPipeline {
-  /** @type {number} */ pipelineId
+  /** @type {number} */ ssaoPipelineId
+  /** @type {number} */ hbaoPipelineId
   /** @type {number} */ blurPipelineId
   /** @type {number} */ cameraBindingSize
   /** @type {import("../../../core/layouts/bindgroup.js").WebGLBindGroupLayout} */ bindGroupLayout
@@ -37,18 +44,9 @@ export class SSAOPipeline {
       ]
     })
     const vertex = new Shader({ source: fullscreenVertex, sourceType: ShaderSourceType.WESL, defines: new Map(renderer.defines), includes: new Map(renderer.includes) })
-    const fragment = new Shader({ source: ssaoFragment, sourceType: ShaderSourceType.WESL, defines: new Map(renderer.defines), includes: new Map(renderer.includes) })
     const blurFragment = new Shader({ source: ssaoBlurFragment, sourceType: ShaderSourceType.WESL, defines: new Map(renderer.defines), includes: new Map(renderer.includes) })
-    this.pipelineId = renderer.caches.createRenderPipelineTask(device, {
-      layout: device.createPipelineLayout({ bindGroupLayouts: [this.bindGroupLayout] }),
-      depthWrite: false,
-      depthCompare: CompareFunction.Always,
-      cullFace: CullFace.None,
-      topology: PrimitiveTopology.Triangles,
-      vertexLayout: new MeshVertexLayout([]),
-      vertex,
-      fragment: { source: fragment, targets: [{ format: TextureFormat.R8Unorm }] }
-    })
+    this.ssaoPipelineId = createAoPipeline(renderer, device, this.bindGroupLayout, vertex, AoPipelineType.SSAO)
+    this.hbaoPipelineId = createAoPipeline(renderer, device, this.bindGroupLayout, vertex, AoPipelineType.HBAO)
     this.blurPipelineId = renderer.caches.createRenderPipelineTask(device, {
       layout: device.createPipelineLayout({ bindGroupLayouts: [this.blurBindGroupLayout] }),
       depthWrite: false,
@@ -60,4 +58,40 @@ export class SSAOPipeline {
       fragment: { source: blurFragment, targets: [{ format: TextureFormat.R8Unorm }] }
     })
   }
+}
+
+/**
+ * @param {import("../../../renderer/renderer.js").WebGLRenderer} renderer
+ * @param {WebGLRenderDevice} device
+ * @param {import("../../../core/layouts/bindgroup.js").WebGLBindGroupLayout} bindGroupLayout
+ * @param {Shader} vertex
+ * @param {number} type
+ */
+function createAoPipeline(renderer, device, bindGroupLayout, vertex, type) {
+  let useSsao = false
+  let useHbao = false
+  switch (type) {
+    case AoPipelineType.SSAO:
+      useSsao = true
+      break
+    case AoPipelineType.HBAO:
+      useHbao = true
+      break
+    default:
+      throw new Error(`Unknown AO pipeline type: ${type}`)
+  }
+
+  const fragment = new Shader({ source: ssaoFragment, sourceType: ShaderSourceType.WESL, defines: new Map(renderer.defines), includes: new Map(renderer.includes) })
+  fragment.defines.set("SSAO", useSsao)
+  fragment.defines.set("HBAO", useHbao)
+  return renderer.caches.createRenderPipelineTask(device, {
+    layout: device.createPipelineLayout({ bindGroupLayouts: [bindGroupLayout] }),
+    depthWrite: false,
+    depthCompare: CompareFunction.Always,
+    cullFace: CullFace.None,
+    topology: PrimitiveTopology.Triangles,
+    vertexLayout: new MeshVertexLayout([]),
+    vertex,
+    fragment: { source: fragment, targets: [{ format: TextureFormat.R8Unorm }] }
+  })
 }

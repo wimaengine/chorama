@@ -1,4 +1,4 @@
-import { Camera } from "../../../objects/index.js"
+import { Camera, HBAO } from "../../../objects/index.js"
 import { Views, ViewBindGroups } from "../../../renderer/index.js"
 import { ViewUniformBuffer } from "../../../renderer/resources/index.js"
 import { assert } from "../../../utils/index.js"
@@ -25,10 +25,11 @@ export class SSAONode {
     assert(pipelineState, "SSAOPipeline resource missing")
     assert(viewUniforms, "ViewUniformBuffer resource missing")
     assert(viewBindGroups, "ViewBindGroups resource missing")
-    const pipeline = renderer.caches.getRenderPipeline(pipelineState.pipelineId)
+    const ssaoPipeline = renderer.caches.getRenderPipeline(pipelineState.ssaoPipelineId)
+    const hbaoPipeline = renderer.caches.getRenderPipeline(pipelineState.hbaoPipelineId)
     const blurPipeline = renderer.caches.getRenderPipeline(pipelineState.blurPipelineId)
     const cameraBuffer = renderer.caches.getUniformBuffer(renderDevice, viewUniforms.buffer)
-    if (!pipeline || !blurPipeline) return
+    if ((!ssaoPipeline && !hbaoPipeline) || !blurPipeline) return
     const commandEncoder = renderDevice.createCommandEncoder()
     const actualViews = views.items()
     const cameras = new Set()
@@ -44,6 +45,8 @@ export class SSAONode {
       const camera = view.object
       const ambientOcclusion = camera.ambientOcclusion
       if (!ambientOcclusion) continue
+      const pipeline = ambientOcclusion instanceof HBAO ? hbaoPipeline : ssaoPipeline
+      if (!pipeline) continue
       const prepass = renderer.getResource(PrePassTextures)
       const depthSource = prepass?.get(camera)?.depth
       const normalSource = prepass?.get(camera)?.normal

@@ -7,6 +7,8 @@ import {
   Color,
   CuboidMeshBuilder,
   DirectionalLight,
+  GLTFLoader,
+  HBAO,
   LightPlugin,
   MeshMaterial3D,
   MeshMaterialPlugin,
@@ -40,7 +42,8 @@ const renderer = new WebGLRenderer({
 
 const camera = new Camera(renderTarget)
 const cameraControls = new OrbitCameraControls(camera, canvas)
-const ao = new SSAO({ intensity: 1.5, radius: 0.7, resolutionScale: 1 })
+/** @type {SSAO | HBAO | undefined} */
+let ao = new SSAO({ intensity: 1.5, radius: 0.7, resolutionScale: 1 })
 camera.ambientOcclusion = ao
 camera.near = 0.1
 camera.far = 100
@@ -95,6 +98,10 @@ const tallCube = new MeshMaterial3D(
 tallCube.transform.position.set(0, 1.66, -1.5)
 tallCube.transform.scale.set(1, 3, 1)
 bobbingObjects.push({ object: tallCube, baseHeight: 1.66, phase: 0.8, amplitude: 0.16, speed: 0.8 })
+const helmet = new GLTFLoader().load({
+  paths: ["/models/gltf/flight_helmet/index.gltf"],
+  postprocessor: (model) => model.transform.scale.set(2.5, 2.5, 2.5),
+})
 
 const sphereBuilder = new UVSphereMeshBuilder()
 sphereBuilder.radius = 0.55
@@ -126,8 +133,13 @@ function update(time) {
   for (const item of bobbingObjects) {
     item.object.transform.position.y = item.baseHeight + Math.sin(seconds * item.speed + item.phase) * item.amplitude
   }
+  helmet.transform.position.set(
+    tallCube.transform.position.x,
+    tallCube.transform.position.y + tallCube.transform.scale.y * 0.5,
+    tallCube.transform.position.z,
+  )
   renderer.render(
-    [floor, ...walls, ...cubes, tallCube, sphere, ambientLight, directionalLight, camera],
+    [floor, ...walls, ...cubes, tallCube, helmet, sphere, ambientLight, directionalLight, camera],
     renderDevice,
   )
   requestAnimationFrame(update)
@@ -141,26 +153,30 @@ function updateView() {
 
 // gui controls
 const settings = {
-  enabled: true,
+  aoMethod: "ssao",
+  intensity: ao.intensity,
+  radius: ao.radius,
+  resolutionScale: ao.resolutionScale,
   showSSAODebug: false,
   ambientLight: ambientLight.intensity,
   directionalLight: directionalLight.illuminance,
 }
 const gui = new GUI()
-const aoFolder = gui.addFolder("SSAO")
+const aoFolder = gui.addFolder("Ambient Occlusion")
 aoFolder
-  .add(settings, "enabled")
-  .name("Enabled")
-  .onChange((enabled) => {
-    camera.ambientOcclusion = enabled ? ao : undefined
+  .add(settings, "aoMethod", { None: "none", SSAO: "ssao", HBAO: "hbao" })
+  .name("Method")
+  .onChange(() => {
+    ao = createAO()
+    camera.ambientOcclusion = ao
   })
 aoFolder
   .add(settings, "showSSAODebug")
-  .name("Show SSAO Texture")
+  .name("Show AO Texture")
   .onChange(setDebugOutput)
-aoFolder.add(ao, "intensity", 0, 4, 0.05).name("Intensity")
-aoFolder.add(ao, "radius", 0.05, 3, 0.05).name("Radius")
-aoFolder.add(ao, "resolutionScale", 0.25, 2, 0.05).name("Resolution Scale")
+aoFolder.add(settings, "intensity", 0, 4, 0.05).name("Intensity").onChange(updateAOSettings)
+aoFolder.add(settings, "radius", 0.05, 3, 0.05).name("Radius").onChange(updateAOSettings)
+aoFolder.add(settings, "resolutionScale", 0.25, 2, 0.05).name("Resolution Scale").onChange(updateAOSettings)
 aoFolder.open()
 
 const lightingFolder = gui.addFolder("Lighting")
@@ -177,6 +193,24 @@ lightingFolder
     directionalLight.illuminance = value
   })
 lightingFolder.open()
+
+function createAO() {
+  const options = {
+    intensity: settings.intensity,
+    radius: settings.radius,
+    resolutionScale: settings.resolutionScale,
+  }
+  if (settings.aoMethod === "ssao") return new SSAO(options)
+  if (settings.aoMethod === "hbao") return new HBAO(options)
+  return undefined
+}
+
+function updateAOSettings() {
+  if (!camera.ambientOcclusion) return
+  camera.ambientOcclusion.intensity = settings.intensity
+  camera.ambientOcclusion.radius = settings.radius
+  camera.ambientOcclusion.resolutionScale = settings.resolutionScale
+}
 
 /** @param {boolean} show */
 function setDebugOutput(show) {
